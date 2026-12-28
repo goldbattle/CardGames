@@ -50,21 +50,6 @@ say what every tap does on a phone and on a desktop, and there is a spec for eac
 [bridge](docs/BRIDGE.md) (the bidding system taught, the lesson format, the writing rules),
 [Spider](docs/SPIDER.md) and [Pyramid](docs/PYRAMID.md).
 
-## How it is checked
-
-The owner is not a card-game expert, so nothing rests on anyone's bridge judgement alone.
-
-| Check | What it covers |
-|---|---|
-| Double-dummy solver ([bridge-dds](https://www.npmjs.com/package/bridge-dds), used in tests only) | Every card in every lesson, and every card the app accepts in its place, still reaches the lesson's goal against the best defence. Its fact sheet lists what every other card leads to, for the reviewers |
-| Lesson rules a machine can check | A complete deal, a legal auction, every card legal and played in turn, the contract made or defeated as the lesson says, no Coach message over 60 words |
-| Independent reviews of every lesson | Two reads each, one as a bridge teacher and one checking each number and card against the solver's fact sheet |
-| Pyramid solver | Every daily and practice deal can be won; a hint follows a winning line whenever one exists |
-| End-to-end tests | Each game played in a headless browser at phone, short-phone and desktop sizes, in Chrome and in Safari's engine, including offline |
-
-Nothing is sent anywhere: no account, no analytics, no requests after the app has loaded. Results and games in
-progress live in the browser's own storage on the device.
-
 ## Screenshots
 
 <p align="center"><img src="docs/screenshots/home.png" width="24%" alt="The home screen with the three daily games"> <img src="docs/screenshots/bridge.png" width="24%" alt="A bridge lesson on a phone: Coach's chat above the table"> <img src="docs/screenshots/spider.png" width="24%" alt="Spider on a phone"> <img src="docs/screenshots/pyramid.png" width="24%" alt="Pyramid on a phone"></p>
