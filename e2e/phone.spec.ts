@@ -1,4 +1,4 @@
-import { choices, deal, dealRow, hint, key, move, runStart, type SCard, type SMove, type Spider } from '../src/spider';
+import { choices, deal, folds, dealRow, hint, key, move, runStart, type SCard, type SMove, type Spider } from '../src/spider';
 import { expect, goHome, open, test } from './fixtures';
 
 // A short phone: an older iPhone, or any phone with the browser's bars showing. The suite's other sizes are taller.
@@ -57,11 +57,10 @@ test('spider: a long column and the "Here" marker under it fit the screen, also 
   const [ch, total] = await probe.evaluate(() => [document.querySelector<HTMLElement>('.col .card')!.offsetHeight, innerHeight - document.querySelector('.spider')!.getBoundingClientRect().top - 12 - 10]);
   await probe.evaluate(() => localStorage.clear());
   await probe.close();
-  // face-down cards show a 6px edge, the folded middle of a run in order 3px (spiderView.ts `tucked`, fit())
-  const tuck = (col: SCard[], i: number) => i > 0 && i < col.length - 1 && col[i - 1].up && col[i].up && col[i + 1].up && col[i - 1].r === col[i].r + 1 && col[i].r === col[i + 1].r + 1;
+  // face-down cards show a 6px edge, the folded middle of a run in order 3px (spider.ts folds(), spiderView.ts fit())
   const need = (col: SCard[], strip: number) => {
     if (!col.length) return 0;
-    const downs = col.filter(x => !x.up).length, tucks = col.filter((_, i) => tuck(col, i)).length;
+    const downs = col.filter(x => !x.up).length, tucks = folds(col).filter(Boolean).length;
     return downs * 6 + tucks * 3 + (col.length - downs - tucks - 1) * strip + ch;
   };
   const row = (s: Spider, c: number, strip: number) => Math.max(...s.cols.slice(c < 5 ? 0 : 5, c < 5 ? 5 : 10).map(col => need(col, strip)));
@@ -78,7 +77,7 @@ test('spider: a long column and the "Here" marker under it fit the screen, also 
         s = h === 'deal' ? dealRow(s) : move(s, h.from, h.index, h.to);
         if (row(s, 0, 16) + row(s, 5, 16) + 2 * 48 > total - 4) continue;
         const pick = s.cols
-          .map((col, c) => ({ c, i: col.length - 1, to: [...choices(s, c, col.length - 1, col.length - runStart(col) > 2).keys()] }))
+          .map((col, c) => ({ c, i: col.length - 1, to: [...choices(s, c, col.length - 1, folds(col).some((f, k) => f && k >= runStart(col))).keys()] }))
           .find(t => t.to.length > 1 && t.to.some(c => need(s.cols[c], 30) > total - row(s, c < 5 ? 5 : 0, 16) + 4));
         if (pick) return { seed, steps, pick };
       }

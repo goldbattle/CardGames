@@ -44,6 +44,17 @@ export function targets(s: Spider, c: number, i: number): number[] {
   return s.cols.flatMap((col, d) => (d !== c && (col.length ? col[col.length - 1].r === r + 1 : i > 0) ? [d] : []));
 }
 
+/** Which cards a phone folds to a thin edge: the middle of every run of cards in order whose middle is more than
+ *  two cards (so K-Q-J-10-9 folds Q-J-10, but J-10-9 and Q-J-10-9 stay open). */
+export function folds(col: SCard[]): boolean[] {
+  const out = col.map(() => false);
+  for (let a = 0, b = 0; a < col.length; a = b + 1) {
+    for (b = a; col[a].up && b + 1 < col.length && col[b + 1].up && col[b].r === col[b + 1].r + 1; b++);
+    if (b - a - 1 > 2) for (let i = a + 1; i < b; i++) out[i] = true;
+  }
+  return out;
+}
+
 /** Where the cards from `i` down can go, as destination column → the card the move starts from.
  *  `whole`: the tap was on a folded run (phone), so any part of the run may move — the destination picks the card. */
 export function choices(s: Spider, c: number, i: number, whole = false): Map<number, number> {

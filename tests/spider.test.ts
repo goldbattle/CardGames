@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { canDeal, choices, deal, dealRow, hint, key, move, nearWin, runStart, targets, won, type Spider } from '../src/spider';
+import { canDeal, choices, deal, folds, dealRow, hint, key, move, nearWin, runStart, targets, won, type Spider } from '../src/spider';
 
 const up = (...ranks: number[]) => ranks.map(r => ({ r, up: true }));
 const table = (...cols: ReturnType<typeof up>[]): Spider => ({
@@ -106,4 +106,13 @@ test('a folded run goes wherever part of it fits, and the destination picks the 
   // the whole run: the 10 onto the J, the Q onto the K, and the empty column takes the tapped card
   expect([...choices(s, 0, 4, true)].sort()).toEqual([[1, 3], [2, 1], [3, 4]]);
   expect([...choices(s, 0, 1, true)].sort()).toEqual([[1, 3], [2, 1], [3, 1]]);
+});
+
+test('a phone folds only the middle of a run in order when that middle is more than two cards', () => {
+  const up = (...rs: number[]) => rs.map(r => ({ r, up: true }));
+  expect(folds(up(11, 10, 9))).toEqual([false, false, false]);
+  expect(folds(up(12, 11, 10, 9))).toEqual([false, false, false, false]);
+  expect(folds(up(13, 12, 11, 10, 9))).toEqual([false, true, true, true, false]);
+  // a face-down card or a break in the order starts a new run
+  expect(folds([{ r: 12, up: false }, ...up(11, 10, 9, 8, 3, 7, 6, 5, 4, 3)])).toEqual([false, false, false, false, false, false, false, true, true, true, false]); // 11-10-9-8 stays open
 });

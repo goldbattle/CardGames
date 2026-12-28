@@ -45,10 +45,8 @@ export function mountSpider(root: HTMLElement) {
   const TAP = 'Tap a card to move it.';
   // Phones fold the middle of every run of cards in order into thin slivers (style.css .tuck), so long columns fit
   const fold = () => matchMedia('(max-width: 599px)').matches;
-  const tucked = (col: G.SCard[], i: number) =>
-    i > 0 && i < col.length - 1 && col[i - 1].up && col[i].up && col[i + 1].up && col[i - 1].r === col[i].r + 1 && col[i].r === col[i + 1].r + 1;
   /** A tap on a run with folded cards in it moves whichever part of the run fits where you send it. */
-  const folded = (s: G.Spider, c: number, i: number) => fold() && i >= G.runStart(s.cols[c]) && s.cols[c].length - G.runStart(s.cols[c]) > 2; // 3+ in order: the middle is folded
+  const folded = (s: G.Spider, c: number, i: number) => fold() && i >= G.runStart(s.cols[c]) && G.folds(s.cols[c]).some((f, k) => f && k >= G.runStart(s.cols[c]));
 
   /** `used`: the hints so far, kept by Undo and by a game that is resumed; a deal begun again starts without any. */
   function start(newSeed: string, replay: Step[] = [], used = 0) {
@@ -183,6 +181,7 @@ export function mountSpider(root: HTMLElement) {
     const cols = s.cols
       .map((col, c) => {
         const target = selTargets.includes(c);
+        const thin = fold() ? G.folds(col) : [];
         const cards = col
           .map((card, i) => {
             if (!card.up) return backHtml(shake && shake.c === c && shake.i === i ? 'shake' : '', `data-act="card" data-c="${c}" data-i="${i}"`);
@@ -190,7 +189,7 @@ export function mountSpider(root: HTMLElement) {
               sel && sel.c === c && i >= sel.i ? 'sel' : '',
               h && ((h.from === c && i >= h.index) || (h.to === c && i === col.length - 1)) ? 'hint' : '',
               shake && shake.c === c && shake.i === i ? 'shake' : '',
-              fold() && tucked(col, i) ? 'tuck' : '',
+              thin[i] ? 'tuck' : '',
             ].join(' ');
             return cardHtml(card.r, 'S', `data-act="card" data-c="${c}" data-i="${i}"`, cls);
           })

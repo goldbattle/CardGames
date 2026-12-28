@@ -281,7 +281,7 @@ strip per card.
 **On a phone held upright** the columns stand in **two rows of five** (columns 1–5 above, 6–10
 below), so every card is twice as wide. The rows share the height equally while both fit; a row that
 cannot fit even with squeezed strips borrows whatever the other row does not use. The middle of
-every run of cards in order (K-Q-J-10-9) folds to a 3px edge, so only its first and last card show
+a run of five or more cards in order (K-Q-J-10-9) folds to a 3px edge, so only its first and last card show
 their rank; face-down cards show a 6px edge; squeezed strips go down to 16px (the corner rank is a
 little smaller there, so it still shows). On a short phone a few positions in a hundred still need
 the page to scroll.
