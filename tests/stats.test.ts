@@ -51,3 +51,17 @@ test('lesson stars (kept by lesson, not by day), days still to come and damaged 
   expect(s).toMatchObject({ played: 0, streak: 0, longest: 0 });
   expect(s.games.map(g => g.done)).toEqual([0, 0, 0]);
 });
+
+test('stars: bridge keeps them as its result, Spider and Pyramid beside their moves; the day is out of nine', () => {
+  const s = stats(TODAY, {
+    bridge: { [TODAY]: 2 },
+    spider: { '2027-03-09': 100, [TODAY]: 120 },
+    'spider.stars': { [TODAY]: 3 }, // the 9th was solved before stars were kept: it counts as one
+    pyramid: { '2027-03-09': 40 },
+  });
+  expect(s.stars).toBe(2 + 3 + 0); // pyramid is still to play today
+  expect(game(s, 'spider')).toMatchObject({ done: 2, stars: [1, 3], scores: [100, 120] });
+  expect(game(s, 'bridge').stars).toEqual([2]);
+  expect(s.played).toBe(2); // the stars' own entries are not a fourth game
+  expect(stats('2027-03-09', { pyramid: { '2027-03-09': 40 } }).stars).toBe(1);
+});

@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { expect, goHome, open, test } from './fixtures';
+import { expect, goHome, open, pastWelcome, test } from './fixtures';
 
 // The test log: what a tester did, what the app answered, and their notes — docs/UX.md §8.
 const stored = (page: import('@playwright/test').Page) => page.evaluate(() => (JSON.parse(localStorage.getItem('dailydeal.log') ?? '[]') as string[]).join('\n'));
@@ -92,6 +92,7 @@ test('recording can be switched off and on again, and the log can be cleared', a
   await expect(page.getByRole('button', { name: 'Note' })).toBeDisabled();
   await page.locator('[data-act="hint"]').click(); // not written down
   await page.reload(); // off is remembered
+  await pastWelcome(page); // no move made yet: the deal is still fresh
   await page.getByRole('button', { name: 'Rec off' }).click(); // and on again
   await page.locator('[data-act="draw"]').click();
   await expect(page.getByTestId('moves')).toHaveText('Moves: 1');

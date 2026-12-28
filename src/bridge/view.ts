@@ -32,7 +32,8 @@ const HELP = `<h2>Bridge — the basics</h2>
 <li><b>Points:</b> Ace 4, King 3, Queen 2, Jack 1 — a quick way to judge how strong a hand is.</li>
 </ul>
 <p><b>Words Coach uses:</b> <b>major suits</b> are spades and hearts, <b>minor suits</b> diamonds and clubs. <b>Game</b> is a contract big enough to earn a bonus: 3NT (9 tricks), 4♥ or 4♠ (10 tricks). <b>Honours</b> are the A, K, Q, J and 10. To <b>cash</b> a card is simply to play a winner. A <b>stopper</b> is a card that stops the opponents running their suit. An <b>entry</b> is a card that gets the lead into a hand.</p>
-<p><b>Here:</b> Coach talks you through one hand. Tap a bid or a card when it is your turn. A wrong choice is never played — Coach explains and you try again. <b>Hint</b> gives a nudge, then the answer.</p>`;
+<p><b>Here:</b> Coach talks you through one hand. Tap a bid or a card when it is your turn. A wrong choice is never played — Coach explains and you try again. <b>Hint</b> gives a nudge, then the answer.</p>
+<p><b>Stars:</b> ★★★ for a lesson without a wrong bid or card and without the answer shown, ★★ with one or two, ★ with more. Today’s lesson counts for the day, and your best try is the one kept.</p>`;
 
 const callText = (call: string) =>
   call === 'P' ? 'Pass' : call === 'X' ? 'Double' : call === 'XX' ? 'Redouble' : call[0] + (call[1] === 'N' ? 'NT' : fmt(SUIT[call[1] as SuitLetter].symbol));
@@ -114,6 +115,7 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
       if (result) say('table', `<b>${callText(contract.level + contract.strain)} by ${SEAT_NAME[contract.declarer]}: ${result}.</b>`);
       coach(lesson.summary);
       say('table', `<b>Remember:</b> ${fmt(lesson.idea)}`);
+      if (isDaily) say('table', `<b>Today’s lesson: ${stars(score())}</b> · ${store.stats(day).stars} of 9 stars today.${score() < 3 ? ' Three stars are for no wrong bid or card and no answer shown — Play again to try.' : ''}`);
     }
   }
 
@@ -202,13 +204,14 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
     stop();
     nudged = revealed = false;
     wrongOptions.clear();
-    enter(pos);
-    keep();
     const s = steps[pos];
     if (s.t === 'end') {
+      // before the summary, which says how many stars the day has now
       store.setResult('lesson', lesson.id, Math.max(score(), store.result('lesson', lesson.id) ?? 0));
       if (isDaily) store.setResult('bridge', day, Math.max(score(), store.result('bridge', day) ?? 0));
     }
+    enter(pos);
+    keep();
     deliver(() => {
       if (s.t !== 'end' && !waiting(s)) later(done, s.t === 'contract' ? 1200 : 900);
       render();

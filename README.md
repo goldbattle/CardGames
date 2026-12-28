@@ -21,6 +21,8 @@ reviewers, not by a bridge teacher, so take the teaching as a friendly beginner'
 - **Hints everywhere**, for players who do not know the games: a nudge in words first, then the answer.
 - **Made for unhurried fingers**: big cards and buttons, a line that always says what to do next, a question
   before anything is cleared, and a shaky double-tap counts as one tap.
+- **A score for the day**: up to three stars for each daily — nine a day — with streaks and a stats screen. A
+  deal solved without a hint earns all three; there is no clock, Undo is free, and no way to lose.
 - **Remembers where you were**, keeps your results and streaks, and stores all of it on the device only.
 - **Debug mode** for testing without being an expert: let a game play itself, play one step, solve it, show all
   four bridge hands, or move to another day.

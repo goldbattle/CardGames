@@ -99,3 +99,31 @@ test('tapping the card a hint points at makes the hinted move at once, with no "
   await page.locator(`[data-c="${h.from}"][data-i="${h.index}"]`).click();
   await expect(page.locator('.here')).not.toHaveCount(0);
 });
+
+test('today\'s deal opens on a welcome: the goal, how the day is scored, today\'s or a practice deal; a hint costs a star', async ({ page }) => {
+  await open(page, '#/spider', { welcome: true });
+  const welcome = page.locator('dialog');
+  await expect(welcome).toContainText('Spider: today’s deal');
+  await expect(welcome).toContainText('Goal: build eight runs from King down to Ace');
+  await expect(welcome).toContainText('★★★ for solving it without a hint, ★★ with one or two hints, ★ with more');
+  await expect(welcome).toContainText('You cannot lose');
+  for (const choice of await welcome.locator('button').all()) await expect(choice).toBeInViewport({ ratio: 1 });
+  await page.getByRole('button', { name: 'Practice deal' }).click();
+  await expect(page.locator('.bar h1')).toContainText('Practice deal');
+  await expect(page.getByTestId('stars')).toHaveCount(0); // a practice deal earns no stars
+
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('button', { name: 'Today’s deal' }).click();
+  await expect(page.locator('.bar h1')).toContainText('Daily #');
+  await expect(page.getByTestId('stars')).toHaveText('★★★');
+  await page.locator('[data-act="hint"]').click();
+  await page.locator('[data-act="hint"]').click(); // asked twice about the same position: one hint
+  await expect(page.getByTestId('stars')).toHaveText('★★☆');
+  await page.getByTestId('stock').click();
+
+  // a deal under way is resumed without the welcome, and the hint is remembered
+  await page.reload();
+  await expect(page.locator('.col .card')).toHaveCount(64);
+  await expect(page.locator('dialog')).toHaveCount(0);
+  await expect(page.getByTestId('stars')).toHaveText('★★☆');
+});

@@ -66,7 +66,10 @@ three by people and nearly always with Undo.
 ## Daily deal
 
 `seed = "spider:" + YYYY-MM-DD`. Practice deals use a random seed. Results stored per date:
-moves taken to win.
+the fewest moves taken to win (`results.spider`) and the most stars earned (`results['spider.stars']`).
+Stars come from the hints asked for on that try — ★★★ none, ★★ one or two, ★ more (`src/daily.ts`,
+which also holds the welcome, solved and no-moves dialogs shared with Pyramid; docs/UX.md §2).
+The hints used are saved with the game in progress, so closing the app does not give a star back.
 
 ## Ideas, to-dos and resources (web research, 2026-12-27)
 
@@ -86,7 +89,7 @@ other in places, so measure a tip against real deals before the hint or the coac
 - [ ] **Crown per daily win, trophy per month**: Flying Pan's Spider app gives a crown for each daily win and a trophy for each month's crowns. Our streak already exists; a month calendar of crowns is a small extra.
 - [ ] **Perfect week / month**: Microsoft Solitaire Collection's daily challenges reward finishing every day of a week or month.
 - [ ] **Par moves**: today we only store the moves it took to win. A par (from a solver, or the best score so far) would give the moves count a meaning ("Won in 142 — par 120").
-- [ ] **Undo stays free.** Sources disagree on undo penalties, and most daily challenges allow unlimited undo. Keep it free, and don't let undo count against stars.
+- [x] **Undo stays free.** Sources disagree on undo penalties, and most daily challenges allow unlimited undo. It is free, and does not count against stars: only hints do.
 - [ ] **Guarantee the daily deal can be won**, as Pyramid already does, with a solver. Solvitaire (Blake & Gent) handles Spider-family games and reports how often random deals can be won.
 - [ ] **Two-suit Spider** as a harder option once one suit is mastered.
 - [ ] **Shareable result line**: `Spider #361 ✅ 142 moves 🔥5`.

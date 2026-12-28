@@ -9,6 +9,8 @@ async function take(name, size, route, play) {
   const page = await browser.newPage({ viewport: size, deviceScaleFactor: 2 });
   await page.addInitScript(() => localStorage.getItem('dailydeal.v1') ?? localStorage.setItem('dailydeal.v1', '{"pace":0,"debug":true}'));
   await page.goto(base + '/' + route);
+  await page.getByRole('heading', { level: 1 }).first().waitFor();
+  await page.keyboard.press('Escape'); // Spider and Pyramid open on a welcome dialog; elsewhere there is nothing to close
   await play(page);
   await page.evaluate(() => localStorage.setItem('dailydeal.v1', JSON.stringify({ ...JSON.parse(localStorage.getItem('dailydeal.v1')), debug: false })));
   await page.reload();

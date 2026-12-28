@@ -7,11 +7,10 @@ import { mountPyramid } from './pyramidView';
 import { mountSpider } from './spiderView';
 import * as store from './store';
 import { record } from './log';
-import { debugAction, debugBar, esc, fmt, onAction } from './ui';
+import { debugAction, debugBar, esc, figures, fmt, onAction, stars } from './ui';
 
 const root = document.querySelector<HTMLElement>('#app')!;
 let cleanup: (() => void) | void;
-const stars = (n = 0) => (n ? '★'.repeat(n) + '☆'.repeat(3 - n) : '');
 
 function lessonList() {
   const groups = ['Declarer play', 'Defence', 'Bidding'] as const;
@@ -49,12 +48,11 @@ const week = (s: ReturnType<typeof store.stats>) =>
 
 function home() {
   const date = store.today();
-  const moves = (game: string) => (store.result(game, date) ? `${store.result(game, date)} moves` : '');
   const games = [
-    { game: 'bridge', name: NAME.bridge, line: `Today: ${esc(todaysLesson().title)}`, score: stars(store.result('bridge', date)) },
-    { game: 'spider', name: NAME.spider, line: 'Eight runs, King down to Ace', score: moves('spider') },
-    { game: 'pyramid', name: NAME.pyramid, line: 'Pairs that add up to 13', score: moves('pyramid') },
-  ];
+    { game: 'bridge', name: NAME.bridge, line: `Today: ${esc(todaysLesson().title)}` },
+    { game: 'spider', name: NAME.spider, line: 'Eight runs, King down to Ace' },
+    { game: 'pyramid', name: NAME.pyramid, line: 'Pairs that add up to 13' },
+  ].map(g => ({ ...g, score: stars(store.stars(g.game, date)) })); // the day's stars; a solitaire deal's moves are in its own dialog and on the stats screen
   const tile = ({ game, name, line, score }: (typeof games)[number]) => {
     const n = store.streak(game);
     return `<a class="tile ${score ? 'done' : ''}" href="#/${game}" data-testid="tile-${game}">
@@ -72,7 +70,11 @@ function home() {
         <div><h1 data-act="title" data-testid="title">Daily Deal</h1><p>${store.niceDate(date)} · Daily #${store.dayNumber(date)}</p></div></header>
       <p class="today" data-testid="today">${games.map(g => `<span class="tick ${g.score ? 'on' : ''}">${g.score ? '✓' : ''}</span>`).join('')}
         <span><span class="hello">${hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'}. </span>${
-          done === 3 ? 'All three done today — new deals arrive at midnight.' : done ? `<b>${done} of 3</b> done today.` : 'Three fresh deals are waiting.'
+          done === 3
+            ? `All three done: <b>${s.stars} of 9</b> stars. New deals at midnight.`
+            : done
+              ? `<b>${done} of 3</b> done<span class="hello"> today</span> · <b>${s.stars} of 9</b> stars`
+              : 'Three fresh deals are waiting — 9 stars to earn.'
         }</span></p>
       <div class="tiles">${games.map(tile).join('')}</div>
       <div class="tiles">
@@ -103,17 +105,15 @@ function lessonsPage() {
 
 function statsPage() {
   const s = store.stats();
-  const figures = (items: [number | string, string][]) => `<span class="figures">${items.map(([n, label]) => `<span><b>${n}</b><small>${label}</small></span>`).join('')}</span>`;
   const score = (g: (typeof s.games)[number]) =>
-    g.game === 'bridge'
-      ? `Average ${g.average.toFixed(1)} stars out of 3 · ★★★ on ${days(g.scores.filter(x => x === 3).length)}`
-      : `Best ${g.lowest} moves · average ${Math.round(g.average)}`;
+    `Average ${(g.stars.reduce((a, b) => a + b, 0) / g.done).toFixed(1)} stars out of 3 · ★★★ on ${days(g.stars.filter(x => x === 3).length)}` +
+    (g.game === 'bridge' ? '' : ` · fewest moves ${g.lowest}, average ${Math.round(g.average)}`);
   root.innerHTML = `<header class="bar"><a class="btn" href="#/" data-testid="home">← Home</a><h1>Your stats<small>The daily deals you have finished</small></h1></header>
     <div class="lessons">${
       s.played
         ? `<div class="panel stat" data-testid="stats-all"><b>All three games</b>
             ${figures([[s.played, 'days played'], [s.streak, 'in a row now'], [s.longest, 'longest run'], [s.perfect, 'all three done']])}
-            <small>The last 7 days — how many of the three you finished:</small>${week(s)}</div>` +
+            <small>Today: <b>${s.stars} of 9</b> stars — up to three for each game. The last 7 days, how many of the three you finished:</small>${week(s)}</div>` +
           s.games
             .map(
               g => `<div class="panel stat" data-testid="stats-${g.game}"><b>${NAME[g.game]}</b>${
@@ -123,7 +123,7 @@ function statsPage() {
               }</div>`,
             )
             .join('') +
-          '<p><small>“Completed” is the share of days you finished that game, counting from the first day you did.</small></p>'
+          '<p><small>“Completed” is the share of days you finished that game, counting from the first day you did. Stars: ★★★ for a deal solved without a hint (a bridge lesson without a wrong bid or card), ★★ with one or two, ★ with more.</small></p>'
         : `<div class="panel stat"><b>Nothing to show yet</b><small>Finish any of today's three deals and your streak starts here.</small></div>`
     }</div>`;
   root.onclick = null;

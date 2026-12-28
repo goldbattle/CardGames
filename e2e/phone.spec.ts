@@ -98,5 +98,7 @@ test('a shaky double-tap on a home tile opens the game and does nothing in it', 
   await expect(page.getByTestId('pyramid')).toBeVisible();
   await expect(page.getByTestId('status')).toHaveText(fresh!);
   await expect(page.getByTestId('moves')).toContainText('0');
-  await expect(page.locator('.card.sel, dialog')).toHaveCount(0);
+  await expect(page.locator('.card.sel')).toHaveCount(0);
+  await expect(page.getByTestId('welcome')).toBeVisible(); // the second tap did not press anything in the welcome dialog either
+  await expect(page.locator('.bar h1')).toContainText('Daily #');
 });

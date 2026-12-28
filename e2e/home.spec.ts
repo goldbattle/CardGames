@@ -1,4 +1,4 @@
-import { expect, goHome, open, test } from './fixtures';
+import { expect, goHome, open, pastWelcome, test } from './fixtures';
 
 test('home shows the three daily games and links to each', async ({ page }) => {
   await open(page);
@@ -10,6 +10,8 @@ test('home shows the three daily games and links to each', async ({ page }) => {
     await expect(page.getByTestId(`tile-${game}`)).toContainText('Not played yet today');
     await page.getByTestId(`tile-${game}`).click();
     await expect(page.locator('.bar h1')).toContainText(heading);
+    await expect(page.getByTestId('welcome')).toHaveCount(game === 'bridge' ? 0 : 1); // the solitaire games say first what the goal is
+    await pastWelcome(page);
     await goHome(page);
   }
 });
@@ -37,6 +39,7 @@ test.describe('on a small phone (360×635: an Android phone with the browser\'s 
       results: {
         bridge: { '2027-03-03': 3, '2027-03-04': 2, '2027-03-08': 3, '2027-03-09': 2 },
         spider: { '2027-03-04': 120, '2027-03-09': 100 },
+        'spider.stars': { '2027-03-09': 3 }, // the 4th was solved before stars were kept: it counts as one
         pyramid: { '2027-03-04': 40 },
         lesson: { 'count-winners': 3 }, // stars kept per lesson, not per day: not part of the daily numbers
       },
@@ -56,8 +59,8 @@ test.describe('on a small phone (360×635: an Android phone with the browser\'s 
     await expect(page.getByTestId('stats-bridge')).toContainText('2.5');
     await expect(page.getByTestId('stats-bridge')).toContainText('★★★ on 2 days');
     await expect(figures('stats-spider')).toHaveText(['2', '29%', '1', '1']); // 2 of the 7 days since the 4th
-    await expect(page.getByTestId('stats-spider')).toContainText('Best 100 moves');
-    await expect(page.getByTestId('stats-spider')).toContainText('average 110');
+    await expect(page.getByTestId('stats-spider')).toContainText('Average 2.0 stars out of 3 · ★★★ on 1 day · fewest moves 100, average 110');
+    await expect(page.getByTestId('stats-all')).toContainText('Today: 0 of 9 stars');
     await expect(figures('stats-pyramid')).toHaveText(['1', '14%', '0', '1']);
     await page.getByTestId('home').click();
     await expect(page.getByTestId('title')).toBeVisible();

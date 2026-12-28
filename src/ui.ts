@@ -12,6 +12,11 @@ export const fmt = (text: string) =>
     .replace(/[♠♣]/g, '<span class="black">$&</span>')
     .replace(/\n/g, '<br>');
 
+export const stars = (n = 0) => (n ? '★'.repeat(n) + '☆'.repeat(3 - n) : '');
+/** A row of big numbers, each with its label under it. */
+export const figures = (items: [number | string, string][]) =>
+  `<span class="figures">${items.map(([n, label]) => `<span><b>${n}</b><small>${label}</small></span>`).join('')}</span>`;
+
 export const button = (act: string, label: string, opts: { cls?: string; disabled?: boolean; attrs?: string } = {}) =>
   `<button type="button" class="btn ${opts.cls ?? ''}" data-act="${act}" ${opts.disabled ? 'disabled' : ''} ${opts.attrs ?? ''}>${label}</button>`;
 
@@ -75,9 +80,16 @@ function autoPlay(on: boolean) {
   if (label) label.textContent = playLabel();
 }
 
+/** True while the debug bar has the screen drawn again: the player has not just arrived, so nothing greets them. */
+export let redrawing = false;
+
 /** Handles the debug-bar buttons every screen has. Returns true if it dealt with the action. */
 export function debugAction(act: string): boolean {
-  const again = () => window.dispatchEvent(new Event('hashchange')); // the router remounts the screen and stops its timers
+  const again = () => {
+    redrawing = true;
+    window.dispatchEvent(new Event('hashchange')); // the router remounts the screen and stops its timers
+    redrawing = false;
+  };
   if (act === 'dbg-play') {
     autoPlay(!auto);
     return true;

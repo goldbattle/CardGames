@@ -7,7 +7,7 @@ interface Data {
   offset: number; // debug: days added to today's date
   pace: number; // multiplier for automatic delays (tests set 0)
   stacked: boolean; // debug: bridge as one chat-style column even on a wide screen
-  results: Record<string, Record<string, number>>; // game → date or lesson id → score
+  results: Record<string, Record<string, number>>; // game → date or lesson id → score ('spider.stars', 'pyramid.stars': date → stars)
   saves: Record<string, { key: string; state: unknown }>; // one in-progress game per solitaire game and per bridge lesson
 }
 const fresh = (): Data => ({ debug: false, slim: false, offset: 0, pace: 1, stacked: false, results: {}, saves: {} });
@@ -81,6 +81,16 @@ export function setResult(game: string, key: string, score: number) {
   (data.results[game] ??= {})[key] = score;
   write();
 }
+/** Stars (1–3) for a day's deal, 0 while it is not finished. Bridge keeps its stars as the result; Spider and Pyramid keep
+ *  their moves as the result and the stars beside it — a deal solved before stars were kept counts as one. */
+const starsIn = (results: Data['results'], game: string, date: string) =>
+  game === 'bridge' ? (results.bridge?.[date] ?? 0) : (results[game + '.stars']?.[date] ?? (results[game]?.[date] ? 1 : 0));
+export const stars = (game: string, date: string) => starsIn(data.results, game, date);
+/** A solitaire daily solved: the day keeps its fewest moves and its most stars. */
+export function solved(game: string, date: string, moves: number, earned: number) {
+  setResult(game + '.stars', date, Math.max(earned, stars(game, date)));
+  setResult(game, date, Math.min(moves, result(game, date) ?? Infinity));
+}
 /** Days in a row with a result, ending today (or yesterday if today is not played yet). */
 export function streak(game: string): number {
   const r = data.results[game] ?? {};
@@ -103,7 +113,7 @@ function runs(days: number[], now: number) {
   return { streak, longest };
 }
 /**
- * The numbers on the home and stats screens, all worked out from the stored results: a game is done on a day it has a result for.
+ * The numbers on the home and stats screens and in the dialogs of a daily, all worked out from the stored results: a game is done on a day it has a result for.
  * Days after `day` are left out (the debug day buttons can leave some), and so are the stars kept per lesson.
  */
 export function stats(day = today(), results = data.results) {
@@ -123,6 +133,7 @@ export function stats(day = today(), results = data.results) {
       average: scores.reduce((a, b) => a + b, 0) / (scores.length || 1),
       lowest: Math.min(...scores),
       scores,
+      stars: dates.map(d => starsIn(results, game, d)),
     };
   });
   const played = [...each.keys()].sort();
@@ -131,7 +142,8 @@ export function stats(day = today(), results = data.results) {
     d.setDate(d.getDate() - 6 + i);
     return { date: iso(d), done: each.get(iso(d)) ?? 0 };
   });
-  return { games, played: played.length, perfect: played.filter(d => each.get(d) === GAMES.length).length, ...runs(played.map(dayNumber), now), week };
+  const stars = GAMES.reduce((n, game) => n + starsIn(results, game, day), 0); // the day's score: out of 9
+  return { games, stars, played: played.length, perfect: played.filter(d => each.get(d) === GAMES.length).length, ...runs(played.map(dayNumber), now), week };
 }
 
 export function load<T>(game: string, key: string): T | undefined {

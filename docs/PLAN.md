@@ -30,7 +30,7 @@ restart / skip to summary) and solitaire-web-app.com's *Spider One Suit* and *Py
 - **Daily seed** = local calendar date. Deals come from a seeded shuffle, so a date always gives the
   same deal. Nothing needs a server.
 - **Storage**: `localStorage` only — in-progress games (so a phone can close the app mid-game),
-  results per day, streaks, debug flag.
+  results per day (stars for every daily, moves for the solitaire ones), streaks, debug flag.
 - **PWA**: `vite-plugin-pwa` precaches the whole app; manifest + icons make it installable on
   iPhone (Share → Add to Home Screen) and Android (Install app). After the first visit it runs
   with no network.
@@ -45,6 +45,7 @@ src/
   log.ts           the test log (debug mode only, see below)
   style.css        all styling, phone-first, with desktop breakpoints
   spider.ts        spiderView.ts
+  daily.ts         what the two solitaire dailies share: stars, and the welcome / solved / no-moves dialogs
   pyramid.ts       pyramidView.ts
   bridge/
     types.ts       the lesson file format (documented in BRIDGE.md §2)

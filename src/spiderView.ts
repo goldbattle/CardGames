@@ -1,25 +1,29 @@
 // Spider screen. Interaction spec: docs/UX.md §4.
 import { backHtml, cardHtml, RANK_LABEL } from './cards';
+import * as daily from './daily';
 import * as G from './spider';
 import { record } from './log';
 import * as store from './store';
-import { button, confirmRestart, debugAction, modal, onAction, shell, square } from './ui';
+import { button, confirmRestart, debugAction, modal, onAction, redrawing, shell, square, stars } from './ui';
 
 type Step = G.SMove | 'deal';
 interface Save {
   seed: string;
   steps: Step[];
+  hints?: number;
 }
 
+const GOAL = 'build eight runs from King down to Ace. A finished run is taken away. Clear all eight to win.';
 const HELP = `<h2>Spider — how to play</h2>
-<p><b>Goal:</b> build eight runs from King down to Ace. A finished run is taken away. Clear all eight to win.</p>
+<p><b>Goal:</b> ${GOAL}</p>
 <ul>
 <li><b>Tap a card</b> to move it (and any cards in order on top of it) onto a card one higher — a 7 goes on an 8.</li>
 <li>If it could go to more than one place, the choices are marked <b>Here</b>: tap the one you want.</li>
 <li>Any card or run may go into an empty column.</li>
 <li><b>Deal</b> puts a new card on every column. Every column must have a card first.</li>
 <li><b>Undo</b> takes back as many moves as you like. <b>Hint</b> suggests a move.</li>
-</ul>`;
+</ul>
+${daily.RULES}`;
 
 const SOLVED = 'Solved! Tap Restart to play it again, or New deal.';
 
@@ -27,6 +31,8 @@ export function mountSpider(root: HTMLElement) {
   const dailySeed = () => 'spider:' + store.today();
   let seed = '';
   let steps: Step[] = [];
+  let hints = 0; // asked for on this try: they decide the stars (daily.starsFor)
+  let hintAt = -1; // the move a hint was last counted at: asking twice about one position is one hint
   let states: G.Spider[] = []; // states[k] = position after k steps
   let sel: { c: number; i: number; to: Map<number, number> } | null = null; // to: destination column → first card moved
   let hinted: Step | null = null;
@@ -44,10 +50,13 @@ export function mountSpider(root: HTMLElement) {
   /** A tap on a run with folded cards in it moves whichever part of the run fits where you send it. */
   const folded = (s: G.Spider, c: number, i: number) => fold() && i >= G.runStart(s.cols[c]) && s.cols[c].length - G.runStart(s.cols[c]) > 2; // 3+ in order: the middle is folded
 
-  function start(newSeed: string, replay: Step[] = []) {
+  /** `used`: the hints so far, kept by Undo and by a game that is resumed; a deal begun again starts without any. */
+  function start(newSeed: string, replay: Step[] = [], used = 0) {
     if (newSeed !== seed) record('deal', newSeed); // the seed is all it takes to set the same deal up again
     seed = newSeed;
     steps = [];
+    hints = used;
+    hintAt = -1;
     states = [seed === 'nearwin' ? G.nearWin() : G.deal(seed)];
     for (const st of replay) push(st);
     sel = hinted = shake = null;
@@ -61,7 +70,7 @@ export function mountSpider(root: HTMLElement) {
     steps.push(st);
     states.push(next);
   }
-  const persist = () => store.save('spider', 'game', { seed, steps } satisfies Save);
+  const persist = () => store.save('spider', 'game', { seed, steps, hints } satisfies Save);
 
   function act(st: Step) {
     if (G.won(cur())) return;
@@ -71,27 +80,40 @@ export function mountSpider(root: HTMLElement) {
     const s = cur();
     status = s.done > before ? `A full run, King down to Ace — taken away. ${s.done} of 8 done.` : st === 'deal' ? 'Ten new cards dealt. ' + TAP : TAP;
     if (G.won(s)) return win();
-    if (!G.canDeal(s) && !s.cols.some((col, c) => col.some((_, i) => G.targets(s, c, i).length)))
-      status = 'No moves left — tap Undo to go back, or Restart.';
+    const over = !G.canDeal(s) && !s.cols.some((col, c) => col.some((_, i) => G.targets(s, c, i).length));
+    if (over) status = 'No moves left — tap Undo to go back, or start again.';
     persist();
     render();
+    if (over) void noMoves();
+  }
+
+  async function noMoves() {
+    const choice = await daily.stuck('spider', isDaily() ? day() : undefined);
+    if (choice === 'undo') undo();
+    else if (choice === 'restart') start(seed);
+  }
+  const undo = () => start(seed, steps.slice(0, -1), hints);
+  /** Hint, or the debug bar playing for the player: counted once for each position. */
+  function helped() {
+    if (hintAt !== steps.length) hints++;
+    hintAt = steps.length;
+    persist(); // at once: closing the app must not give the star back
+  }
+
+  /** Opening on today's deal, fresh or already solved: the goal and the day's score first, with a practice deal on offer. */
+  async function welcome() {
+    const choice = await daily.welcome('spider', GOAL, day());
+    if (choice === 'new') start('practice:' + Date.now());
+    else if (choice === 'again') start(seed);
+    else if (choice === 'home') location.hash = '#/';
+    else if (choice === 'help') modal(HELP, [{ label: 'Got it', value: '', primary: true }]);
   }
 
   async function win() {
     status = SOLVED;
     persist();
     render();
-    const moves = cur().moves;
-    if (isDaily()) store.setResult('spider', day(), Math.min(moves, store.result('spider', day()) ?? Infinity));
-    const choice = await modal(
-      `<h2>🎉 Solved!</h2><p data-testid="win">You cleared all eight runs in <b>${moves}</b> moves.</p>` +
-        (isDaily() ? `<p>Daily streak: <b>${store.streak('spider')}</b> day${store.streak('spider') === 1 ? '' : 's'}.</p>` : ''),
-      [
-        { label: 'Home', value: 'home' },
-        { label: 'New deal', value: 'new' },
-        { label: 'Play again', value: 'again', primary: true },
-      ],
-    );
+    const choice = await daily.won('spider', 'Solved!', 'You cleared all eight runs', isDaily() ? day() : undefined, cur().moves, hints);
     if (choice === 'home') location.hash = '#/';
     else if (choice === 'new') start('practice:' + Date.now());
     else if (choice === 'again') start(seed === 'nearwin' ? dailySeed() : seed);
@@ -140,6 +162,7 @@ export function mountSpider(root: HTMLElement) {
 
   function showHint() {
     if (G.won(cur())) return;
+    helped();
     sel = null;
     hinted = G.hint(cur(), new Set(states.map(G.key)));
     const s = cur();
@@ -186,7 +209,7 @@ export function mountSpider(root: HTMLElement) {
           <button type="button" class="pile ${hinted === 'deal' ? 'hint' : ''}" data-act="deal" data-testid="stock" ${s.stock.length ? '' : 'disabled'}>
             ${backHtml()}<span>${s.stock.length ? `Deal 10 cards<small>${s.stock.length / 10} deal${s.stock.length === 10 ? '' : 's'} left</small>` : 'No cards left'}</span>
           </button>
-          <div class="score"><span data-testid="runs">Runs finished: <b>${s.done}</b> of 8</span><span data-testid="moves">Moves: <b>${s.moves}</b></span></div>
+          <div class="score"><span data-testid="runs">Runs finished: <b>${s.done}</b> of 8</span><span class="try"><span data-testid="moves">Moves: <b>${s.moves}</b></span>${isDaily() ? `<span class="stars" data-testid="stars" aria-label="Stars for this try so far: ${daily.starsFor(hints)} of 3">${stars(daily.starsFor(hints))}</span>` : ''}</span></div>
         </div>
         <p class="status" role="status" data-testid="status">${status}</p>
         <div class="spider" data-act="felt"><div class="cols">${cols}</div></div>`,
@@ -230,7 +253,7 @@ export function mountSpider(root: HTMLElement) {
         status = 'Fill the empty column first: every column needs a card before you can deal.';
         render();
       }
-    } else if (a === 'undo') start(seed, steps.slice(0, -1));
+    } else if (a === 'undo') undo();
     else if (a === 'hint') showHint();
     else if (a === 'restart') (await confirmRestart()) && start(seed);
     else if (a === 'new' || a === 'daily') {
@@ -242,6 +265,7 @@ export function mountSpider(root: HTMLElement) {
     else if (a === 'dbg-near') start('nearwin');
     else if (a === 'dbg-auto') {
       const h = G.hint(s, new Set(states.map(G.key)));
+      helped();
       if (h) act(h);
       else showHint();
     }
@@ -251,9 +275,10 @@ export function mountSpider(root: HTMLElement) {
   try {
     const saved = store.load<Save>('spider', 'game');
     // only today's games are resumed: the home screen promised today's deal
-    if (saved && (saved.seed === dailySeed() || (saved.seed.startsWith('practice:') && store.isToday(+saved.seed.split(':')[1])))) start(saved.seed, saved.steps);
+    if (saved && (saved.seed === dailySeed() || (saved.seed.startsWith('practice:') && store.isToday(+saved.seed.split(':')[1])))) start(saved.seed, saved.steps, saved.hints);
     else start(dailySeed());
   } catch {
     start(dailySeed()); // a damaged save must never leave a blank screen
   }
+  if (!redrawing && isDaily() && (!steps.length || G.won(cur()))) void welcome(); // a game under way is simply resumed
 }

@@ -87,6 +87,8 @@ button:disabled { pointer-events: none; } /* a tap on something switched off rea
 .btn.square small { font-size: 0.65rem; }
 .status { margin: 4px 10px; min-height: 1.4em; text-align: center; font-weight: 600; color: #fef3c7; }
 .score { display: flex; flex-direction: column; align-items: flex-end; font-size: 0.85rem; }
+.score .try { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; } /* the moves, and the stars this try of the daily would earn */
+.score .stars { color: var(--gold); font-size: 1rem; line-height: 1; }
 .debugbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 10px; background: var(--gold); color: #111; font-size: 0.8rem; }
 .debugbar .btn { min-height: 36px; padding: 0 10px; background: #fff; border-color: #111; color: #111; font-size: 0.8rem; }
 
@@ -100,6 +102,8 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
 dialog textarea { width: 100%; padding: 8px; border: 1px solid #9ca3af; border-radius: 8px; font: inherit; }
 dialog .btn { background: #e5e7eb; border-color: #9ca3af; color: var(--ink); }
 dialog .btn.primary { background: var(--felt); border-color: var(--felt); color: #fff; }
+dialog .stars.big { margin: 0; font-size: 2.2rem; line-height: 1; text-align: center; }
+dialog .figures { margin: 10px 0; }
 dialog.menu { width: min(320px, 92vw); } /* ☰ Menu: one big button under the other */
 dialog.menu h2 { margin-bottom: 0; }
 dialog.menu .dialog-buttons { flex-flow: column; align-items: stretch; }

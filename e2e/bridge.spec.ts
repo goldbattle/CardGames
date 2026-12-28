@@ -126,8 +126,10 @@ test('today\'s lesson is recorded on the home screen; debug can reveal all four 
   await page.getByRole('button', { name: 'Show all four hands' }).click();
   await page.getByRole('button', { name: 'Skip to end' }).click();
   await expect(page.getByTestId('status')).toContainText('Lesson complete');
+  await expect(page.getByTestId('log')).toContainText('Today’s lesson: ★★★ · 3 of 9 stars today.'); // the day's score, as the last thing said
   await goHome(page);
   await expect(page.getByTestId('tile-bridge')).toContainText('Done today — ★★★');
+  await expect(page.getByTestId('today')).toContainText(/1 of 3 done( today)? · 3 of 9 stars/); // a phone leaves "today" out
 });
 
 test('debug auto-play plays a bridge lesson by itself to the end, then stops', async ({ page }) => {

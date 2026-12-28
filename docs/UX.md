@@ -22,7 +22,8 @@ game without being told how.** Everything below follows from that.
 5. **A status line always says what to do next**, in a fixed place (in bridge: the last line of the
    page on a phone or in one column, just above your cards on a desktop), in plain language: "Your turn — tap a card in your hand", "A 7 can only go on an 8 or an empty
    column", "9 selected — tap a 4 to make 13".
-6. **No clock, no pressure.** No timers are shown or kept. Solitaire counts moves only.
+6. **No clock, no pressure, no way to lose.** No timers are shown or kept. Solitaire counts moves, and
+   the hints asked for — they decide the day's stars (§2, *The daily score*). Undo is never counted.
 7. **Big and legible.** Base text 18px, tutor text 18px, buttons at least 48px high (44px on screens
    narrower than 900px), cards have a
    large rank + suit in the corner. Minimum touch target 44×44px, with these measured exceptions
@@ -64,7 +65,7 @@ game without being told how.** Everything below follows from that.
 ┌──────────────────────────────┐
 │ ▣ Daily Deal                 │
 │   Sun, Dec 27 · Daily #361   │
-│ ○ ○ ○  1 of 3 done today.    │   one tick per game
+│ ✓ ○ ○  1 of 3 · 3 of 9 stars │   one tick per game, and the day's stars
 │ ┌──────────────────────────┐ │
 │ │ 🂡 Bridge Coach          ▶│ │   three tiles; the whole tile is the button,
 │ │   Today: Count your …    │ │   so there is no "Play" on it, only an arrow
@@ -92,6 +93,18 @@ about installing or working offline (§7). From 700px wide the three tiles stand
 card with its picture on top and a `Play ▶` / `Again ▶` bar at the bottom, and the stats panel sits
 under them.
 
+**The daily score.** Each of the three dailies earns up to three stars, so a day is *X of 9 stars*.
+A bridge lesson: ★★★ without a wrong bid or card and without the answer shown, ★★ with one or two,
+★ with more. A solitaire deal: ★★★ solved without a hint, ★★ with one or two hints, ★ with more —
+a hint asked twice about the same position is one hint, Undo is free, and the debug bar's
+play-for-me buttons count as hints. The best try of the day is the one kept (most stars; for a
+solitaire deal also its fewest moves), so playing again can only improve the day. There is no way to
+lose: a deal or lesson not finished by midnight simply earns nothing, and ends the run of days.
+Practice deals and lessons other than today's do not count. The home screen's line under the title
+reads `1 of 3 done today · 3 of 9 stars` (a phone leaves out "today"), `Three fresh deals are
+waiting — 9 stars to earn.` before the first, and `All three done: 7 of 9 stars. New deals at
+midnight.` after the last; a finished tile shows `✓ Done today — ★★☆`.
+
 **Stats** are worked out from the results the app already keeps, so they count from the first deal
 ever finished: a game is *done* on a day once its daily is finished (a bridge lesson to its summary,
 a solitaire deal won). The home panel shows the current run of days with at least one game done,
@@ -99,8 +112,9 @@ the number of days played, and the last seven days as circles holding how many o
 done (gold = all three). `Your stats` opens a screen with, for all games together, days played,
 days in a row now, the longest run and the days all three were done; and for each game, days done,
 *completed* (days done ÷ days since the first one done), its own run and longest run, and its
-score: average stars and ★★★ days for bridge, best (fewest) and average moves for Spider and
-Pyramid. A run still counts while today's deal is waiting, and ends when a whole day is missed.
+score: average stars and ★★★ days, and for Spider and Pyramid also the fewest and the average
+moves (a deal solved before stars were kept counts as one star). The panel for all games also says
+today's stars. A run still counts while today's deal is waiting, and ends when a whole day is missed.
 Before anything has been finished both places say so in a sentence instead of showing zeros.
 
 ### Every game screen
@@ -118,8 +132,31 @@ other: `← Home`, `How to play`, `Restart`, then `New deal` and `Today's deal` 
 `All bridge lessons` (Bridge Coach), and `Close`. What is chosen behaves exactly as the button it replaced,
 so `Restart` and `New deal` still ask first. There is no second row of buttons: the room goes to the cards.
 
-Winning a solitaire game opens a dialog: the number of moves and three buttons — `Home`, `New deal`,
-`Play again`. A bridge lesson has no dialog: it ends with a summary in the chat (see §3).
+Spider and Pyramid have three dialogs of their own, so that nobody has to guess what the game is
+for, whether it went well, or what to do when it did not:
+
+- **Welcome** — on arriving at today's deal before a move has been made: `Spider: today's deal`, the
+  goal in two sentences, the stars rule, and *You cannot lose: Undo is free, there is no clock, and
+  the deal stays open until midnight.* Buttons: `How to play`, `Practice deal`, `Play today's deal`
+  (also what closing the dialog does). It fits a 360×635 phone without scrolling. A deal under way is
+  resumed without it. If today's deal is already solved the dialog is the day's result instead:
+  `Spider: solved today`, the best stars and moves of the day, the player's numbers (below), and
+  `Home`, `Practice deal`, `Play it again`.
+- **Solved** — `🎉 Solved!` / `🎉 Pyramid cleared!`, the moves and the hints used, this try's stars in
+  large, what three stars take (or that this is the most a deal can earn), the day's best if it is
+  better than this try, and the player's numbers: *X of 9 stars today*, days in a row, longest run,
+  days solved. Buttons: `Home`, `New deal`, `Play again`. After a practice deal it says only that
+  practice does not count.
+- **No moves left** — when nothing can be moved, dealt or drawn any more: *Better luck on the next
+  try — nothing is lost*, with `Start again` and `↩ Undo` (and, for today's deal while unsolved, that
+  it stays open until midnight and what run of days it would keep going). The status line says the
+  same once the dialog is closed.
+
+While today's deal is being played, the stars this try would earn stand beside the move count
+(`Moves: 12 ★★☆`); a practice deal shows none. A bridge lesson has no dialog: it ends with a summary
+in the chat (see §3), and today's lesson adds the day's score as its last line — `Today's lesson:
+★★☆ · 5 of 9 stars today.`, with what three stars take when there are fewer. `How to play` in each
+game's menu ends with the same rules.
 
 ### A phone on its side
 
@@ -193,7 +230,8 @@ the screen, by three lines at most:
   of the auction grid) with the contract to its left and the tricks won to its right; your hand;
   the status line with `Hint` as the last line, where it is during the bidding. Hands of 13 cards wrap onto two rows so every card is a full-width
   tap target (7 + 6 across). How many cards the opponents hold is not shown on a phone.
-- *End*: the four hands closed up into a small compass, under the summary.
+- *End*: the four hands closed up into a small compass, under the summary (and, for today's lesson,
+  the day's score: §2, *Every game screen*).
 
 `Restart`, `All bridge lessons` and `Home` are under `☰ Menu` in the header.
 
