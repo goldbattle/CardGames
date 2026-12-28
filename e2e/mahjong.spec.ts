@@ -23,8 +23,14 @@ test('three questions a day: one tap answers, Coach explains, the stars reach th
   await expect(page.getByTestId('mj-q')).toContainText('Question 1 of 3');
   await expect(page.getByTestId('mj-options').locator('.btn')).toHaveCount(qs[0].options.length);
 
-  await option(page, (qs[0].answer + 1) % qs[0].options.length).click(); // a wrong answer: one try, and Coach says what was right
-  await expect(log).toContainText(`Not this time. The answer is ${qs[0].options[qs[0].answer]}`);
+  const wrong = (qs[0].answer + 1) % qs[0].options.length;
+  await option(page, wrong).click(); // a wrong answer is struck out, and Coach asks for another try without giving the answer away
+  await expect(log.locator('.msg.coach').last()).toContainText('Not quite. Have another look and try again');
+  await expect(log).not.toContainText(qs[0].why.replace(/\*\*/g, '').slice(0, 40));
+  await expect(option(page, wrong)).toBeDisabled();
+  await expect(option(page, wrong)).toHaveClass(/\bno\b/);
+  await option(page, qs[0].answer).click(); // right at the second try: explained, but no star
+  await expect(log.locator('.msg.coach').last()).toContainText('Right.');
   await expect(page.getByTestId('mj-options')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Hint' })).toBeDisabled();
   await next(page);
@@ -39,7 +45,7 @@ test('three questions a day: one tap answers, Coach explains, the stars reach th
   await option(page, qs[2].answer).click();
 
   await expect(page.getByTestId('mj-stars')).toHaveText('★★☆');
-  await expect(page.locator('dialog')).toContainText('two right ← you');
+  await expect(page.locator('dialog')).toContainText('two right at the first try ← you');
   await page.locator('dialog').getByRole('button', { name: 'Home' }).click();
   const tile = page.getByTestId('tile-mahjong');
   await expect(tile).toContainText('✓ Done today — ★★☆');
@@ -127,3 +133,19 @@ for (const [name, size] of [['a small phone (360×635)', { width: 360, height: 6
       await expect(page.getByTestId('mj-stars')).toBeVisible();
     }
   });
+
+test('Coach talks at a reading pace, as in Bridge Coach: the answers wait until Coach is done, and a tap on the conversation hurries it', async ({ page }) => {
+  await page.clock.setFixedTime(day());
+  const qs = asked();
+  await open(page, '#/mahjong', { pace: 1 });
+  await expect(page.getByTestId('typing')).toBeVisible();
+  await expect(page.getByTestId('mj-options')).toHaveCount(0);
+  await page.getByTestId('mj-log').click();
+  await expect(page.getByTestId('typing')).toHaveCount(0);
+  await expect(page.getByTestId('mj-options').locator('.btn')).toHaveCount(qs[0].options.length);
+  await page.waitForTimeout(300); // at a real pace a second tap straight after the first is ignored
+  await option(page, qs[0].answer).click();
+  await expect(page.getByTestId('mj-log').locator('.msg.you')).toHaveCount(1); // your answer shows at once, Coach's reply is typed
+  await expect(page.getByTestId('typing')).toBeVisible();
+  await expect(page.getByTestId('mj-log')).toContainText('Right.', { timeout: 5000 });
+});

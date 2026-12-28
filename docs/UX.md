@@ -233,13 +233,16 @@ of the screen over its answers, so neither ever scrolls away; the conversation a
   dragon, `F`, `J`), and the word for it small underneath (`Bam`, `Crak`, `Dot`, `North`, `Red`, `Soap`,
   `Flower`, `Joker`). Bams are green, Craks red, Dots blue; a dragon takes its suit's colour; a Joker
   is gold. A line of the card is printed in the same letters and colours: `FF 2222 4444 6666`.
-- **One tap answers, and there is one try.** Coach then says `Right.` or `Not this time. The answer is …`
-  and why, and `Next question ▶` (gold) brings the next. A new question is scrolled so that its tiles
+- **One tap answers. A wrong answer is struck out** and Coach says `Not quite. Have another look and try
+  again` (with a pointer to `Hint` if it has not been used), without giving the answer away; the
+  explanation comes with `Right.`, and `Next question ▶` (gold) brings the next. Coach's messages
+  arrive one at a time at a reading pace, with typing dots, as in Bridge Coach (`Coach's speed` applies);
+  the question and its answers appear once Coach is done, and a tap on the conversation hurries it. A new question is scrolled so that its tiles
   are in view; on a 360×635 phone every scene fits whole above its question.
 - **`Hint`** adds a nudge from Coach to the conversation and costs nothing. `☰ Menu` holds `Restart`
   (asks first), `Practice questions` / `Today's questions`, `How to play` (the tiles, the card's ten
   lines, the stars) and `Home`.
-- **Stars:** one for each question answered right. After the third a dialog shows them with the rule;
+- **Stars:** one for each question right at the first try (the hint is free). After the third a dialog shows them with the rule;
   `Play again`, `Practice questions`, `Home`. The day keeps its best try. Practice questions do not
   count for the day.
 - **Debug:** `Answer it for me` gives the right answer, then moves to the next question.

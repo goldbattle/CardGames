@@ -151,7 +151,7 @@ test('damaged saved data never leaves a blank screen', async ({ page }) => {
   for (const bad of damaged) {
     await page.evaluate(b => localStorage.setItem('dailydeal.v1', b), bad);
     await page.reload(); // the app reads its storage once, when it loads
-    for (const [route, testId] of [['#/', 'title'], ['#/lessons', 'lesson-count-winners'], ['#/bridge/count-winners', 'status'], ['#/spider', 'stock'], ['#/pyramid', 'pyramid'], ['#/mahjong', 'mj-q']]) {
+    for (const [route, testId] of [['#/', 'title'], ['#/lessons', 'lesson-count-winners'], ['#/bridge/count-winners', 'status'], ['#/spider', 'stock'], ['#/pyramid', 'pyramid'], ['#/mahjong', 'mj-log']]) {
       await page.goto('/' + route);
       await expect(page.getByTestId(testId), `${route} with ${bad.slice(0, 40)}`).toBeVisible();
     }

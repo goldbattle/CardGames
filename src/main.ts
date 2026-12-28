@@ -159,7 +159,7 @@ function route() {
   if (page === 'bridge') cleanup = mountBridge(root, arg);
   else if (page === 'spider') mountSpider(root);
   else if (page === 'pyramid') mountPyramid(root);
-  else if (page === 'mahjong') mountMahjong(root);
+  else if (page === 'mahjong') cleanup = mountMahjong(root);
   else if (page === 'lessons') lessonsPage();
   else if (page === 'stats') statsPage();
   else home();

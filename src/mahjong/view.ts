@@ -5,7 +5,7 @@ import { button, debugAction, fmt, icon, modal, onAction, shell, square, starRul
 import { CARD, glyph, name, type Hand, type Tile } from './engine';
 import { questions, type Question, type Row } from './puzzles';
 
-const RULE = [[3, 'three right'], [2, 'two right'], [1, 'one right'], [0, 'none right, or not finished']] as const;
+const RULE = [[3, 'three right at the first try'], [2, 'two right at the first try'], [1, 'one right at the first try'], [0, 'none at the first try, or not finished']] as const;
 const WORD: Record<string, string> = { B: 'Bam', C: 'Crak', D: 'Dot', N: 'North', E: 'East', W: 'West', S: 'South', G: 'Green', R: 'Red', 0: 'Soap', F: 'Flower', J: 'Joker' };
 /** The colour a tile is drawn in: its suit's — and a dragon takes the colour of the suit it goes with. */
 const shade = (t: Tile) => (t.length === 2 ? t[1] : ({ G: 'B', R: 'C', 0: 'D' } as Record<string, string>)[t] ?? t);
@@ -37,40 +37,79 @@ const HELP = `<h2>American mahjong — the basics</h2>
 </ul>
 <p><b>Our card.</b> These ten lines are this app’s own. They are not the yearly card of the National Mah Jongg League, but the kinds of hands are the same.</p>
 <ul class="mj-card">${CARD.map(l => `<li><span class="mj-line">${lineHtml(l.sample)}</span><small>${l.family}${l.note ? ' · ' + l.note : ''}</small></li>`).join('')}</ul>
-<p><b>Stars:</b> one for each question answered right. <b>Hint</b> gives a nudge and costs nothing.</p>${starRule(RULE)}<p>Today’s questions count for the day, and your best try is the one kept.</p>`;
+<p><b>A wrong answer</b> is struck out and you try again; Coach explains once you have it right. <b>Stars:</b> one for each question right at the first try. <b>Hint</b> gives a nudge and costs nothing.</p>${starRule(RULE)}<p>Today’s questions count for the day, and your best try is the one kept.</p>`;
 
 interface Msg {
   who: 'coach' | 'you' | 'table' | 'scene';
   html: string;
 }
+/** Per question, what happened in order: an answer tapped (its number), or -1 for the hint. A question is done when its right answer is in it. */
 interface Save {
-  picked: number[];
-  hinted: number[];
+  trail: number[][];
 }
+const HINT = -1;
 
 export function mountMahjong(root: HTMLElement) {
   const day = store.today(); // fixed for this sitting: questions finished after midnight count for the day they were started
   const today = 'mahjong:' + day;
   let seed = today;
   let qs: Question[] = [];
-  let picked: number[] = []; // the answer tapped for each question so far
-  let hinted: number[] = []; // the questions Coach gave a nudge for
+  let trail: number[][] = [];
   let open = 1; // how many questions Coach has asked
   let drawn = 0; // messages on screen at the last tap: newer ones pop in
+  let shown = 0; // messages Coach has "typed" so far; the rest wait their turn (deliver)
+  let timer = 0;
+  let due = 0; // when the newest message has had its reading time
+  let then: (() => void) | undefined; // what happens once Coach has finished talking
 
   const daily = () => seed === today;
-  const right = () => picked.filter((k, i) => k === qs[i].answer).length;
-  const over = () => picked.length === qs.length;
-  const keep = () => daily() && store.save('mahjong', seed, { picked, hinted } satisfies Save);
+  const done = (i: number) => !!trail[i]?.includes(qs[i].answer);
+  const now = () => (k => (k < 0 ? qs.length : k))(qs.findIndex((_, i) => !done(i))); // the question being answered (qs.length when all are done)
+  const over = () => now() === qs.length;
+  /** A star for each question right at the first try; the hint is free. */
+  const right = () => qs.filter((q, i) => trail[i]?.find(k => k !== HINT) === q.answer).length;
+  const hinted = (i: number) => !!trail[i]?.includes(HINT);
+  const keep = () => daily() && store.save('mahjong', seed, { trail } satisfies Save);
 
   function start(next: string, saved?: Save) {
     seed = next;
     qs = questions(seed);
-    picked = saved?.picked ?? [];
-    hinted = saved?.hinted ?? [];
-    open = Math.min(qs.length, picked.length + 1);
+    trail = saved?.trail ?? [];
+    open = Math.min(qs.length, now() + 1);
     drawn = 0;
+    shown = saved?.trail.length ? Infinity : 0; // a day taken up again is shown as it was left; a fresh one is told
+    due = 0;
+    deliver();
+  }
+
+  // ---------- pace: Coach's messages come one at a time, each after the one before has had time to be read (as in Bridge Coach) ----------
+  function deliver(next?: () => void) {
+    clearTimeout(timer);
+    if (next) then = next;
+    const msgs = log();
+    if (!store.pace() || shown > msgs.length) shown = msgs.length;
+    while (shown < msgs.length && msgs[shown].who !== 'coach') shown++; // your answer and the tiles need no wait
     render();
+    if (shown < msgs.length) {
+      timer = window.setTimeout(
+        () => {
+          due = performance.now() + Math.max(1000, 55 * msgs[shown++].html.replace(/<[^>]*>/g, '').length) * store.pace(); // ~200 words a minute
+          deliver();
+        },
+        Math.max(0, due - performance.now()) + 500 * store.pace(),
+      );
+      return;
+    }
+    const fn = then;
+    then = undefined;
+    fn?.();
+  }
+  /** A tap on the conversation: everything Coach is still to say is shown at once. */
+  function hurry() {
+    if (shown >= log().length) return;
+    shown = Infinity;
+    due = 0;
+    deliver();
   }
 
   /** The whole conversation so far. The question being asked is not in it: it stands over its answers (render). */
@@ -85,11 +124,19 @@ export function mountMahjong(root: HTMLElement) {
     qs.slice(0, open).forEach((q, i) => {
       coach(q.say);
       out.push({ who: 'scene', html: q.rows.map(rowHtml).join('') });
-      if (hinted.includes(i)) coach('**Hint.** ' + q.hint);
-      if (i >= picked.length) return;
-      coach(`**Question ${i + 1} of ${qs.length}.** ${q.q}`);
-      out.push({ who: 'you', html: fmt(q.options[picked[i]]) });
-      coach(picked[i] === q.answer ? `**Right.** ${q.why}` : `**Not this time.** The answer is **${q.options[q.answer]}**. ${q.why}`);
+      let asked = false;
+      let misses = 0;
+      for (const k of trail[i] ?? []) {
+        if (k === HINT) {
+          coach('**Hint.** ' + q.hint);
+          continue;
+        }
+        if (!asked) coach(`**Question ${i + 1} of ${qs.length}.** ${q.q}`); // the question goes into the conversation with the first answer to it
+        asked = true;
+        out.push({ who: 'you', html: fmt(q.options[k]) });
+        if (k === q.answer) coach(`**Right.** ${q.why}`);
+        else coach(++misses > 1 ? '**Not that one either.** Try again.' : `**Not quite.** Have another look and try again${hinted(i) ? '' : ' — or tap **Hint** for a nudge'}.`);
+      }
     });
     if (over()) out.push({ who: 'table', html: `<b>${right()} of ${qs.length} right</b> <span class="stars">${stars(right())}</span>` });
     return out;
@@ -111,26 +158,33 @@ export function mountMahjong(root: HTMLElement) {
   }
 
   function render() {
-    const msgs = log();
-    const i = picked.length;
+    const all = log();
+    const msgs = all.slice(0, shown);
+    const typing = shown < all.length;
+    const i = now();
     const asking = i < open; // question i has been put and waits for its answer
     const was = root.querySelector('.mj')?.scrollTop ?? 0;
-    const foot = asking
+    const tried = trail[i] ?? [];
+    const foot = typing
+      ? ''
+      : asking
       ? `<p class="mj-q" data-testid="mj-q">${fmt(`**Question ${i + 1} of ${qs.length}.** ${qs[i].q}`)}</p>
-        <div class="options" data-testid="mj-options">${qs[i].options.map((o, k) => button('option', optionHtml(o), { attrs: `data-k="${k}"` })).join('')}</div>`
+        <div class="options" data-testid="mj-options">${qs[i].options.map((o, k) => button('option', optionHtml(o), { attrs: `data-k="${k}"`, cls: tried.includes(k) ? 'no' : '', disabled: tried.includes(k) })).join('')}</div>`
       : `<div class="chat-actions" data-testid="actions">${
           over() ? button('again', 'Play again') + button('practice', 'Practice questions') + '<a class="btn primary" href="#/">Home</a>' : button('next', 'Next question ▶', { cls: 'primary' })
         }</div>`;
     root.innerHTML = shell({
       title: 'Mahjong Coach <span class="beta">Beta</span>',
       sub: daily() ? 'Today’s three questions' : 'Practice questions',
-      tools: square('hint', icon('hint'), 'Hint', { disabled: !asking || hinted.includes(i) }),
+      tools: square('hint', icon('hint'), 'Hint', { disabled: typing || !asking || hinted(i) }),
       menu: [
-        { label: `${icon('restart')} Restart`, value: 'restart', disabled: !picked.length },
+        { label: `${icon('restart')} Restart`, value: 'restart', disabled: !trail.length },
         daily() ? { label: 'Practice questions', value: 'practice' } : { label: 'Today’s questions', value: 'daily' },
       ],
       debugTools: button('dbg-next', 'Answer it for me'),
-      body: `<div class="mj" data-testid="mj-log">${msgs.map((m, k) => `<div class="msg ${m.who} ${k >= drawn ? 'new' : ''}">${m.html}</div>`).join('')}</div>
+      body: `<div class="mj" data-testid="mj-log" data-act="hurry">${msgs.map((m, k) => `<div class="msg ${m.who} ${k >= drawn ? 'new' : ''}">${m.html}</div>`).join('')}${
+        typing ? '<div class="msg typing" data-testid="typing"><i></i><i></i><i></i><small>tap to hurry</small></div>' : ''
+      }</div>
         <div class="mj-foot">${foot}</div>`,
     });
     // A new question is shown with its tiles in view, and as much of Coach's words over them as there is room for.
@@ -142,25 +196,27 @@ export function mountMahjong(root: HTMLElement) {
     drawn = msgs.length;
   }
 
+  /** A wrong answer is struck out and Coach asks for another try; the explanation comes with the right one. */
   function answer(k: number) {
-    if (picked.length >= open) return;
+    const i = now();
+    if (i >= open || trail[i]?.includes(k)) return;
     if (daily()) store.played('mahjong', day); // from the first answer the day counts for the streak
-    picked.push(k);
+    (trail[i] ??= []).push(k);
     keep();
-    render();
-    if (over()) void celebrate();
+    deliver(over() ? () => void celebrate() : undefined);
   }
 
   const on = async (a: string, el?: HTMLElement) => {
     if (debugAction(a)) return;
-    if (a === 'option') answer(+el!.dataset.k!);
-    else if (a === 'next' && picked.length === open && !over()) {
+    if (a === 'hurry') hurry();
+    else if (a === 'option') answer(+el!.dataset.k!);
+    else if (a === 'next' && now() === open && !over()) {
       open++;
-      render();
-    } else if (a === 'hint' && picked.length < open && !hinted.includes(picked.length)) {
-      hinted.push(picked.length);
+      deliver();
+    } else if (a === 'hint' && now() < open && !hinted(now())) {
+      (trail[now()] ??= []).push(HINT);
       keep();
-      render();
+      deliver();
     } else if (a === 'again') {
       start(seed);
       keep();
@@ -174,7 +230,7 @@ export function mountMahjong(root: HTMLElement) {
       ]);
       if (yes) on('again');
     } else if (a === 'dbg-next') {
-      if (picked.length < open) answer(qs[picked.length].answer);
+      if (now() < open) answer(qs[now()].answer);
       else on('next');
     }
   };
@@ -184,8 +240,9 @@ export function mountMahjong(root: HTMLElement) {
   function resume() {
     const s = store.load<Save>('mahjong', today);
     const n = questions(today).map(q => q.options.length);
-    const good = !!s && Array.isArray(s.picked) && Array.isArray(s.hinted) && s.picked.length <= n.length && s.picked.every((k, i) => Number.isInteger(k) && k >= 0 && k < n[i]);
-    start(today, good ? { picked: s.picked.slice(), hinted: s.hinted.filter(Number.isInteger) } : undefined);
+    const good = !!s && Array.isArray(s.trail) && s.trail.length <= n.length && s.trail.every((t, i) => Array.isArray(t) && t.every(k => Number.isInteger(k) && k >= HINT && k < n[i]));
+    start(today, good ? { trail: s.trail.map(t => t.slice()) } : undefined);
   }
   resume();
+  return () => clearTimeout(timer); // leaving the screen: Coach stops talking
 }

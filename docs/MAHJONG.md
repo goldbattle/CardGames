@@ -9,7 +9,7 @@ mahjong, so the strategy advice below is "what the guides say", not our own judg
 ## What the beta is
 
 **Mahjong Coach (beta)** is the fourth tile on the home screen, marked `Beta`. It asks **three questions a
-day**, the same for everyone, and explains each answer; one star for each answered right. It does not play a
+day**, the same for everyone, and explains each answer; a wrong answer is struck out and tried again; one star for each right at the first try. It does not play a
 game, and it is not yet one of the day's three: the home screen's ticks and the stats leave it out.
 
 - **The questions are dealt, not written.** Each is a small scene made from the date (`mahjong:<date>`), and
