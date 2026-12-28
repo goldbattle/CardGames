@@ -231,10 +231,10 @@ Three questions a day on American mahjong ([MAHJONG.md](MAHJONG.md)). **Laid out
 the same pieces: the title bar with `☰ Menu` at the top right; Coach's conversation, in which Coach says the
 rule in a sentence or two and then asks the question (its last message); and a table with the question's
 tiles — the other players' groups and the hand you want at the top, what is thrown in the middle — the
-answers to tap, the line saying what to do with `Hint` beside it, and your rack (or the tiles you must choose
-from) at the foot. Side by side from 900px wide and on a phone on its side; one column on a phone, the table
-last, as in Bridge Coach. Tiles are as big as the room allows: up to 72px with the rack of 13 on one row
-side by side, seven to a row on a phone. An earlier question's tiles stay in the conversation.
+line saying what to do with `Hint` beside it, and your rack (or the tiles you must choose from) at the foot.
+The answers are buttons under Coach's question, in the chat; the table only shows tiles. Side by side from 900px wide and on a phone on its side; one column on a phone, the table
+last, as in Bridge Coach. Tiles are as big and bold as the cards, up to 84px wide side by side (a
+rack of 13 then takes two rows), seven to a row on a phone. An earlier question's tiles stay in the conversation.
 
 - **A tile** shows the letter the card prints for it, large (a number, `N` `E` `W` `S`, `D` for a
   dragon, `F`, `J`), and the word for it small underneath (`Bam`, `Crak`, `Dot`, `North`, `Red`, `Soap`,

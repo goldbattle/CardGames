@@ -186,7 +186,7 @@ export function mountMahjong(root: HTMLElement, id?: string) {
         : lesson
           ? button('again', 'Play again') + '<a class="btn" href="#/mahjong/lessons">All lessons</a>' + `<a class="btn primary" href="${nextLesson()}">Next lesson</a>`
           : button('again', 'Play again') + button('practice', 'Practice questions') + '<a class="btn primary" href="#/">Home</a>';
-    const status = typing ? 'Coach is typing…' : asking ? (tried.some(k => k !== HINT) ? 'Not that one: tap another answer.' : 'Your turn: tap an answer.') : over() ? 'All three done.' : 'Right! Tap Next question.';
+    const status = typing ? 'Coach is typing…' : asking ? (tried.some(k => k !== HINT) ? 'Not that one: try another answer.' : 'Your turn: answer Coach’s question.') : over() ? 'All three done.' : 'Right! Tap Next question.';
     const sub = lesson ? `Lesson: ${lesson.title}` : daily() ? 'Today’s three questions' : 'Practice questions';
     root.innerHTML = shell({
       title: 'Mahjong Coach <span class="beta">Beta</span>',
@@ -203,13 +203,18 @@ export function mountMahjong(root: HTMLElement, id?: string) {
           <div class="coach-head"><span class="avatar">🀄</span><span><b>Coach</b><small>${sub}</small></span></div>
           <div class="log" data-testid="mj-log">
             ${msgs.map((m, k) => `<div class="msg ${m.who} ${k >= drawn ? 'new' : ''}" ${m.tid ? `data-testid="${m.tid}"` : ''}>${m.html}</div>`).join('')}
-            ${typing ? '<div class="msg typing" data-testid="typing"><i></i><i></i><i></i><small>tap to hurry</small></div>' : ''}
+            ${
+              typing
+                ? '<div class="msg typing" data-testid="typing"><i></i><i></i><i></i><small>tap to hurry</small></div>'
+                : asking // answers to Coach's question are given in the chat, as in Bridge Coach; the table is for the tiles
+                  ? `<div class="options" data-testid="mj-options">${qs[i].options.map((o, k) => button('option', optionHtml(o), { attrs: `data-k="${k}"`, cls: tried.includes(k) ? 'no' : '', disabled: tried.includes(k) })).join('')}</div>`
+                  : ''
+            }
           </div>
           <div class="chat-actions" data-testid="actions">${actions}</div>
         </aside>
         <section class="felt mj-felt" data-testid="mj-table">
           ${zoneHtml(q, 'them')}${zoneHtml(q, 'mid')}
-          ${asking ? `<div class="options" data-testid="mj-options">${qs[i].options.map((o, k) => button('option', optionHtml(o), { attrs: `data-k="${k}"`, cls: tried.includes(k) ? 'no' : '', disabled: tried.includes(k) })).join('')}</div>` : ''}
           <div class="prompt"><p class="status" role="status" data-testid="status">${status}</p>${asking && !hinted(i) ? button('hint', `${icon('hint')} Hint`) : ''}</div>
           ${zoneHtml(q, 'me')}
         </section>

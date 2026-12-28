@@ -539,40 +539,32 @@ dialog.menu .dialog-buttons { flex-flow: column; align-items: stretch; }
 .mj-tiles { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
 .mj-line { font-size: 1.3rem; font-weight: 800; letter-spacing: 0.06em; word-spacing: 0.25em; line-height: 1.25; }
 /* a tile: the letter the card prints for it, and under it the word for the tile */
-.mt { flex: none; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: var(--tw, 42px); height: calc(var(--tw, 42px) * 1.25); border: 1px solid #9ca3af; border-bottom-width: 3px; border-radius: 6px; background: #fff; color: var(--ink); line-height: 1; }
-.mt b { font-size: calc(var(--tw, 42px) * 0.52); }
-.mt small { color: inherit; font-size: calc(var(--tw, 42px) * 0.26); font-weight: 700; }
+.mt { flex: none; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: var(--tw, 42px); height: calc(var(--tw, 42px) * 1.3); border: 1px solid #6b7280; border-bottom-width: 4px; border-radius: 7px; background: #fff; color: var(--ink); line-height: 1; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4); }
+.mt b { font-size: calc(var(--tw, 42px) * 0.62); font-weight: 800; } /* as big and bold as a card's rank */
+.mt small { color: inherit; font-size: max(11px, calc(var(--tw, 42px) * 0.24)); font-weight: 700; }
 .mt-B { color: #15803d; }
 .mt-C { color: #b91c1c; }
 .mt-D { color: #1d4ed8; }
 .mt.mt-J { border-color: #b45309; background: #fde68a; color: #7c2d12; }
-.mj-felt { gap: 12px; }
+.mj-felt { gap: 12px; justify-content: space-between; }
+.mahjong .chat .options:has(.mj-opt) { flex-direction: column; } /* a line of the card needs the chat's whole width */
 .mj-felt .prompt { margin-top: auto; } /* what to do, and Hint, just over your rack, as in Bridge Coach */
 .mj-zone { --tw: min(56px, calc((100vw - 76px) / 7)); display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 10px; } /* a phone: seven tiles to a row */
 .mj-zone:empty { display: none; }
 .mj-zone .mj-row { padding: 8px 10px; border-radius: 12px; background: var(--paper); color: var(--ink); }
-.mj-felt .options { justify-content: center; align-self: center; width: 100%; max-width: 640px; }
-@media (min-width: 900px) and (min-height: 501px) { body:not(.stacked) .mj-felt .options { margin: auto 0; } } /* in the middle of the table */
-.mj-felt .options .btn { padding: 6px 10px; line-height: 1.25; }
 .mj-opt { display: flex; flex-direction: column; align-items: center; }
 .mj-opt .mj-line { font-size: 1.1rem; white-space: nowrap; }
 .mj-opt small { font-size: 0.8rem; font-weight: 400; }
 .mj-card { margin: 8px 0; padding: 0; list-style: none; }
 .mj-card li { margin: 0 0 8px; }
 .mj-card small { display: block; color: #4b5563; }
-/* side by side: the tiles as big as the table allows, your rack of 13 on one row */
-@media (min-width: 900px) and (min-height: 501px) { body:not(.stacked) .mj-zone { --tw: clamp(40px, calc((100cqw - 100px) / 13.5), 72px); } }
+/* side by side: the tiles as big as the cards */
+@media (min-width: 900px) and (min-height: 501px) { body:not(.stacked) .mj-zone { --tw: clamp(48px, calc((100cqw - 120px) / 9), 84px); } } /* as big as a card: a long row of tiles takes two lines */
 @media (min-width: 500px) and (max-height: 500px) { /* a phone on its side: little height */
   .mj-zone { --tw: 24px; gap: 6px; } /* your rack of 13 on one row */
   .mj-zone .mj-tiles { flex-wrap: nowrap; gap: 3px; }
-  .felt.mj-felt .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: 4px; } /* short answers on one row, long ones two to a row */
-  .felt.mj-felt .options:has(.mj-opt) { grid-template-columns: 1fr; } /* a line of the card needs the whole width */
-  .felt.mj-felt .options .btn { min-height: 40px; padding: 2px 8px; }
-  .mj-opt { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 0 8px; }
-  .mj-opt .mj-line { font-size: 0.95rem; }
-  .mj-opt small { font-size: 0.7rem; }
+  .mj-opt .mj-line { font-size: 0.9rem; letter-spacing: 0; }
   .mj-zone .mj-row { padding: 4px 8px; }
   .mj-felt { gap: 4px; }
   .mj-felt .prompt { min-height: 40px; }
 }
-.felt.mj-felt .options { position: static; margin: 0; padding: 0; border: 0; background: none; } /* Bridge's answers sit in its chat; these are on the table */

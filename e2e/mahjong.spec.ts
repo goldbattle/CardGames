@@ -116,7 +116,7 @@ for (const [name, size] of [['a small phone (360×635)', { width: 360, height: 6
           const out: string[] = [];
           const box = (el: Element) => el.getBoundingClientRect();
           if (document.documentElement.scrollHeight > innerHeight || document.documentElement.scrollWidth > innerWidth) out.push('the page scrolls');
-          // laid out as Bridge Coach: the question is Coach's last message, the tiles and the answers are on the table
+          // laid out as Bridge Coach: the question and its answers are in the chat, the tiles on the table
           const rows = [...document.querySelectorAll('.mj-felt .mj-row')];
           for (const r of rows) if (r.scrollWidth > r.clientWidth) out.push('tiles reach past their card');
           for (const line of document.querySelectorAll('.mj-opt .mj-line')) if (box(line).right > box(line.closest('.btn')!).right - 4) out.push('a line of the card reaches past its button');
@@ -169,7 +169,7 @@ test('all Mahjong lessons are listed as the bridge lessons are; a lesson is thre
   await expect(page.locator('.bar small')).toContainText('1 of 9 played');
 });
 
-test('a wide screen splits as Bridge Coach does: the conversation with the question at the left, the tiles and answers on the table at the right, your rack at its foot', async ({ page }) => {
+test('a wide screen splits as Bridge Coach does: the conversation with the question and its answers at the left, the tiles on the table at the right, your rack at its foot', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await open(page, '#/mahjong/living');
   const table = page.getByTestId('mj-table');
@@ -177,11 +177,12 @@ test('a wide screen splits as Bridge Coach does: the conversation with the quest
   await expect(table.locator('.mj-mid')).toContainText('Thrown so far');
   await expect(page.getByTestId('mj-log').locator('.msg.coach').last()).toHaveAttribute('data-testid', 'mj-q'); // the question is Coach's last word
   await expect(page.getByTestId('mj-log').locator('.msg.scene')).toHaveCount(0); // its tiles are on the table, not twice
+  await expect(page.getByTestId('mj-log').getByTestId('mj-options')).toBeVisible(); // answered in the chat, as in Bridge Coach
   const [chat, felt, menu, rack, prompt] = await Promise.all(
     [page.locator('.chat'), table, page.getByRole('button', { name: 'Menu' }), table.locator('.mj-me'), table.locator('.prompt')].map(l => l.boundingBox()),
   );
   expect(chat!.x + chat!.width).toBeLessThanOrEqual(felt!.x);
   expect(menu!.x + menu!.width).toBeGreaterThan(1200); // top right, as in Bridge Coach
   expect(prompt!.y + prompt!.height).toBeLessThanOrEqual(rack!.y + 1); // what to do, and Hint, just over the rack
-  expect(await table.locator('.mj-me .mt').first().evaluate(t => t.getBoundingClientRect().width)).toBeGreaterThan(50); // big tiles where there is room
+  expect(await table.locator('.mj-me .mt').first().evaluate(t => t.getBoundingClientRect().width)).toBeGreaterThan(70); // big tiles where there is room
 });
