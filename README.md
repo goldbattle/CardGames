@@ -18,6 +18,10 @@ reviewers, not by a bridge teacher, so take the teaching as a friendly beginner'
   can go, they light up. Unlimited undo.
 - **Pyramid**: pair cards that add up to 13. Every deal offered can be won — a solver checks it — and the hint
   says so when a position can no longer be won.
+- **Mahjong Coach (beta)**: three questions a day on American mahjong, each with a short explanation — how far
+  a rack is from a hand, where a Joker may go, whether a thrown tile may be called. The questions are dealt from
+  the date and their answers worked out by the program, on the app's own card of hands. It is new, it does not
+  play a game yet, and nobody who plays mahjong has read it.
 - **Hints everywhere**, for players who do not know the games: a nudge in words first, then the answer.
 - **Made for unhurried fingers**: big cards and buttons, a line that always says what to do next, a question
   before anything is cleared, and a shaky double-tap counts as one tap.
@@ -66,7 +70,7 @@ say what every tap does on a phone and on a desktop, and there is a spec for eac
 
 ## Screenshots
 
-<p align="center"><img src="docs/screenshots/home.png" width="24%" alt="The home screen with the three daily games"> <img src="docs/screenshots/bridge.png" width="24%" alt="A bridge lesson on a phone: Coach's chat above the table"> <img src="docs/screenshots/spider.png" width="24%" alt="Spider on a phone"> <img src="docs/screenshots/pyramid.png" width="24%" alt="Pyramid on a phone"></p>
+<p align="center"><img src="docs/screenshots/home.png" width="24%" alt="The home screen: Spider, Pyramid, Bridge Coach and Mahjong Coach (beta)"> <img src="docs/screenshots/bridge.png" width="24%" alt="A bridge lesson on a phone: Coach's chat above the table"> <img src="docs/screenshots/spider.png" width="24%" alt="Spider on a phone"> <img src="docs/screenshots/pyramid.png" width="24%" alt="Pyramid on a phone"></p>
 
 <p align="center"><img src="docs/screenshots/bridge-desktop.png" width="98%" alt="A bridge lesson on a desktop: Coach on the left, the table on the right"></p>
 

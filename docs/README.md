@@ -38,6 +38,7 @@ wants to understand, change or extend it.
 | [TESTING.md](TESTING.md) | What is checked and how: the bridge solver, lesson rules, independent reviews, the Pyramid solver, end-to-end tests |
 | [SPIDER.md](SPIDER.md) | Spider (one suit): rules, state, tap handling, hints, the daily deal |
 | [PYRAMID.md](PYRAMID.md) | Pyramid (easy): rules, state, solver, hints |
+| [MAHJONG.md](MAHJONG.md) | Mahjong Coach (beta): what is built and how it is checked, the house card, and the research behind it — American mahjong rules, what may be copied, ideas for lessons and teasers |
 
 ## Contributing a change
 

@@ -137,7 +137,7 @@ dialog.menu .dialog-buttons { flex-flow: column; align-items: stretch; }
 }
 .panel { padding: 14px 16px; }
 /* a game's picture: real cards on a patch of felt */
-.tile-art { --cw: 34px; flex: none; display: flex; justify-content: center; align-items: center; align-content: center; width: 80px; height: 96px; border-radius: 12px; background: radial-gradient(circle at 50% 30%, #1d6f3d, var(--felt-dark)); }
+.tile-art { --cw: 34px; --tw: 22px; flex: none; display: flex; justify-content: center; align-items: center; align-content: center; width: 80px; height: 96px; border-radius: 12px; background: radial-gradient(circle at 50% 30%, #1d6f3d, var(--felt-dark)); }
 .tile-art .card { cursor: inherit; }
 .art-fan .card + .card { margin-left: calc(var(--cw) * -0.62); }
 .art-fan .card:nth-child(1) { transform: rotate(-12deg) translateY(5px); }
@@ -183,12 +183,18 @@ dialog.menu .dialog-buttons { flex-flow: column; align-items: stretch; }
   .tile.done .tile-go { color: #9ca3af; }
   .tile-go span { display: none; }
 }
-@media (min-width: 700px) { /* room for the three games side by side: each a tall card, picture on top */
-  .tile { flex-direction: column; align-items: stretch; gap: 12px; padding: 14px; text-align: center; }
-  .tile-art { --cw: 62px; width: auto; height: 170px; }
+@media (min-width: 700px) { /* room for two games side by side: the four tiles two by two, each as on a phone but larger */
+  .tiles { grid-template-columns: 1fr 1fr; }
+  .tiles .panel { grid-column: 1 / -1; }
+  .tile { gap: 14px; padding: 14px; }
+  .tile-art { --cw: 46px; --tw: 34px; width: 124px; height: 124px; }
   .tile-text { gap: 5px; }
   .tile-text b { font-size: 1.45rem; }
 }
+/* Mahjong Coach is new: the word says so wherever its name stands */
+.beta { display: inline-block; padding: 2px 7px; border-radius: 999px; background: var(--gold); color: #1f2937; font-size: 0.7rem; font-weight: 800; line-height: 1.2; letter-spacing: 0.04em; text-transform: uppercase; vertical-align: middle; }
+.art-mj { gap: 3px; }
+.art-mj .mt small { display: none; }
 .lessons { width: 100%; max-width: 800px; margin: 0 auto; padding: 0 12px 24px; }
 .lessons h3 { margin: 18px 4px 4px; }
 .row {
@@ -511,9 +517,9 @@ body[data-page='bridge'] #app { height: 100dvh; }
   /* home: the three games side by side on the first screen, each a small card with its picture on top */
   .home { padding: 8px 12px 12px; }
   .today { margin-top: 8px; }
-  .tiles { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin: 8px 0; }
+  .tiles { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin: 8px 0; }
   .tile { flex-direction: column; align-items: stretch; gap: 4px; padding: 8px; text-align: center; }
-  .tile-art { --cw: 30px; width: auto; height: 64px; }
+  .tile-art { --cw: 30px; --tw: 30px; width: auto; height: 64px; }
   .tile-text b { font-size: 1.2rem; }
   .tile .tile-go { display: none; } /* the whole tile is the button */
 
@@ -522,4 +528,46 @@ body[data-page='bridge'] #app { height: 100dvh; }
   dialog.menu .dialog-buttons { display: grid; grid-template-columns: 1fr 1fr; }
   dialog.menu .btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .dialog-body { max-height: calc(100dvh - 150px); }
+}
+
+/* ---------- Mahjong Coach (beta): one conversation with the tiles in it, and the question over its answers at the foot ---------- */
+body[data-page='mahjong'] #app { height: 100dvh; }
+.mj { position: relative; flex: 1; min-height: 0; width: 100%; max-width: 720px; margin: 0 auto; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; overscroll-behavior: contain; }
+.mj .msg.coach, .msg.scene, .mj-q { background: var(--paper); color: var(--ink); }
+.mj .msg.you { background: rgba(0, 0, 0, 0.35); }
+.mj .msg.table { color: #fff; font-size: 1rem; }
+.mj .msg.table .stars { color: var(--gold); }
+.msg.scene { align-self: stretch; max-width: none; display: flex; flex-direction: column; gap: 8px; padding: 10px; }
+.mj-row > small { display: block; color: #4b5563; font-size: 0.8rem; }
+.mj-tiles { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.mj-line { font-size: 1.3rem; font-weight: 800; letter-spacing: 0.06em; word-spacing: 0.25em; line-height: 1.25; }
+/* a tile: the letter the card prints for it, and under it the word for the tile */
+.mt { flex: none; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: var(--tw, 42px); height: calc(var(--tw, 42px) * 1.25); border: 1px solid #9ca3af; border-bottom-width: 3px; border-radius: 6px; background: #fff; color: var(--ink); line-height: 1; }
+.mt b { font-size: calc(var(--tw, 42px) * 0.52); }
+.mt small { color: inherit; font-size: calc(var(--tw, 42px) * 0.26); font-weight: 700; }
+.mt-B { color: #15803d; }
+.mt-C { color: #b91c1c; }
+.mt-D { color: #1d4ed8; }
+.mt.mt-J { border-color: #b45309; background: #fde68a; color: #7c2d12; }
+.mj-foot { flex: none; width: 100%; max-width: 720px; margin: 0 auto; padding: 0 8px 8px; }
+.mj-q { margin: 0 0 8px; padding: 10px 13px; border-radius: 16px 16px 16px 4px; line-height: 1.35; }
+.mj-foot .options .btn { padding: 6px 10px; line-height: 1.25; }
+.mj-opt { display: flex; flex-direction: column; align-items: center; }
+.mj-opt .mj-line { font-size: 1.1rem; white-space: nowrap; }
+.mj-opt small { font-size: 0.8rem; font-weight: 400; }
+.mj-foot .chat-actions { padding: 0; border: 0; }
+.mj-foot .chat-actions .btn.primary { background: var(--gold); border-color: var(--gold); color: #1f2937; }
+.mj-card { margin: 8px 0; padding: 0; list-style: none; }
+.mj-card li { margin: 0 0 8px; }
+.mj-card small { display: block; color: #4b5563; }
+@media (min-width: 700px) and (min-height: 501px) { .mj { --tw: 48px; } }
+@media (min-width: 500px) and (max-height: 500px) { /* a phone on its side: the conversation at the left, the question and its answers beside it */
+  body[data-page='mahjong'] #app { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 42%); grid-template-rows: auto auto minmax(0, 1fr); }
+  body[data-page='mahjong'] .debugbar, body[data-page='mahjong'] .bar { grid-column: 1 / -1; }
+  .mj { grid-area: 3 / 1; max-width: none; }
+  .mj-foot { grid-area: 3 / 2; max-width: none; padding-left: 0; overflow-y: auto; }
+  body[data-page='mahjong'] .options { position: static; gap: 4px; margin: 0; padding: 0; border: 0; background: none; }
+  .mj-q { margin-bottom: 6px; padding: 8px 11px; font-size: 0.9rem; }
+  .mj-opt .mj-line { font-size: 1rem; }
+  .mj-opt small { font-size: 0.75rem; }
 }

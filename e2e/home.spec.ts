@@ -4,8 +4,8 @@ test('home shows the three daily games and links to each', async ({ page }) => {
   await open(page);
   await expect(page.getByTestId('title')).toHaveText('Daily Deal');
   await expect(page.getByTestId('today')).toContainText('Today’s three games are waiting');
-  await expect(page.locator('.home a, .home button')).toHaveCount(4); // the three games and the stats: nothing else to tap
-  for (const picture of await page.locator('.tile-art').all()) await expect(picture).toBeInViewport({ ratio: 1 }); // the three games' pictures
+  await expect(page.locator('.home a, .home button')).toHaveCount(5); // the three games, the beta and the stats: nothing else to tap
+  for (const picture of await page.locator('.tile-art').all()) await expect(picture).toBeInViewport({ ratio: 1 }); // the games' pictures
   for (const [game, heading] of [['bridge', 'Bridge Coach'], ['spider', 'Spider'], ['pyramid', 'Pyramid']]) {
     await expect(page.getByTestId(`tile-${game}`)).toContainText('Not played yet today');
     await page.getByTestId(`tile-${game}`).click();
@@ -16,14 +16,30 @@ test('home shows the three daily games and links to each', async ({ page }) => {
   }
 });
 
+test('the games stand in their order: Spider, Pyramid, Bridge Coach, and last Mahjong Coach, marked Beta; two by two on a desktop', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page);
+  const tiles = page.locator('.tile[data-testid^="tile-"]');
+  await expect(tiles.locator('.tile-text > b')).toHaveText(['Spider', 'Pyramid', 'Bridge Coach', 'Mahjong Coach']);
+  await expect(page.locator('.tile .beta')).toHaveCount(1);
+  await expect(page.getByTestId('tile-mahjong').locator('.beta')).toHaveText('Beta');
+  const [a, b, c, d] = await Promise.all((await tiles.all()).map(async t => (await t.boundingBox())!));
+  expect([Math.round(b.y), Math.round(d.y), Math.round(c.x), Math.round(d.x)]).toEqual([Math.round(a.y), Math.round(c.y), Math.round(a.x), Math.round(b.x)]); // two rows of two
+  expect(b.x > a.x && c.y > a.y).toBe(true);
+  expect([b.width, c.width, d.width].map(Math.round)).toEqual(Array(3).fill(Math.round(a.width)));
+  for (const id of ['title', 'today', 'tile-spider', 'tile-pyramid', 'tile-bridge', 'tile-mahjong', 'stats']) await expect(page.getByTestId(id), id).toBeInViewport({ ratio: 1 });
+  await page.getByTestId('tile-mahjong').click();
+  await expect(page.locator('.bar h1')).toContainText('Mahjong Coach');
+});
+
 test.describe('on a small phone (360×635: an Android phone with the browser\'s bars showing)', () => {
   test.use({ viewport: { width: 360, height: 635 } });
-  const firstScreen = ['title', 'today', 'tile-bridge', 'tile-spider', 'tile-pyramid'];
+  const firstScreen = ['title', 'today', 'tile-spider', 'tile-pyramid', 'tile-bridge', 'tile-mahjong'];
 
-  test('the title, today\'s line and all three games are on the first screen; a tile is one big button with no "Play" on it', async ({ page }) => {
+  test('the title, today\'s line and all the games are on the first screen; a tile is one big button with no "Play" on it', async ({ page }) => {
     await open(page);
     for (const id of firstScreen) await expect(page.getByTestId(id), id).toBeInViewport({ ratio: 1 });
-    await expect(page.locator('.tile .tile-go')).toHaveCount(3); // the arrow that says "this opens"
+    await expect(page.locator('.tile .tile-go')).toHaveCount(4); // the arrow that says "this opens"
     for (const word of await page.locator('.tile-go span').all()) await expect(word).toBeHidden(); // …without the word
     await expect(page.getByTestId('stats')).toContainText('your streak starts here'); // nothing finished yet: no zeros, no NaN%
     await expect(page.getByTestId('stats').locator('.tick')).toHaveCount(0);
@@ -68,7 +84,7 @@ test.describe('on a small phone (360×635: an Android phone with the browser\'s 
 });
 
 test('☰ Menu in every game holds what is seldom needed: how to play, restart, and in bridge the list of lessons', async ({ page }) => {
-  for (const route of ['#/bridge', '#/spider', '#/pyramid']) {
+  for (const route of ['#/bridge', '#/spider', '#/pyramid', '#/mahjong']) {
     await open(page, route);
     await page.getByRole('button', { name: 'Menu' }).click();
     await expect(page.getByRole('button', { name: 'Restart' })).toBeDisabled(); // nothing to restart yet
@@ -135,7 +151,7 @@ test('damaged saved data never leaves a blank screen', async ({ page }) => {
   for (const bad of damaged) {
     await page.evaluate(b => localStorage.setItem('dailydeal.v1', b), bad);
     await page.reload(); // the app reads its storage once, when it loads
-    for (const [route, testId] of [['#/', 'title'], ['#/lessons', 'lesson-count-winners'], ['#/bridge/count-winners', 'status'], ['#/spider', 'stock'], ['#/pyramid', 'pyramid']]) {
+    for (const [route, testId] of [['#/', 'title'], ['#/lessons', 'lesson-count-winners'], ['#/bridge/count-winners', 'status'], ['#/spider', 'stock'], ['#/pyramid', 'pyramid'], ['#/mahjong', 'mj-q']]) {
       await page.goto('/' + route);
       await expect(page.getByTestId(testId), `${route} with ${bad.slice(0, 40)}`).toBeVisible();
     }

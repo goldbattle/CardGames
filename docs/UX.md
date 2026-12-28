@@ -68,15 +68,19 @@ game without being told how.** Everything below follows from that.
 │   Sun, Dec 27 · Daily #361   │
 │ ✓ ○ ○  1 of 3 done today     │   one tick per game, then how long until the next deals
 │ ┌──────────────────────────┐ │
-│ │ 🂡 Bridge Coach          ▶│ │   three tiles; the whole tile is the button,
-│ │   Today: Count your …    │ │   so there is no "Play" on it, only an arrow
-│ │   ✓ Done today — ★★★     │ │   today's state, and the run of days in a row
-│ └──────────────────────────┘ │
-│ ┌──────────────────────────┐ │
-│ │ 🂮 Spider                ▶│ │
-│ └──────────────────────────┘ │
+│ │ 🂮 Spider                ▶│ │   four tiles, always in this order; the whole
+│ │   Eight runs, King …     │ │   tile is the button, so there is no "Play"
+│ │   ✓ Done today — ★★★     │ │   on it, only an arrow. Under the name: what
+│ └──────────────────────────┘ │   it is, today's state, the run of days in a row
 │ ┌──────────────────────────┐ │
 │ │ 🂦 Pyramid               ▶│ │
+│ └──────────────────────────┘ │
+│ ┌──────────────────────────┐ │
+│ │ 🂡 Bridge Coach          ▶│ │
+│ └──────────────────────────┘ │
+│ ┌──────────────────────────┐ │
+│ │ 🀄 Mahjong Coach         ▶│ │   the newest, last, and marked with a gold
+│ │   BETA 3 questions a day │ │   "Beta" (also once it is done for the day)
 │ └──────────────────────────┘ │
 │ ┌──────────────────────────┐ │
 │ │ Your stats              ▶│ │   streak, days played, the last 7 days
@@ -87,12 +91,17 @@ game without being told how.** Everything below follows from that.
 └──────────────────────────────┘
 ```
 
-On a phone the title, today's line and all three games fit on the first screen without scrolling,
+On a phone the title, today's line and all four tiles fit on the first screen without scrolling,
 down to a page area of 360×635 (an Android phone with the browser's bars showing); the stats panel follows.
 There is nothing else to tap: the list of bridge lessons is in Bridge Coach's menu, and the page says nothing
-about installing or working offline (§7). From 700px wide the three tiles stand side by side, centred, max width 1000px, each a tall
-card with its picture on top and a `Play ▶` / `Again ▶` bar at the bottom, and the stats panel sits
-under them.
+about installing or working offline (§7). From 700px wide the tiles stand two by two (Spider and Pyramid
+above, Bridge Coach and Mahjong Coach below), centred, max width 1000px, each as on a phone but larger:
+its picture at the left, and `Play ▶` / `Again ▶` on the arrow at the right. The stats panel sits under
+them at the full width.
+
+**Mahjong Coach is a beta.** It is the last tile and wears a gold `Beta`, on the home screen and beside
+its title. Its stars show on its own tile, but it is not yet one of the day's three: it has no tick in
+today's line, `N of 3 done today` does not count it, and the stats leave it out.
 
 **The daily score.** Each of the three daily games earns up to three stars. There is no total for
 the day: every game is out of three. A bridge lesson: ★★★ without a wrong bid or card and without
@@ -191,7 +200,7 @@ width. There the words and the buttons go into a strip at one side and the cards
 `e2e/landscape.spec.ts` tests it at 667×330 — a small phone with the browser's bar showing — where
 none of these screens needs scrolling:
 
-- **Home:** the three games side by side, each a small card with its picture on top; the stats panel
+- **Home:** the four tiles side by side, each a small card with its picture on top; the stats panel
   follows under them.
 - **Spider:** the ten columns at the left over the whole height (cards about 45px wide — wider than
   on the same phone held upright); the title, `Undo` `Hint` `Menu`, the pile, the score and the status
@@ -201,11 +210,35 @@ none of these screens needs scrolling:
   and the status line.
 - **Bridge Coach:** two columns, as on a desktop: the title and Coach's conversation at the left, the
   table at the right over the whole height (§3).
+- **Mahjong Coach:** the conversation with its tiles at the left, the question and its answers in a
+  column at the right.
 - **Menu and dialogs:** the menu's buttons stand two abreast; long help scrolls inside its dialog, with
   the button in view.
 
 On a screen less than about 320px high the strip, or bridge's table, can be a little longer than the
 screen; then that part scrolls.
+
+### Mahjong Coach (beta)
+
+Three questions a day on American mahjong ([MAHJONG.md](MAHJONG.md)). One conversation, as in Bridge
+Coach: Coach says the rule in a sentence or two, then comes a white card with the tiles of the scene
+(`The hand you want`, `Your rack`, `Thrown so far`, `A player shows` …). The question stands at the foot
+of the screen over its answers, so neither ever scrolls away; the conversation above them scrolls.
+
+- **A tile** shows the letter the card prints for it, large (a number, `N` `E` `W` `S`, `D` for a
+  dragon, `F`, `J`), and the word for it small underneath (`Bam`, `Crak`, `Dot`, `North`, `Red`, `Soap`,
+  `Flower`, `Joker`). Bams are green, Craks red, Dots blue; a dragon takes its suit's colour; a Joker
+  is gold. A line of the card is printed in the same letters and colours: `FF 2222 4444 6666`.
+- **One tap answers, and there is one try.** Coach then says `Right.` or `Not this time. The answer is …`
+  and why, and `Next question ▶` (gold) brings the next. A new question is scrolled so that its tiles
+  are in view; on a 360×635 phone every scene fits whole above its question.
+- **`Hint`** adds a nudge from Coach to the conversation and costs nothing. `☰ Menu` holds `Restart`
+  (asks first), `Practice questions` / `Today's questions`, `How to play` (the tiles, the card's ten
+  lines, the stars) and `Home`.
+- **Stars:** one for each question answered right. After the third a dialog shows them with the rule;
+  `Play again`, `Practice questions`, `Home`. The day keeps its best try. Practice questions do not
+  count for the day.
+- **Debug:** `Answer it for me` gives the right answer, then moves to the next question.
 
 ## 3. Bridge Coach
 

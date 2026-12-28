@@ -11,12 +11,12 @@ test.use({ viewport: side });
 const fits = (page: Page) => page.evaluate(() => document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth);
 const tops = async (page: Page, ids: string[]) => Promise.all(ids.map(async id => Math.round((await page.getByTestId(id).boundingBox())!.y)));
 
-test('home: the three games stand side by side on the first screen', async ({ page }) => {
+test('home: the games stand side by side on the first screen', async ({ page }) => {
   await open(page);
-  const tiles = ['tile-bridge', 'tile-spider', 'tile-pyramid'];
+  const tiles = ['tile-spider', 'tile-pyramid', 'tile-bridge', 'tile-mahjong'];
   for (const id of ['title', 'today', ...tiles]) await expect(page.getByTestId(id), id).toBeInViewport({ ratio: 1 });
-  const [a, b, c] = await tops(page, tiles);
-  expect([b, c]).toEqual([a, a]);
+  const [a, b, c, d] = await tops(page, tiles);
+  expect([b, c, d]).toEqual([a, a, a]);
   await page.getByTestId('tile-pyramid').click();
   await expect(page.getByTestId('pyramid')).toBeVisible();
 });

@@ -1,11 +1,13 @@
 // Re-takes the README screenshots into docs/screenshots/. Needs the built app being served:
 //   npm run build && npm run preview     then, in another terminal:     node scripts/screens.mjs
+// Another address, and one picture only:     node scripts/screens.mjs http://localhost:4173 home
 import { chromium } from '@playwright/test';
 const base = process.argv[2] ?? 'http://localhost:4173';
 const browser = await chromium.launch();
 
 /** Plays with the debug buttons, then switches debug off and takes the picture as a player would see it. */
 async function take(name, size, route, play) {
+  if (process.argv[3] && process.argv[3] !== name) return;
   const page = await browser.newPage({ viewport: size, deviceScaleFactor: 2 });
   await page.addInitScript(() => localStorage.getItem('dailydeal.v1') ?? localStorage.setItem('dailydeal.v1', '{"pace":0,"debug":true}'));
   await page.goto(base + '/' + route);

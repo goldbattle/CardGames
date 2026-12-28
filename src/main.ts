@@ -3,6 +3,7 @@ import './style.css';
 import { mountBridge, todaysLesson } from './bridge/view';
 import { cardPicture } from './cards';
 import { lessons } from './bridge/lessons';
+import { mountMahjong, tileHtml } from './mahjong/view';
 import { mountPyramid } from './pyramidView';
 import { mountSpider } from './spiderView';
 import * as store from './store';
@@ -32,6 +33,7 @@ const ART: Record<string, string> = {
   bridge: `<span class="tile-art art-fan">${cardPicture(1, 'S')}${cardPicture(13, 'H')}${cardPicture(12, 'D')}${cardPicture(11, 'C')}</span>`,
   spider: `<span class="tile-art art-run">${cardPicture(13, 'S')}${cardPicture(12, 'S')}${cardPicture(11, 'S')}</span>`,
   pyramid: `<span class="tile-art art-pyr">${cardPicture(9, 'C', 'covered')}${cardPicture(6, 'H')}${cardPicture(7, 'S')}</span>`,
+  mahjong: `<span class="tile-art art-mj" aria-hidden="true">${['2B', 'R', 'J'].map(tileHtml).join('')}</span>`,
 };
 
 const NAME = { bridge: 'Bridge Coach', spider: 'Spider', pyramid: 'Pyramid' };
@@ -49,11 +51,15 @@ const week = (s: ReturnType<typeof store.stats>) =>
 function home() {
   const date = store.today();
   // `more`: once the daily game is done, what its tile still leads to
+  const state = <G extends { game: string }>(g: G) => ({ ...g, score: stars(store.stars(g.game, date)), done: store.finished(g.game, date), lost: store.endedLost(g.game, date) }); // the day's stars, out of three: there from the first move, for the streak
   const games = [
-    { game: 'bridge', name: NAME.bridge, line: `Today: ${esc(todaysLesson().title)}`, more: 'Play it again, or another lesson' },
     { game: 'spider', name: NAME.spider, line: 'Eight runs, King down to Ace', more: 'Play it again, or a practice game' },
     { game: 'pyramid', name: NAME.pyramid, line: 'Pairs that add up to 13', more: 'Play it again, or a practice game' },
-  ].map(g => ({ ...g, score: stars(store.stars(g.game, date)), done: store.finished(g.game, date), lost: store.endedLost(g.game, date) })); // the day's stars, out of three: there from the first move, for the streak
+    { game: 'bridge', name: NAME.bridge, line: `Today: ${esc(todaysLesson().title)}`, more: 'Play it again, or another lesson' },
+  ].map(state);
+  const BETA = '<span class="beta">Beta</span>';
+  // Mahjong Coach is a beta: the last tile, marked so, and not yet one of the day's three (store.GAMES)
+  const beta = state({ game: 'mahjong', name: 'Mahjong Coach', line: `${BETA} 3 questions a day`, more: `${BETA} Play it again, or practice` });
   const tile = ({ game, name, line, more, score, done, lost }: (typeof games)[number]) => {
     const n = store.streak(game);
     return `<a class="tile ${done ? 'done' : ''} ${lost ? 'lost' : ''}" href="#/${game}" data-testid="tile-${game}">
@@ -74,7 +80,7 @@ function home() {
         <span><span class="hello">${hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'}. </span>${
           done === 3 ? `All three done today. ${next}` : games.some(g => g.score) ? `<b>${done} of 3</b> done today. ${next}` : 'Today’s three games are waiting.'
         }</span></p>
-      <div class="tiles">${games.map(tile).join('')}</div>
+      <div class="tiles">${[...games, beta].map(tile).join('')}</div>
       <div class="tiles">
         <a class="panel" href="#/stats" data-testid="stats">
           <span class="tile-text"><b>Your stats</b>${
@@ -153,6 +159,7 @@ function route() {
   if (page === 'bridge') cleanup = mountBridge(root, arg);
   else if (page === 'spider') mountSpider(root);
   else if (page === 'pyramid') mountPyramid(root);
+  else if (page === 'mahjong') mountMahjong(root);
   else if (page === 'lessons') lessonsPage();
   else if (page === 'stats') statsPage();
   else home();

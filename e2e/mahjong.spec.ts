@@ -1,0 +1,129 @@
+import type { Page } from '@playwright/test';
+import { questions } from '../src/mahjong/puzzles';
+import { expect, open, test } from './fixtures';
+
+const day = (n = 0) => {
+  const d = new Date('2027-03-10T10:00:00');
+  d.setDate(d.getDate() + n);
+  return d;
+};
+const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+/** The three questions of a day, worked out here as the app does it: the tests know the right answers. */
+const asked = (n = 0) => questions('mahjong:' + iso(day(n)));
+const option = (page: Page, k: number) => page.getByTestId('mj-options').locator('.btn').nth(k);
+const next = (page: Page) => page.getByRole('button', { name: 'Next question' }).click();
+
+test('three questions a day: one tap answers, Coach explains, the stars reach the home screen; the beta is not yet one of the day\'s three', async ({ page }) => {
+  await page.clock.setFixedTime(day());
+  const qs = asked();
+  await open(page, '#/mahjong');
+  await expect(page.locator('.bar h1')).toContainText('Mahjong Coach');
+  await expect(page.locator('.bar h1 .beta')).toHaveText('Beta');
+  const log = page.getByTestId('mj-log');
+  await expect(page.getByTestId('mj-q')).toContainText('Question 1 of 3');
+  await expect(page.getByTestId('mj-options').locator('.btn')).toHaveCount(qs[0].options.length);
+
+  await option(page, (qs[0].answer + 1) % qs[0].options.length).click(); // a wrong answer: one try, and Coach says what was right
+  await expect(log).toContainText(`Not this time. The answer is ${qs[0].options[qs[0].answer]}`);
+  await expect(page.getByTestId('mj-options')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Hint' })).toBeDisabled();
+  await next(page);
+
+  await expect(page.getByTestId('mj-q')).toContainText('Question 2 of 3');
+  await page.getByRole('button', { name: 'Hint' }).click(); // a nudge, free
+  await expect(log.locator('.msg.coach').last()).toContainText('Hint. ' + qs[1].hint.replace(/\*\*/g, ''));
+  await expect(page.getByRole('button', { name: 'Hint' })).toBeDisabled();
+  await option(page, qs[1].answer).click();
+  await expect(log.locator('.msg.coach').last()).toContainText('Right.');
+  await next(page);
+  await option(page, qs[2].answer).click();
+
+  await expect(page.getByTestId('mj-stars')).toHaveText('★★☆');
+  await expect(page.locator('dialog')).toContainText('two right ← you');
+  await page.locator('dialog').getByRole('button', { name: 'Home' }).click();
+  const tile = page.getByTestId('tile-mahjong');
+  await expect(tile).toContainText('✓ Done today — ★★☆');
+  await expect(tile.locator('.beta')).toBeVisible(); // still marked, also when done
+  await expect(page.getByTestId('today')).toContainText('Today’s three games are waiting');
+  await expect(page.getByTestId('today').locator('.tick')).toHaveCount(3);
+
+  await tile.click(); // the finished day is shown as it was left; a better try replaces it
+  await expect(log).toContainText('2 of 3 right');
+  await page.getByTestId('actions').getByRole('button', { name: 'Play again' }).click();
+  for (const [i, q] of qs.entries()) {
+    await option(page, q.answer).click();
+    if (i < 2) await next(page);
+  }
+  await expect(page.getByTestId('mj-stars')).toHaveText('★★★');
+  await page.locator('dialog').getByRole('button', { name: 'Home' }).click();
+  await expect(tile).toContainText('✓ Done today — ★★★');
+});
+
+test('the day\'s answers are kept when the app is closed; Restart and practice questions are in the Menu; debug answers for you', async ({ page }) => {
+  await page.clock.setFixedTime(day());
+  const qs = asked();
+  await open(page, '#/mahjong', { debug: true });
+  await option(page, qs[0].answer).click();
+  await page.reload();
+  await expect(page.getByTestId('mj-log')).toContainText('Right.');
+  await expect(page.getByTestId('mj-q')).toContainText('Question 2 of 3');
+
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('button', { name: 'Restart' }).click();
+  await page.getByRole('button', { name: 'Start again' }).click();
+  await expect(page.getByTestId('mj-q')).toContainText('Question 1 of 3');
+  await expect(page.getByTestId('mj-log').locator('.msg.you')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('button', { name: 'Practice questions' }).click();
+  await expect(page.locator('.bar')).toContainText('Practice questions');
+  for (let i = 0; i < 5; i++) await page.getByRole('button', { name: 'Answer it for me' }).click(); // answer, next, answer, next, answer
+  await expect(page.getByTestId('mj-stars')).toHaveText('★★★');
+  await expect(page.locator('dialog')).toContainText('do not count');
+  await page.locator('dialog').getByRole('button', { name: 'Home' }).click();
+  await expect(page.getByTestId('tile-mahjong')).toContainText('Played today, not finished'); // the day's first answer counted, the practice did not
+});
+
+test('a damaged save is passed over: the day starts at its first question', async ({ page }) => {
+  await page.clock.setFixedTime(day());
+  await open(page, '#/mahjong', { save: { mahjong: { key: 'mahjong:' + iso(day()), state: { picked: [9, 'x'], hinted: null } } } });
+  await expect(page.getByTestId('mj-q')).toContainText('Question 1 of 3');
+  await expect(page.getByTestId('mj-log').locator('.msg.you')).toHaveCount(0);
+});
+
+for (const [name, size] of [['a small phone (360×635)', { width: 360, height: 635 }], ['a phone on its side (667×330)', { width: 667, height: 330 }]] as const)
+  test(`on ${name} every kind of question shows its question and answers without scrolling, and its tiles are in view`, async ({ page }) => {
+    await page.setViewportSize(size);
+    const seen = new Set<string>();
+    for (let n = 0; seen.size < 9; n++) {
+      const qs = asked(n);
+      if (qs.every(q => seen.has(q.kind))) continue;
+      await page.clock.setFixedTime(day(n));
+      await (seen.size ? page.reload() : open(page, '#/mahjong'));
+      for (const [i, q] of qs.entries()) {
+        seen.add(q.kind);
+        await expect(page.getByTestId('mj-q')).toContainText(`Question ${i + 1} of 3`);
+        await expect(page.getByTestId('mj-q'), q.kind).toBeInViewport({ ratio: 1 });
+        for (const b of await page.getByTestId('mj-options').locator('.btn').all()) await expect(b, q.kind).toBeInViewport({ ratio: 1 });
+        const wrong = await page.evaluate(async upright => {
+          await Promise.all(document.getAnimations().map(a => a.finished)); // new messages slide in: measure where they come to rest
+          const out: string[] = [];
+          const box = (el: Element) => el.getBoundingClientRect();
+          if (document.documentElement.scrollHeight > innerHeight || document.documentElement.scrollWidth > innerWidth) out.push('the page scrolls');
+          const log = document.querySelector('.mj')!;
+          const scene = [...log.querySelectorAll('.msg.scene')].at(-1)!;
+          if (scene.scrollWidth > scene.clientWidth) out.push('tiles reach past their card');
+          for (const line of document.querySelectorAll('.mj-opt .mj-line')) if (box(line).right > box(line.closest('.btn')!).right - 4) out.push('a line of the card reaches past its button');
+          // the tiles the question is about: all in view where there is room, from their top where there is not
+          const fits = box(scene).height + 16 <= box(log).height;
+          if (upright && !fits) out.push(`the tiles need ${Math.round(box(scene).height)}px, there are ${Math.round(box(log).height)}px`);
+          if (fits ? box(scene).bottom > box(log).bottom + 1 || box(scene).top < box(log).top : Math.abs(box(scene).top - box(log).top - 8) > 2) out.push('the tiles are not in view');
+          return out;
+        }, size.height > size.width);
+        expect(wrong, `${q.kind}, day ${n}`).toEqual([]);
+        await option(page, q.answer).click();
+        if (i < 2) await next(page);
+      }
+      await expect(page.getByTestId('mj-stars')).toBeVisible();
+    }
+  });

@@ -72,6 +72,7 @@ Line format: `docs/UX.md` §8.
 ## Bridge lessons
 
 - `npm run facts` (or `FACTS=1 npx vitest run tests/lessons.test.ts -t <id>`) writes `lesson-facts/<id>.txt`: hands with HCP and shape, double-dummy table, the play trick by trick, and for each of the player's decisions what every alternative leads to (`FAILS`, ok, or `accepted`). The lesson text must agree with it — see `docs/BRIDGE.md` §4.
+- `FACTS=8 npx vitest run tests/mahjong.test.ts --silent=false` prints eight Mahjong Coach questions of every kind with the marked answer, hint and explanation, for a reviewer to read (`docs/MAHJONG.md`, "What the beta is").
 - New lesson = one file in `src/bridge/lessons/`; it is picked up automatically, add its id to `ORDER` in `lessons/index.ts` to place it in the daily rotation. The e2e test "every lesson can be stepped through" covers it with no test changes.
 
 ## When something looks wrong
