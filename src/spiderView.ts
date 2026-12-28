@@ -220,18 +220,34 @@ export function mountSpider(root: HTMLElement) {
   /** Squeeze long columns so the whole table fits on screen without scrolling. */
   function fit() {
     const area = root.querySelector<HTMLElement>('.spider')!;
-    const room = window.innerHeight - area.getBoundingClientRect().top - 12 - (sel ? 48 : 0); // the "Here" markers go under the columns
-    for (const col of area.querySelectorAll<HTMLElement>('.col')) {
+    const grid = area.querySelector<HTMLElement>('.cols')!;
+    const two = fold(); // phone held upright: two rows of five (style.css)
+    const total = window.innerHeight - area.getBoundingClientRect().top - 12 - (two ? 10 : 0); // 10 = the row gap
+    const mark = sel ? 48 : 0; // the "Here" markers go under the columns
+    const least = two ? 16 : 20; // the thinnest strip a squeezed card gets
+    const cols = [...area.querySelectorAll<HTMLElement>('.col')].map(col => {
       const cards = [...col.querySelectorAll<HTMLElement>('.card')];
-      if (cards.length < 2) continue;
-      const ch = cards[0].offsetHeight;
-      const [up, dn] = [fold() ? 44 : Math.max(30, ch * 0.3), Math.max(6, ch * 0.1)]; // same numbers as --up/--dn in style.css
+      const ch = cards[0]?.offsetHeight ?? 0;
+      const [up, dn, tk] = [Math.max(30, ch * 0.3), two ? 6 : Math.max(6, ch * 0.1), 3]; // same numbers as --up/--dn/--tk in style.css
       const downs = cards.filter(x => x.classList.contains('back')).length;
       const tucks = cards.filter(x => x.classList.contains('tuck')).length;
       const ups = cards.length - downs - tucks;
-      const need = (downs + tucks) * dn + (ups - 1) * up + ch;
-      if (need > room && ups > 1) col.style.setProperty('--up', Math.max(20, (room - ch - (downs + tucks) * dn) / (ups - 1)) + 'px');
+      const fixed = downs * dn + tucks * tk + ch;
+      return { col, ups, fixed, up, need: (strip: number) => fixed + Math.max(0, ups - 1) * strip + mark };
+    });
+    let rooms = [total];
+    if (two) {
+      // equal rows while both fit; a row that cannot fit even squeezed borrows what the other row does not use
+      const half = total / 2;
+      const [t, b] = [cols.slice(0, 5), cols.slice(5)].map(r => Math.max(0, ...r.map(c => c.need(least))));
+      const top = t > half && b < half ? Math.min(t, total - b) : b > half && t < half ? Math.max(total - b, t) : half;
+      rooms = [top, total - top];
+      grid.style.gridTemplateRows = `minmax(${top}px, auto) minmax(${total - top}px, auto)`;
     }
+    cols.forEach((c, k) => {
+      const room = rooms[two && k >= 5 ? 1 : 0] - mark;
+      if (c.ups > 1 && c.need(c.up) - mark > room) c.col.style.setProperty('--up', Math.max(least, (room - c.fixed) / (c.ups - 1)) + 'px');
+    });
   }
 
   onAction(root, async (a, el) => {

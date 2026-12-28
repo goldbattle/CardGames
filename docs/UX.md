@@ -27,9 +27,9 @@ game without being told how.** Everything below follows from that.
 7. **Big and legible.** Base text 18px, tutor text 18px, buttons at least 48px high (44px on screens
    narrower than 900px), cards have a
    large rank + suit in the corner. Minimum touch target 44×44px, with these measured exceptions
-   on phones, where the alternative would be scrolling: Spider cards are about 35px wide (ten
-   columns must fit) and overlap to show a 44px strip (the middle of a run in order folds to a sliver
-   to make room), squeezed to no less than 20px in very long columns (after that the page scrolls), and the `Here` markers are as narrow as a column but 44px
+   on phones, where the alternative would be scrolling: Spider cards (about 70px wide, two rows of
+   five columns on a phone held upright) overlap to show a 30px strip, squeezed to no less than 16px
+   in very long columns (after that the page scrolls), and the `Here` markers are as narrow as a column but 44px
    high (the whole outlined column is the real target); on a phone the bidding box has seven
    buttons across, each about 45px wide and 34–44px high depending on the height of the screen. On
    short phones only the top of your hand (rank and suit) shows during the bidding; the whole hand
@@ -274,11 +274,17 @@ always one short sentence ("Your turn: tap a card in dummy.") so the cards never
 ## 4. Spider
 
 Ten columns across the full width; stock and finished runs in a row above. Cards overlap downward;
-face-down cards overlap tightly, face-up ones show their rank strip. On a phone held upright the
-middle of every run of cards in order (K-Q-J-10-9) folds to a thin sliver, like a face-down card, so
-only its first and last card show their rank; every other face-up card gets a 44px strip. Long columns compress so the
+face-down cards overlap tightly, face-up ones show their rank strip. Long columns compress so the
 whole table — and the `Here` markers under it — fits the screen without scrolling, down to a 20px
 strip per card.
+
+**On a phone held upright** the columns stand in **two rows of five** (columns 1–5 above, 6–10
+below), so every card is twice as wide. The rows share the height equally while both fit; a row that
+cannot fit even with squeezed strips borrows whatever the other row does not use. The middle of
+every run of cards in order (K-Q-J-10-9) folds to a 3px edge, so only its first and last card show
+their rank; face-down cards show a 6px edge; squeezed strips go down to 16px (the corner rank is a
+little smaller there, so it still shows). On a short phone a few positions in a hundred still need
+the page to scroll.
 
 | You tap | What happens |
 |---|---|
@@ -291,8 +297,8 @@ strip per card.
 
 A completed King→Ace run is taken off automatically and counted. Eight runs = win.
 
-Phone portrait: ten columns fit at ~36px per card (the folds keep long runs short); rank + suit stay readable because the card corner
-is drawn at a fixed large size. Landscape and tablets simply get bigger cards.
+Phone portrait: two rows of five columns at ~70px per card. Landscape and tablets keep one row of
+ten and simply get bigger cards.
 
 ## 5. Pyramid
 

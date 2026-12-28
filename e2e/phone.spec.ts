@@ -50,10 +50,21 @@ test('spider: a long column and the "Here" marker under it fit the screen, also 
   const noon = new Date('2027-03-01T12:00:00');
   await page.clock.setFixedTime(noon); // practice deals are named by their start time: a fixed day finds the same deal every run
   // Play the hints of practice deals until a card has several places to go, one of them a column so long it must be
-  // squeezed, while every column can still fit above a marker with 20px strips (the numbers are this screen's).
-  // the middle of a run in order is folded to a 6px sliver, like a face-down card (spiderView.ts `tucked`)
-  const thin = (col: SCard[]) => col.filter((x, i) => !x.up || (i > 0 && i < col.length - 1 && col[i - 1].up && col[i + 1].up && col[i - 1].r === x.r + 1 && x.r === col[i + 1].r + 1)).length;
-  const need = (col: SCard[], strip: number) => thin(col) * 6 + (col.length - thin(col) - 1) * strip + 50;
+  // squeezed even when its row borrows all the height the other row can spare, while both rows still fit with
+  // 16px strips and a marker. Sizes are measured: on a phone held upright the columns stand in two rows of five.
+  const probe = await page.context().newPage(); // measured on a page of its own: open() seeds the storage only once
+  await open(probe, '#/spider');
+  const [ch, total] = await probe.evaluate(() => [document.querySelector<HTMLElement>('.col .card')!.offsetHeight, innerHeight - document.querySelector('.spider')!.getBoundingClientRect().top - 12 - 10]);
+  await probe.evaluate(() => localStorage.clear());
+  await probe.close();
+  // face-down cards show a 6px edge, the folded middle of a run in order 3px (spiderView.ts `tucked`, fit())
+  const tuck = (col: SCard[], i: number) => i > 0 && i < col.length - 1 && col[i - 1].up && col[i].up && col[i + 1].up && col[i - 1].r === col[i].r + 1 && col[i].r === col[i + 1].r + 1;
+  const need = (col: SCard[], strip: number) => {
+    if (!col.length) return 0;
+    const downs = col.filter(x => !x.up).length, tucks = col.filter((_, i) => tuck(col, i)).length;
+    return downs * 6 + tucks * 3 + (col.length - downs - tucks - 1) * strip + ch;
+  };
+  const row = (s: Spider, c: number, strip: number) => Math.max(...s.cols.slice(c < 5 ? 0 : 5, c < 5 ? 5 : 10).map(col => need(col, strip)));
   const find = () => {
     for (let n = noon.getTime(); ; n++) {
       const seed = 'practice:' + n;
@@ -65,10 +76,10 @@ test('spider: a long column and the "Here" marker under it fit the screen, also 
         if (!h) break;
         steps.push(h);
         s = h === 'deal' ? dealRow(s) : move(s, h.from, h.index, h.to);
-        if (!s.cols.every(col => need(col, 20) + 48 < 475)) continue;
+        if (row(s, 0, 16) + row(s, 5, 16) + 2 * 48 > total - 4) continue;
         const pick = s.cols
           .map((col, c) => ({ c, i: col.length - 1, to: [...choices(s, c, col.length - 1, col.length - runStart(col) > 2).keys()] }))
-          .find(t => t.to.length > 1 && t.to.some(c => need(s.cols[c], 44) > 481));
+          .find(t => t.to.length > 1 && t.to.some(c => need(s.cols[c], 30) > total - row(s, c < 5 ? 5 : 0, 16) + 4));
         if (pick) return { seed, steps, pick };
       }
     }
