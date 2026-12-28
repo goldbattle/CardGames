@@ -207,6 +207,10 @@ dialog.menu .dialog-buttons { flex-flow: column; align-items: stretch; }
 .col .card, .col .slot { width: 100%; height: var(--ch); aspect-ratio: auto; }
 .col .card + .card { margin-top: calc(var(--up) - var(--ch)); }
 .col .back + .card { margin-top: calc(var(--dn) - var(--ch)); }
+/* phones: the middle of a run in order folds to a sliver, like the face-down cards; the run's first and last card stay readable */
+/* (a card's strip is set by the margin of the card after it) */
+.col .tuck + .card { margin-top: calc(var(--dn) - var(--ch)); }
+@media (max-width: 599px) { .cols { --up: 44px; } } /* the folds pay for a finger-sized strip on every card you can read */
 .col.target { outline: 3px dashed var(--ok); outline-offset: 1px; }
 .here { width: 100%; min-height: 44px; border: 0; font-family: inherit; cursor: pointer; margin-top: 4px; padding: 6px 0; border-radius: 8px; background: var(--ok); color: #052e16; font-size: 0.8rem; font-weight: 800; text-align: center; animation: pulse 1s infinite; }
 

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { canDeal, deal, dealRow, hint, key, move, nearWin, runStart, targets, won, type Spider } from '../src/spider';
+import { canDeal, choices, deal, dealRow, hint, key, move, nearWin, runStart, targets, won, type Spider } from '../src/spider';
 
 const up = (...ranks: number[]) => ranks.map(r => ({ r, up: true }));
 const table = (...cols: ReturnType<typeof up>[]): Spider => ({
@@ -96,4 +96,14 @@ test('following hints never loops and always ends (20 deals)', () => {
     if (won(s)) wins++;
   }
   console.log(`hint-only autoplay won ${wins}/20 deals`);
+});
+
+test('a folded run goes wherever part of it fits, and the destination picks the card', () => {
+  const up = (...rs: number[]) => rs.map(r => ({ r, up: true }));
+  const s: Spider = { cols: [up(13, 12, 11, 10, 9), up(11), up(13), [], ...Array.from({ length: 6 }, () => up(1))], stock: [], done: 0, moves: 0 };
+  // one card at a time: only the 9 is offered, and only to the empty column
+  expect([...choices(s, 0, 4)]).toEqual([[3, 4]]);
+  // the whole run: the 10 onto the J, the Q onto the K, and the empty column takes the tapped card
+  expect([...choices(s, 0, 4, true)].sort()).toEqual([[1, 3], [2, 1], [3, 4]]);
+  expect([...choices(s, 0, 1, true)].sort()).toEqual([[1, 3], [2, 1], [3, 1]]);
 });

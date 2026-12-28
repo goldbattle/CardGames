@@ -1,4 +1,4 @@
-import { deal, dealRow, hint, key, move, targets, type SCard, type SMove, type Spider } from '../src/spider';
+import { choices, deal, dealRow, hint, key, move, runStart, type SCard, type SMove, type Spider } from '../src/spider';
 import { expect, goHome, open, test } from './fixtures';
 
 // A short phone: an older iPhone, or any phone with the browser's bars showing. The suite's other sizes are taller.
@@ -51,7 +51,9 @@ test('spider: a long column and the "Here" marker under it fit the screen, also 
   await page.clock.setFixedTime(noon); // practice deals are named by their start time: a fixed day finds the same deal every run
   // Play the hints of practice deals until a card has several places to go, one of them a column so long it must be
   // squeezed, while every column can still fit above a marker with 20px strips (the numbers are this screen's).
-  const need = (col: SCard[], strip: number) => col.filter(x => !x.up).length * 6 + (col.filter(x => x.up).length - 1) * strip + 50;
+  // the middle of a run in order is folded to a 6px sliver, like a face-down card (spiderView.ts `tucked`)
+  const thin = (col: SCard[]) => col.filter((x, i) => !x.up || (i > 0 && i < col.length - 1 && col[i - 1].up && col[i + 1].up && col[i - 1].r === x.r + 1 && x.r === col[i + 1].r + 1)).length;
+  const need = (col: SCard[], strip: number) => thin(col) * 6 + (col.length - thin(col) - 1) * strip + 50;
   const find = () => {
     for (let n = noon.getTime(); ; n++) {
       const seed = 'practice:' + n;
@@ -64,7 +66,9 @@ test('spider: a long column and the "Here" marker under it fit the screen, also 
         steps.push(h);
         s = h === 'deal' ? dealRow(s) : move(s, h.from, h.index, h.to);
         if (!s.cols.every(col => need(col, 20) + 48 < 475)) continue;
-        const pick = s.cols.map((col, c) => ({ c, i: col.length - 1, to: targets(s, c, col.length - 1) })).find(t => t.to.length > 1 && t.to.some(c => need(s.cols[c], 30) > 481));
+        const pick = s.cols
+          .map((col, c) => ({ c, i: col.length - 1, to: [...choices(s, c, col.length - 1, col.length - runStart(col) > 2).keys()] }))
+          .find(t => t.to.length > 1 && t.to.some(c => need(s.cols[c], 44) > 481));
         if (pick) return { seed, steps, pick };
       }
     }

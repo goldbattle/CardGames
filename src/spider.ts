@@ -44,6 +44,17 @@ export function targets(s: Spider, c: number, i: number): number[] {
   return s.cols.flatMap((col, d) => (d !== c && (col.length ? col[col.length - 1].r === r + 1 : i > 0) ? [d] : []));
 }
 
+/** Where the cards from `i` down can go, as destination column → the card the move starts from.
+ *  `whole`: the tap was on a folded run (phone), so any part of the run may move — the destination picks the card. */
+export function choices(s: Spider, c: number, i: number, whole = false): Map<number, number> {
+  const out = new Map<number, number>();
+  const col = s.cols[c];
+  const from = whole && canPickUp(s, c, i) ? runStart(col) : i;
+  for (let j = from; j < (whole ? col.length : i + 1); j++)
+    for (const d of targets(s, c, j)) if (!out.has(d) && (j === i || s.cols[d].length)) out.set(d, j); // an empty column takes the tapped card
+  return out;
+}
+
 /** Remove completed runs and turn up newly exposed cards. */
 function settle(s: Spider): Spider {
   for (const col of s.cols) {

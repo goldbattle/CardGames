@@ -27,8 +27,8 @@ game without being told how.** Everything below follows from that.
    narrower than 900px), cards have a
    large rank + suit in the corner. Minimum touch target 44×44px, with these measured exceptions
    on phones, where the alternative would be scrolling: Spider cards are about 35px wide (ten
-   columns must fit) and overlap to show a 30px strip, squeezed to no less than 20px in very long
-   columns (after that the page scrolls), and the `Here` markers are as narrow as a column but 44px
+   columns must fit) and overlap to show a 44px strip (the middle of a run in order folds to a sliver
+   to make room), squeezed to no less than 20px in very long columns (after that the page scrolls), and the `Here` markers are as narrow as a column but 44px
    high (the whole outlined column is the real target); on a phone the bidding box has seven
    buttons across, each about 45px wide and 34–44px high depending on the height of the screen. On
    short phones only the top of your hand (rank and suit) shows during the bidding; the whole hand
@@ -235,13 +235,15 @@ always one short sentence ("Your turn: tap a card in dummy.") so the cards never
 ## 4. Spider
 
 Ten columns across the full width; stock and finished runs in a row above. Cards overlap downward;
-face-down cards overlap tightly, face-up ones show their rank strip. Long columns compress so the
+face-down cards overlap tightly, face-up ones show their rank strip. On a phone held upright the
+middle of every run of cards in order (K-Q-J-10-9) folds to a thin sliver, like a face-down card, so
+only its first and last card show their rank; every other face-up card gets a 44px strip. Long columns compress so the
 whole table — and the `Here` markers under it — fits the screen without scrolling, down to a 20px
 strip per card.
 
 | You tap | What happens |
 |---|---|
-| A face-up card | That card **and everything on top of it** tries to move. If there is exactly **one** place it can go, it goes there. If there are **several**, the cards lift, every possible destination column shows a glowing `Here` marker, and you tap the one you want (a tap anywhere else on the table puts the cards down again and moves nothing). If there is **nowhere**, the card shakes and the status line says why. A face-down card shakes too, and says it will turn over when the cards on it have moved. |
+| A face-up card | That card **and everything on top of it** tries to move. If there is exactly **one** place it can go, it goes there. If there are **several**, the cards lift, every possible destination column shows a glowing `Here` marker, and you tap the one you want (a tap anywhere else on the table puts the cards down again and moves nothing). If there is **nowhere**, the card shakes and the status line says why. On a **folded run** (phone), a tap anywhere on the run offers every place that *any part* of it can go, and the place you pick decides where the run splits — onto an 8 takes the run from its 7 down; an empty column takes the card you tapped. A face-down card shakes too, and says it will turn over when the cards on it have moved. |
 | The stock (`Deal 10 cards` button — it is also drawn as a pile) | One new card on every column. Disabled with an explanation while any column is empty. |
 | `Undo` | Takes back the last move or deal. Unlimited. |
 | `Hint` | Outlines a recommended card and its destination and says it in words ("Move the 7 onto the 8"). Tap the outlined card and it goes where the hint said, with no `Here` question. Or "Deal new cards", or "No useful move — try Undo". When cards are still to be dealt but a column is empty, the hint fills the columns one card at a time and says why ("every column needs a card before you can deal"). |
@@ -250,7 +252,7 @@ strip per card.
 
 A completed King→Ace run is taken off automatically and counted. Eight runs = win.
 
-Phone portrait: ten columns fit at ~36px per card; rank + suit stay readable because the card corner
+Phone portrait: ten columns fit at ~36px per card (the folds keep long runs short); rank + suit stay readable because the card corner
 is drawn at a fixed large size. Landscape and tablets simply get bigger cards.
 
 ## 5. Pyramid

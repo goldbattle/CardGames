@@ -28,7 +28,7 @@ export function mountSpider(root: HTMLElement) {
   let seed = '';
   let steps: Step[] = [];
   let states: G.Spider[] = []; // states[k] = position after k steps
-  let sel: { c: number; i: number } | null = null;
+  let sel: { c: number; i: number; to: Map<number, number> } | null = null; // to: destination column → first card moved
   let hinted: Step | null = null;
   let shake: { c: number; i: number } | null = null;
   let status = '';
@@ -37,6 +37,12 @@ export function mountSpider(root: HTMLElement) {
   const isDaily = () => seed.startsWith('spider:');
   const day = () => seed.split(':')[1]; // a daily belongs to the date it was dealt for, even when finished after midnight
   const TAP = 'Tap a card to move it.';
+  // Phones fold the middle of every run of cards in order into thin slivers (style.css .tuck), so long columns fit
+  const fold = () => matchMedia('(max-width: 599px)').matches;
+  const tucked = (col: G.SCard[], i: number) =>
+    i > 0 && i < col.length - 1 && col[i - 1].up && col[i].up && col[i + 1].up && col[i - 1].r === col[i].r + 1 && col[i].r === col[i + 1].r + 1;
+  /** A tap on a run with folded cards in it moves whichever part of the run fits where you send it. */
+  const folded = (s: G.Spider, c: number, i: number) => fold() && i >= G.runStart(s.cols[c]) && s.cols[c].length - G.runStart(s.cols[c]) > 2; // 3+ in order: the middle is folded
 
   function start(newSeed: string, replay: Step[] = []) {
     if (newSeed !== seed) record('deal', newSeed); // the seed is all it takes to set the same deal up again
@@ -106,23 +112,28 @@ export function mountSpider(root: HTMLElement) {
     if (sel) {
       const from = sel;
       sel = null;
-      if (G.targets(s, from.c, from.i).includes(c)) return act({ from: from.c, index: from.i, to: c });
+      const index = from.to.get(c);
+      if (index !== undefined) return act({ from: from.c, index, to: c });
       status = TAP; // a tap anywhere else just puts the cards down again
       return render();
     }
     const r = s.cols[c][i].r;
     if (!s.cols[c][i].up) return nope(c, i, 'That card is face down. It turns over when the cards on top of it have moved away.');
     if (!G.canPickUp(s, c, i)) return nope(c, i, 'Only cards in order (like 8-7-6) can move together. Try a card lower down.');
-    if (h && h !== 'deal' && h.from === c && h.index === i) return act(h); // following the hint: no "where to?" question
-    const to = G.targets(s, c, i);
-    if (!to.length) {
+    const whole = folded(s, c, i);
+    if (h && h !== 'deal' && h.from === c && (h.index === i || (whole && h.index >= G.runStart(s.cols[c])))) return act(h); // following the hint: no "where to?" question
+    const to = G.choices(s, c, i, whole);
+    if (!to.size) {
       const higher = r === 13 ? '' : `${r === 7 ? 'an' : 'a'} ${RANK_LABEL[r + 1]}`;
       // a whole column gains nothing by moving to an empty column, so that is not offered (i === 0)
       const why = r === 13 ? (i ? 'A King can only move to an empty column.' : 'This King is already at the top of its column — it can stay.') : `The ${RANK_LABEL[r]} needs ${higher}${i ? ' or an empty column' : ''}.`;
       return nope(c, i, why);
     }
-    if (to.length === 1) return act({ from: c, index: i, to: to[0] });
-    sel = { c, i };
+    if (to.size === 1) {
+      const [[d, index]] = to;
+      return act({ from: c, index, to: d });
+    }
+    sel = { c, i: Math.min(...to.values()), to };
     status = 'Where to? Tap a column marked “Here”.';
     render();
   }
@@ -144,7 +155,7 @@ export function mountSpider(root: HTMLElement) {
 
   function render() {
     const s = cur();
-    const selTargets = sel ? G.targets(s, sel.c, sel.i) : [];
+    const selTargets = sel ? [...sel.to.keys()] : [];
     const h = hinted && hinted !== 'deal' ? hinted : null;
     const cols = s.cols
       .map((col, c) => {
@@ -156,6 +167,7 @@ export function mountSpider(root: HTMLElement) {
               sel && sel.c === c && i >= sel.i ? 'sel' : '',
               h && ((h.from === c && i >= h.index) || (h.to === c && i === col.length - 1)) ? 'hint' : '',
               shake && shake.c === c && shake.i === i ? 'shake' : '',
+              fold() && tucked(col, i) ? 'tuck' : '',
             ].join(' ');
             return cardHtml(card.r, 'S', `data-act="card" data-c="${c}" data-i="${i}"`, cls);
           })
@@ -190,11 +202,12 @@ export function mountSpider(root: HTMLElement) {
       const cards = [...col.querySelectorAll<HTMLElement>('.card')];
       if (cards.length < 2) continue;
       const ch = cards[0].offsetHeight;
-      const [up, dn] = [Math.max(30, ch * 0.3), Math.max(6, ch * 0.1)]; // same numbers as --up/--dn in style.css
+      const [up, dn] = [fold() ? 44 : Math.max(30, ch * 0.3), Math.max(6, ch * 0.1)]; // same numbers as --up/--dn in style.css
       const downs = cards.filter(x => x.classList.contains('back')).length;
-      const ups = cards.length - downs;
-      const need = downs * dn + (ups - 1) * up + ch;
-      if (need > room && ups > 1) col.style.setProperty('--up', Math.max(20, (room - ch - downs * dn) / (ups - 1)) + 'px');
+      const tucks = cards.filter(x => x.classList.contains('tuck')).length;
+      const ups = cards.length - downs - tucks;
+      const need = (downs + tucks) * dn + (ups - 1) * up + ch;
+      if (need > room && ups > 1) col.style.setProperty('--up', Math.max(20, (room - ch - (downs + tucks) * dn) / (ups - 1)) + 'px');
     }
   }
 
@@ -205,7 +218,8 @@ export function mountSpider(root: HTMLElement) {
     else if (a === 'col' || a === 'felt') {
       const from = sel;
       sel = null;
-      if (a === 'col' && from && G.targets(s, from.c, from.i).includes(+el.dataset.c!)) act({ from: from.c, index: from.i, to: +el.dataset.c! });
+      const index = a === 'col' ? from?.to.get(+el.dataset.c!) : undefined;
+      if (from && index !== undefined) act({ from: from.c, index, to: +el.dataset.c! });
       else {
         if (from) status = TAP;
         render();
