@@ -149,3 +149,23 @@ test('Coach talks at a reading pace, as in Bridge Coach: the answers wait until 
   await expect(page.getByTestId('typing')).toBeVisible();
   await expect(page.getByTestId('mj-log')).toContainText('Right.', { timeout: 5000 });
 });
+
+test('all Mahjong lessons are listed as the bridge lessons are; a lesson is three questions of one kind, and its stars show in the list', async ({ page }) => {
+  await open(page, '#/mahjong', { debug: true });
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('button', { name: 'All Mahjong lessons' }).click();
+  await expect(page.locator('.lessons h3')).toHaveText(['Your rack', 'The rules of play', 'The other players']);
+  await expect(page.locator('.lessons .row')).toHaveCount(9);
+  await expect(page.getByTestId('mjlesson-joker')).toContainText('never in a pair');
+  await page.getByTestId('mjlesson-joker').click();
+  await expect(page.locator('.bar')).toContainText('Lesson: Where a Joker can go');
+  await expect(page.getByTestId('mj-log')).toContainText('Where a Joker can go. A Joker stands in');
+  for (let i = 0; i < 5; i++) await page.getByRole('button', { name: 'Answer it for me' }).click(); // answer, next, answer, next, answer
+  await expect(page.getByTestId('mj-stars')).toHaveText('★★★');
+  await expect(page.locator('dialog')).toContainText('Your best stars for each lesson are kept');
+  await page.locator('dialog').getByRole('button', { name: 'Next lesson' }).click();
+  await expect(page.locator('.bar')).toContainText('Lesson: Winning a Joker back');
+  await page.goto('/#/mahjong/lessons');
+  await expect(page.getByTestId('mjlesson-joker').locator('.stars')).toHaveText('★★★');
+  await expect(page.locator('.bar small')).toContainText('1 of 9 played');
+});

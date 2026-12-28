@@ -3,7 +3,7 @@
 import * as store from '../store';
 import { button, debugAction, fmt, icon, modal, onAction, shell, square, starRule, stars } from '../ui';
 import { CARD, glyph, name, type Hand, type Tile } from './engine';
-import { questions, type Question, type Row } from './puzzles';
+import { LESSONS, lessonQuestions, questions, type Question, type Row } from './puzzles';
 
 const RULE = [[3, 'three right at the first try'], [2, 'two right at the first try'], [1, 'one right at the first try'], [0, 'none at the first try, or not finished']] as const;
 const WORD: Record<string, string> = { B: 'Bam', C: 'Crak', D: 'Dot', N: 'North', E: 'East', W: 'West', S: 'South', G: 'Green', R: 'Red', 0: 'Soap', F: 'Flower', J: 'Joker' };
@@ -49,7 +49,9 @@ interface Save {
 }
 const HINT = -1;
 
-export function mountMahjong(root: HTMLElement) {
+/** `id`: one of LESSONS, three questions of that kind; none: today's three. */
+export function mountMahjong(root: HTMLElement, id?: string) {
+  const lesson = LESSONS.find(l => l.id === id);
   const day = store.today(); // fixed for this sitting: questions finished after midnight count for the day they were started
   const today = 'mahjong:' + day;
   let seed = today;
@@ -73,7 +75,7 @@ export function mountMahjong(root: HTMLElement) {
 
   function start(next: string, saved?: Save) {
     seed = next;
-    qs = questions(seed);
+    qs = lesson ? lessonQuestions(lesson.id, seed) : questions(seed);
     trail = saved?.trail ?? [];
     open = Math.min(qs.length, now() + 1);
     drawn = 0;
@@ -117,7 +119,9 @@ export function mountMahjong(root: HTMLElement) {
     const out: Msg[] = [];
     const coach = (text: string) => out.push({ who: 'coach', html: fmt(text) });
     coach(
-      daily()
+      lesson
+        ? `**${lesson.title}.** ${lesson.idea} Three questions on it.`
+        : daily()
         ? 'Welcome to **Mahjong Coach**. It is new, a **beta**: three questions a day on American mahjong, each with a short explanation. New to the game? **Menu**, then **How to play**, shows the tiles and the card.'
         : 'Three practice questions. They do not count for the day.',
     );
@@ -146,11 +150,14 @@ export function mountMahjong(root: HTMLElement) {
   async function celebrate() {
     const mine = right();
     if (daily()) store.solved('mahjong', day, qs.length, mine); // the day keeps its best try
+    if (lesson) store.setResult('mahjong.lesson', lesson.id, Math.max(mine, store.result('mahjong.lesson', lesson.id) ?? 0)); // as Bridge Coach's lessons, the best is kept
     const best = daily() ? store.stars('mahjong', day)! : 0;
     const a = await modal(
       `<h2>${mine === qs.length ? '🎉 ' : ''}Three questions done</h2><p class="stars big" data-testid="mj-stars">${stars(mine)}</p>${starRule(RULE, mine)}
-        <p>${!daily() ? 'Practice questions do not count for the day.' : best > mine ? `Your best today is still ${stars(best)}.` : 'That is today’s Mahjong Coach done. Play it again as often as you like: your best try is kept.'}</p>`,
-      [{ label: 'Play again', value: 'again' }, { label: 'Practice questions', value: 'practice' }, { label: 'Home', value: '#/', primary: true }],
+        <p>${lesson ? 'Lessons do not count for the day. Your best stars for each lesson are kept.' : !daily() ? 'Practice questions do not count for the day.' : best > mine ? `Your best today is still ${stars(best)}.` : 'That is today’s Mahjong Coach done. Play it again as often as you like: your best try is kept.'}</p>`,
+      lesson
+        ? [{ label: 'Play again', value: 'again' }, { label: 'All lessons', value: '#/mahjong/lessons' }, { label: 'Next lesson', value: nextLesson(), primary: true }]
+        : [{ label: 'Play again', value: 'again' }, { label: 'Practice questions', value: 'practice' }, { label: 'Home', value: '#/', primary: true }],
       'welcome',
     );
     if (a.startsWith('#')) location.hash = a;
@@ -171,15 +178,20 @@ export function mountMahjong(root: HTMLElement) {
       ? `<p class="mj-q" data-testid="mj-q">${fmt(`**Question ${i + 1} of ${qs.length}.** ${qs[i].q}`)}</p>
         <div class="options" data-testid="mj-options">${qs[i].options.map((o, k) => button('option', optionHtml(o), { attrs: `data-k="${k}"`, cls: tried.includes(k) ? 'no' : '', disabled: tried.includes(k) })).join('')}</div>`
       : `<div class="chat-actions" data-testid="actions">${
-          over() ? button('again', 'Play again') + button('practice', 'Practice questions') + '<a class="btn primary" href="#/">Home</a>' : button('next', 'Next question ▶', { cls: 'primary' })
+          !over()
+            ? button('next', 'Next question ▶', { cls: 'primary' })
+            : lesson
+            ? button('again', 'Play again') + '<a class="btn" href="#/mahjong/lessons">All lessons</a>' + `<a class="btn primary" href="${nextLesson()}">Next lesson</a>`
+            : button('again', 'Play again') + button('practice', 'Practice questions') + '<a class="btn primary" href="#/">Home</a>'
         }</div>`;
     root.innerHTML = shell({
       title: 'Mahjong Coach <span class="beta">Beta</span>',
-      sub: daily() ? 'Today’s three questions' : 'Practice questions',
+      sub: lesson ? `Lesson: ${lesson.title}` : daily() ? 'Today’s three questions' : 'Practice questions',
       tools: square('hint', icon('hint'), 'Hint', { disabled: typing || !asking || hinted(i) }),
       menu: [
         { label: `${icon('restart')} Restart`, value: 'restart', disabled: !trail.length },
-        daily() ? { label: 'Practice questions', value: 'practice' } : { label: 'Today’s questions', value: 'daily' },
+        lesson ? { label: 'Today’s questions', value: '#/mahjong' } : daily() ? { label: 'Practice questions', value: 'practice' } : { label: 'Today’s questions', value: 'daily' },
+        { label: 'All Mahjong lessons', value: '#/mahjong/lessons' },
       ],
       debugTools: button('dbg-next', 'Answer it for me'),
       body: `<div class="mj" data-testid="mj-log" data-act="hurry">${msgs.map((m, k) => `<div class="msg ${m.who} ${k >= drawn ? 'new' : ''}">${m.html}</div>`).join('')}${
@@ -243,6 +255,8 @@ export function mountMahjong(root: HTMLElement) {
     const good = !!s && Array.isArray(s.trail) && s.trail.length <= n.length && s.trail.every((t, i) => Array.isArray(t) && t.every(k => Number.isInteger(k) && k >= HINT && k < n[i]));
     start(today, good ? { trail: s.trail.map(t => t.slice()) } : undefined);
   }
-  resume();
+  const nextLesson = () => '#/mahjong/' + LESSONS[(LESSONS.indexOf(lesson!) + 1) % LESSONS.length].id;
+  if (lesson) start(`lesson:${lesson.id}:${Date.now()}`); // a lesson is dealt afresh each time, and not saved
+  else resume();
   return () => clearTimeout(timer); // leaving the screen: Coach stops talking
 }

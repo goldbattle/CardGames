@@ -10,7 +10,8 @@ mahjong, so the strategy advice below is "what the guides say", not our own judg
 
 **Mahjong Coach (beta)** is the fourth tile on the home screen, marked `Beta`. It asks **three questions a
 day**, the same for everyone, and explains each answer; a wrong answer is struck out and tried again; one star for each right at the first try. It does not play a
-game, and it is not yet one of the day's three: the home screen's ticks and the stats leave it out.
+game, and it is not yet one of the day's three: the home screen's ticks and the stats leave it out. Each kind of question is also a **lesson** of its own (`☰ Menu` → `All Mahjong lessons`): three questions of
+one kind, listed with a one-line idea as Bridge Coach lists its lessons.
 
 - **The questions are dealt, not written.** Each is a small scene made from the date (`mahjong:<date>`), and
   its answer is worked out by the checker of §4. Only Coach's sentences are written by hand. One question

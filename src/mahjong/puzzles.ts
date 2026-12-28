@@ -267,5 +267,21 @@ export function make(maker: Maker, seed: string): Question {
   }
   throw new Error('no question for ' + seed);
 }
+/** Each kind of question is also a lesson of its own, listed as Bridge Coach lists its lessons (#/mahjong/lessons).
+ *  The ideas say again, in one line, what Coach teaches before each question of the kind (`say`). */
+export const LESSONS: { id: keyof typeof MAKERS; group: string; title: string; idea: string }[] = [
+  { id: 'far', group: 'Your rack', title: 'How far from Mah Jongg?', idea: 'Count the tiles you still lack. A Joker can fill a gap in a group of three or more.' },
+  { id: 'closest', group: 'Your rack', title: 'Which hand to aim for', idea: 'After the deal, the tiles you hold two or three of point at a line of the card.' },
+  { id: 'pass', group: 'Your rack', title: 'The Charleston', idea: 'Pass the three tiles that fit your hand least. Never pass a Joker.' },
+  { id: 'joker', group: 'The rules of play', title: 'Where a Joker can go', idea: 'A Joker stands in for any tile in a group of three or more, never in a pair.' },
+  { id: 'swap', group: 'The rules of play', title: 'Winning a Joker back', idea: 'Hold the real tile? Swap it for a Joker in a group on show, on your own turn.' },
+  { id: 'call', group: 'The rules of play', title: 'Calling a thrown tile', idea: 'Call a tile that completes a group of three or more; a tile for a pair only when it wins.' },
+  { id: 'living', group: 'The other players', title: 'Is your hand still alive?', idea: 'There are only four of each tile: count what has been thrown before you chase it.' },
+  { id: 'reading', group: 'The other players', title: 'Reading a player’s hand', idea: 'Two groups on show usually name the line of the card a player is making.' },
+  { id: 'safe', group: 'The other players', title: 'The safe throw', idea: 'Do not throw a tile the hand on show still needs. A thrown Joker can never be called.' },
+];
+/** Three questions of one kind, for a lesson. */
+export const lessonQuestions = (id: keyof typeof MAKERS, seed: string): Question[] => [0, 1, 2].map(i => make(MAKERS[id], `${seed}:${i}`));
+
 /** The three questions for a seed: one about your own rack, one about the rules of play, one about counting and the other players. */
 export const questions = (seed: string): Question[] => STAGES.map((makers, i) => make(dice(`${seed}:${i}`).pick(makers), `${seed}:${i}`));

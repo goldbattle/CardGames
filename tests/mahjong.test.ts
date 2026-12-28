@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { alive, away, CARD, copies, count, fits, HANDS, KINDS, name, plain, tiles, type Hand, type Tile } from '../src/mahjong/engine';
-import { MAKERS, make, questions, type Question } from '../src/mahjong/puzzles';
+import { LESSONS, lessonQuestions, MAKERS, make, questions, type Question } from '../src/mahjong/puzzles';
 
 const hand = (text: string, where = '') => HANDS.find(h => plain(h) === text && (!where || h.where === where))!;
 const EVENS = hand('FF 2222 4444 6666', 'all in Bams');
@@ -194,3 +194,11 @@ if (process.env.FACTS)
         );
       }
   });
+
+test('every lesson deals three different questions of its own kind', () => {
+  for (const l of LESSONS) {
+    const qs = lessonQuestions(l.id, 'lesson:' + l.id + ':1');
+    expect(qs.map(q => q.kind)).toEqual([l.id, l.id, l.id]);
+    expect(new Set(qs.map(q => JSON.stringify(q.rows))).size, l.id).toBe(3);
+  }
+});

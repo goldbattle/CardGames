@@ -245,6 +245,11 @@ of the screen over its answers, so neither ever scrolls away; the conversation a
 - **Stars:** one for each question right at the first try (the hint is free). After the third a dialog shows them with the rule;
   `Play again`, `Practice questions`, `Home`. The day keeps its best try. Practice questions do not
   count for the day.
+- **Lessons**, as in Bridge Coach: `☰ Menu` → `All Mahjong lessons` (`#/mahjong/lessons`) lists one lesson
+  for each kind of question, in three groups (`Your rack`, `The rules of play`, `The other players`), each
+  with its title, a one-line idea and the best stars earned. A lesson (`#/mahjong/<kind>`) is three
+  questions of that kind, dealt afresh each time; it ends with `Play again`, `All lessons` and
+  `Next lesson`, and does not count for the day.
 - **Debug:** `Answer it for me` gives the right answer, then moves to the next question.
 
 ## 3. Bridge Coach

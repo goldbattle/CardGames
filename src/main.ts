@@ -3,6 +3,7 @@ import './style.css';
 import { mountBridge, todaysLesson } from './bridge/view';
 import { cardPicture } from './cards';
 import { lessons } from './bridge/lessons';
+import { LESSONS } from './mahjong/puzzles';
 import { mountMahjong, tileHtml } from './mahjong/view';
 import { mountPyramid } from './pyramidView';
 import { mountSpider } from './spiderView';
@@ -108,6 +109,21 @@ function home() {
   });
 }
 
+/** Mahjong Coach's lessons, listed as the bridge lessons are: one for each kind of question. */
+function mahjongLessonsPage() {
+  const done = LESSONS.filter(l => store.result('mahjong.lesson', l.id) !== undefined).length;
+  root.innerHTML = `<header class="bar"><a class="btn" href="#/" data-testid="home">${icon('back')} Home</a><h1>Mahjong lessons<small>${done} of ${LESSONS.length} played · tap one to play</small></h1></header>
+    <div class="lessons">${[...new Set(LESSONS.map(l => l.group))]
+      .map(
+        g => `<h3>${g}</h3>` +
+          LESSONS.filter(l => l.group === g)
+            .map(l => `<a class="row" href="#/mahjong/${l.id}" data-testid="mjlesson-${l.id}"><span><b>${esc(l.title)}</b><small>${fmt(l.idea)}</small></span><span class="stars">${stars(store.result('mahjong.lesson', l.id))}</span></a>`)
+            .join(''),
+      )
+      .join('')}</div>`;
+  root.onclick = null;
+}
+
 function lessonsPage() {
   root.innerHTML = `<header class="bar"><a class="btn" href="#/" data-testid="home">${icon('back')} Home</a><h1>Bridge lessons<small>${lessons.filter(l => store.result('lesson', l.id)).length} of ${lessons.length} finished · tap one to play</small></h1></header>
     <div class="lessons">${lessonList()}</div>`;
@@ -159,7 +175,8 @@ function route() {
   if (page === 'bridge') cleanup = mountBridge(root, arg);
   else if (page === 'spider') mountSpider(root);
   else if (page === 'pyramid') mountPyramid(root);
-  else if (page === 'mahjong') cleanup = mountMahjong(root);
+  else if (page === 'mahjong' && arg === 'lessons') mahjongLessonsPage();
+  else if (page === 'mahjong') cleanup = mountMahjong(root, arg);
   else if (page === 'lessons') lessonsPage();
   else if (page === 'stats') statsPage();
   else home();
