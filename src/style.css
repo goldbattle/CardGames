@@ -548,7 +548,8 @@ dialog.menu .dialog-buttons { flex-flow: column; align-items: stretch; }
 .mt.mt-J { border-color: #b45309; background: #fde68a; color: #7c2d12; }
 .mj-felt { gap: 12px; justify-content: space-between; }
 .mahjong .chat .options:has(.mj-opt) { flex-direction: column; } /* a line of the card needs the chat's whole width */
-.mj-felt .prompt { margin-top: auto; } /* what to do, and Hint, just over your rack, as in Bridge Coach */
+.mj-felt .mj-mid { margin: auto 0; } /* what is thrown in the middle of the table, as Bridge Coach's trick */
+.mj-felt .prompt { margin-top: 0; } /* what to do, and Hint, just over your rack, as in Bridge Coach */
 .mj-zone { --tw: min(56px, calc((100vw - 76px) / 7)); display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 10px; } /* a phone: seven tiles to a row */
 .mj-zone:empty { display: none; }
 .mj-zone .mj-row { padding: 8px 10px; border-radius: 12px; background: var(--paper); color: var(--ink); }
