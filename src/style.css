@@ -557,10 +557,28 @@ body[data-page='mahjong'] #app { height: 100dvh; }
 .mj-opt small { font-size: 0.8rem; font-weight: 400; }
 .mj-foot .chat-actions { padding: 0; border: 0; }
 .mj-foot .chat-actions .btn.primary { background: var(--gold); border-color: var(--gold); color: #1f2937; }
+.mj-table { display: none; } /* a wide screen only (below): the tiles of the question on a table, as in Bridge Coach */
 .mj-card { margin: 8px 0; padding: 0; list-style: none; }
 .mj-card li { margin: 0 0 8px; }
 .mj-card small { display: block; color: #4b5563; }
 @media (min-width: 700px) and (min-height: 501px) { .mj { --tw: 48px; } }
+/* a wide screen: Coach's conversation at the left, the table at the right with the question and its answers under it,
+   as Bridge Coach (main.ts sets body.stacked below 900px, and for the debug "one column" switch) */
+@media (min-width: 900px) and (min-height: 501px) {
+  body[data-page='mahjong']:not(.stacked) #app { display: grid; grid-template-columns: minmax(300px, 38%) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; }
+  body[data-page='mahjong']:not(.stacked) .debugbar { grid-area: 1 / 1 / 2 / -1; }
+  body[data-page='mahjong']:not(.stacked) .bar { grid-area: 2 / 1; }
+  body[data-page='mahjong']:not(.stacked) .mj { grid-area: 3 / 1 / 5 / 2; max-width: none; margin: 0; }
+  body[data-page='mahjong']:not(.stacked) .mj .msg.scene.now { display: none; } /* it lies on the table */
+  body[data-page='mahjong']:not(.stacked) .mj-table {
+    grid-area: 2 / 2 / 4 / 3; --tw: 52px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; min-height: 0; overflow-y: auto;
+    margin: 8px 8px 8px 0; padding: 16px; border-radius: 16px; background: rgba(0, 0, 0, 0.18);
+  }
+  body[data-page='mahjong']:not(.stacked) .mj-foot { grid-area: 4 / 2; max-width: 760px; padding-left: 0; }
+  .mj-zone { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 12px; }
+  .mj-zone .mj-row { padding: 8px 12px; border-radius: 12px; background: var(--paper); color: var(--ink); }
+  .mj-mid .mj-row { background: rgba(255, 255, 255, 0.85); }
+}
 @media (min-width: 500px) and (max-height: 500px) { /* a phone on its side: the conversation at the left, the question and its answers beside it */
   body[data-page='mahjong'] #app { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 42%); grid-template-rows: auto auto minmax(0, 1fr); }
   body[data-page='mahjong'] .debugbar, body[data-page='mahjong'] .bar { grid-column: 1 / -1; }

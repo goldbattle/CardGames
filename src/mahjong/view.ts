@@ -42,7 +42,13 @@ const HELP = `<h2>American mahjong — the basics</h2>
 interface Msg {
   who: 'coach' | 'you' | 'table' | 'scene';
   html: string;
+  q?: number; // a scene: the question it belongs to
 }
+/** Where a row of a scene lies on the table of a wide screen: the other players and the card at the top, what is
+ *  thrown in the middle, your own tiles at the bottom (as Bridge Coach puts you at the bottom of its table). */
+const zone = (r: Row) => (/rack|must throw/i.test(r.label) ? 'me' : /thrown|throws/i.test(r.label) ? 'mid' : 'them');
+const tableHtml = (q: Question) =>
+  `<div class="mj-table" data-testid="mj-table">${(['them', 'mid', 'me'] as const).map(z => `<div class="mj-zone mj-${z}">${q.rows.filter(r => zone(r) === z).map(rowHtml).join('')}</div>`).join('')}</div>`;
 /** Per question, what happened in order: an answer tapped (its number), or -1 for the hint. A question is done when its right answer is in it. */
 interface Save {
   trail: number[][];
@@ -120,14 +126,14 @@ export function mountMahjong(root: HTMLElement, id?: string) {
     const coach = (text: string) => out.push({ who: 'coach', html: fmt(text) });
     coach(
       lesson
-        ? `**${lesson.title}.** ${lesson.idea} Three questions on it.`
+        ? `**${lesson.title}${/[?.]$/.test(lesson.title) ? '' : '.'}** ${lesson.idea} Three questions on it.`
         : daily()
         ? 'Welcome to **Mahjong Coach**. It is new, a **beta**: three questions a day on American mahjong, each with a short explanation. New to the game? **Menu**, then **How to play**, shows the tiles and the card.'
         : 'Three practice questions. They do not count for the day.',
     );
     qs.slice(0, open).forEach((q, i) => {
       coach(q.say);
-      out.push({ who: 'scene', html: q.rows.map(rowHtml).join('') });
+      out.push({ who: 'scene', html: q.rows.map(rowHtml).join(''), q: i });
       let asked = false;
       let misses = 0;
       for (const k of trail[i] ?? []) {
@@ -172,6 +178,8 @@ export function mountMahjong(root: HTMLElement, id?: string) {
     const asking = i < open; // question i has been put and waits for its answer
     const was = root.querySelector('.mj')?.scrollTop ?? 0;
     const tried = trail[i] ?? [];
+    const j = Math.min(i, open - 1); // the question whose tiles lie on the table (a wide screen)
+    const table = msgs.some(m => m.q === j) ? tableHtml(qs[j]) : '<div class="mj-table" data-testid="mj-table"></div>';
     const foot = typing
       ? ''
       : asking
@@ -194,15 +202,16 @@ export function mountMahjong(root: HTMLElement, id?: string) {
         { label: 'All Mahjong lessons', value: '#/mahjong/lessons' },
       ],
       debugTools: button('dbg-next', 'Answer it for me'),
-      body: `<div class="mj" data-testid="mj-log" data-act="hurry">${msgs.map((m, k) => `<div class="msg ${m.who} ${k >= drawn ? 'new' : ''}">${m.html}</div>`).join('')}${
+      body: `<div class="mj" data-testid="mj-log" data-act="hurry">${msgs.map((m, k) => `<div class="msg ${m.who} ${k >= drawn ? 'new' : ''} ${m.q === j ? 'now' : ''}">${m.html}</div>`).join('')}${
         typing ? '<div class="msg typing" data-testid="typing"><i></i><i></i><i></i><small>tap to hurry</small></div>' : ''
       }</div>
+        ${table}
         <div class="mj-foot">${foot}</div>`,
     });
     // A new question is shown with its tiles in view, and as much of Coach's words over them as there is room for.
     // Anything else new is shown from its start. (The browser stops at the end, so what is short rests at the bottom.)
     const page = root.querySelector<HTMLElement>('.mj')!;
-    const news = ([...page.children] as HTMLElement[]).slice(drawn);
+    const news = ([...page.children] as HTMLElement[]).slice(drawn).filter(m => m.offsetParent); // on a wide screen the scene on the table is not in the conversation
     const scene = asking ? news.filter(m => m.classList.contains('scene')).pop() : undefined;
     page.scrollTop = scene ? scene.offsetTop - 8 : !news.length ? was : drawn ? news[0].offsetTop - 8 : page.scrollHeight;
     drawn = msgs.length;

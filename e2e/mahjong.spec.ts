@@ -169,3 +169,20 @@ test('all Mahjong lessons are listed as the bridge lessons are; a lesson is thre
   await expect(page.getByTestId('mjlesson-joker').locator('.stars')).toHaveText('★★★');
   await expect(page.locator('.bar small')).toContainText('1 of 9 played');
 });
+
+test('a wide screen splits as Bridge Coach does: the conversation at the left, the tiles on a table at the right, your rack at its foot', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page, '#/mahjong/living');
+  const table = page.getByTestId('mj-table');
+  await expect(table).toBeVisible();
+  await expect(table.locator('.mj-me')).toContainText('Your rack');
+  await expect(table.locator('.mj-mid')).toContainText('Thrown so far');
+  await expect(page.getByTestId('mj-log').locator('.msg.scene.now')).toBeHidden(); // not twice
+  const [chat, felt, q] = await Promise.all([page.getByTestId('mj-log').boundingBox(), table.boundingBox(), page.getByTestId('mj-q').boundingBox()]);
+  expect(chat!.x + chat!.width).toBeLessThanOrEqual(felt!.x);
+  expect(q!.y).toBeGreaterThan(felt!.y + felt!.height - 1); // the question under the table
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await expect(page.getByTestId('mj-table')).toBeHidden(); // a phone: one conversation, tiles in it
+  await expect(page.getByTestId('mj-log').locator('.msg.scene.now')).toBeVisible();
+});
