@@ -1,7 +1,7 @@
 // Mahjong Coach (beta): three questions a day on American mahjong, asked and explained by Coach in one conversation.
 // What it teaches and why: docs/MAHJONG.md. The screen: docs/UX.md §2.
 import * as store from '../store';
-import { button, chooseSpeed, debugAction, fmt, icon, modal, onAction, shell, speedItem, starRule, stars } from '../ui';
+import { button, chooseSpeed, debugAction, fmt, icon, modal, onAction, shell, speedItem, square, starRule, stars } from '../ui';
 import { CARD, glyph, name, type Hand, type Tile } from './engine';
 import { LESSONS, lessonQuestions, questions, type Question, type Row } from './puzzles';
 
@@ -39,14 +39,15 @@ const HELP = `<h2>American mahjong — the basics</h2>
 </ul>
 <p><b>Our card.</b> These ten lines are this app’s own. They are not the yearly card of the National Mah Jongg League, but the kinds of hands are the same.</p>
 <ul class="mj-card">${CARD.map(l => `<li><span class="mj-line">${lineHtml(l.sample)}</span><small>${l.family}${l.note ? ' · ' + l.note : ''}</small></li>`).join('')}</ul>
-<p><b>A wrong answer</b> is struck out and you try again; Coach explains once you have it right. <b>Stars:</b> one for each question right at the first try. <b>Hint</b> gives a nudge and costs nothing.</p>${starRule(RULE)}<p>Today’s questions count for the day, and your best try is the one kept.</p>`;
+<p><b>A wrong answer</b> is struck out and you try again; Coach explains once you have it right. <b>Stars:</b> one for each question right at the first try. <b>Hint</b>, at the top next to Menu, gives a nudge and costs nothing; it is greyed out when there is nothing to hint.</p>${starRule(RULE)}<p>Today’s questions count for the day, and your best try is the one kept.</p>`;
 
 interface Msg {
-  who: 'coach' | 'you' | 'table' | 'scene';
+  who: 'coach' | 'you' | 'table';
   html: string;
   tid?: string; // data-testid
+  q?: number; // Coach starts question q here: from then on its tiles are on the table
 }
-/** Where a row of a scene lies on the table of a wide screen: the other players and the card at the top, what is
+/** Where a row of a question's tiles lies on the table: the other players and the card at the top, what is
  *  thrown in the middle, your own tiles at the bottom (as Bridge Coach puts you at the bottom of its table). */
 const zone = (r: Row) => (/^Your rack|must throw/i.test(r.label) ? 'me' : /thrown|throws/i.test(r.label) ? 'mid' : 'them');
 const zoneHtml = (q: Question, z: 'them' | 'mid' | 'me') => `<div class="mj-zone mj-${z}">${q.rows.filter(r => zone(r) === z).map(r => rowHtml(r, true)).join('')}</div>`;
@@ -132,10 +133,8 @@ export function mountMahjong(root: HTMLElement, id?: string) {
         ? 'Welcome to **Mahjong Coach**. It is new, a **beta**: three questions a day on American mahjong, each with a short explanation. New to the game? **Menu**, then **How to play**, shows the tiles and the card.'
         : 'Three practice questions. They do not count for the day.',
     );
-    const j = Math.min(now(), open - 1); // the question whose tiles lie on the table
     qs.slice(0, open).forEach((q, i) => {
-      coach(q.say);
-      if (i !== j) out.push({ who: 'scene', html: q.rows.map(r => rowHtml(r)).join('') }); // earlier questions keep their tiles in the conversation
+      out.push({ who: 'coach', html: fmt(q.say), q: i }); // its tiles are on the table, not in the conversation
       coach(`**Question ${i + 1} of ${qs.length}.** ${q.q}`);
       if (i === now()) out[out.length - 1].tid = 'mj-q';
       let misses = 0;
@@ -146,7 +145,7 @@ export function mountMahjong(root: HTMLElement, id?: string) {
         }
         out.push({ who: 'you', html: fmt(q.options[k]) });
         if (k === q.answer) coach(`**Right.** ${q.why}`);
-        else coach(++misses > 1 ? '**Not that one either.** Try again.' : `**Not quite.** Have another look and try again${hinted(i) ? '' : ' — or tap **Hint** for a nudge'}.`);
+        else coach(++misses > 1 ? '**Not that one either.** Try again.' : `**Not quite.** Have another look and try again${hinted(i) ? '' : ' — or tap **Hint** at the top for a nudge'}.`);
       }
     });
     if (over()) out.push({ who: 'table', html: `<b>${right()} of ${qs.length} right</b> <span class="stars">${stars(right())}</span>` });
@@ -172,7 +171,7 @@ export function mountMahjong(root: HTMLElement, id?: string) {
   }
 
   /** Laid out as Bridge Coach: Coach's conversation (the question last), and a table with the tiles, the answers to tap, what to
-   *  do with Hint beside it, and your rack at the foot. Side by side on a wide screen, one column on a phone (style.css). */
+   *  do, and your rack at the foot. Side by side on a wide screen, one column on a phone (style.css). */
   function render() {
     const all = log();
     const msgs = all.slice(0, shown);
@@ -180,7 +179,7 @@ export function mountMahjong(root: HTMLElement, id?: string) {
     const i = now();
     const asking = i < open && !typing; // question i has been put, and Coach has finished putting it
     const tried = trail[i] ?? [];
-    const q = qs[Math.min(i, open - 1)];
+    const q = qs[msgs.findLast(m => m.q !== undefined)?.q ?? 0]; // the table changes when Coach starts the next question, not before
     const actions = typing || i < open
       ? ''
       : !over()
@@ -193,6 +192,7 @@ export function mountMahjong(root: HTMLElement, id?: string) {
     root.innerHTML = shell({
       title: 'Mahjong Coach <span class="beta">Beta</span>',
       sub,
+      tools: square('hint', icon('hint'), 'Hint', { disabled: !asking || hinted(i) }), // as in Bridge Coach: greyed out when there is nothing to hint
       menu: [
         { label: `${icon('restart')} Restart`, value: 'restart', disabled: !trail.length },
         lesson ? { label: 'Today’s questions', value: '#/mahjong' } : daily() ? { label: 'Practice questions', value: 'practice' } : { label: 'Today’s questions', value: 'daily' },
@@ -217,7 +217,7 @@ export function mountMahjong(root: HTMLElement, id?: string) {
         </aside>
         <section class="felt mj-felt" data-testid="mj-table">
           ${zoneHtml(q, 'them')}${zoneHtml(q, 'mid')}
-          <div class="prompt"><p class="status" role="status" data-testid="status">${status}</p>${asking && !hinted(i) ? button('hint', `${icon('hint')} Hint`) : ''}</div>
+          <div class="prompt"><p class="status" role="status" data-testid="status">${status}</p></div>
           ${zoneHtml(q, 'me')}
         </section>
       </div>`,

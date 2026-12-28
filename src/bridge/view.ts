@@ -1,7 +1,7 @@
 // Bridge Coach screen: tutor chat + table. Interaction spec: docs/UX.md §3.
 import { cardHtml, SUIT, type SuitLetter } from '../cards';
 import * as store from '../store';
-import { button, chooseSpeed, debugAction, esc, fmt, icon, modal, onAction, shell, speedItem, starRule } from '../ui';
+import { button, chooseSpeed, debugAction, esc, fmt, icon, modal, onAction, shell, speedItem, square, starRule } from '../ui';
 import { accepts, after, compile, legalCall, legalCards, playable, relabel as renamed, sameSide, SEAT_NAME, SEATS, simulate, SUITS } from './engine';
 import { lessons } from './lessons';
 import type { Question, Seat, Step } from './types';
@@ -33,7 +33,7 @@ const HELP = `<h2>Bridge — the basics</h2>
 <li><b>Points:</b> Ace 4, King 3, Queen 2, Jack 1 — a quick way to judge how strong a hand is.</li>
 </ul>
 <p><b>Words Coach uses:</b> <b>major suits</b> are spades and hearts, <b>minor suits</b> diamonds and clubs. <b>Game</b> is a contract big enough to earn a bonus: 3NT (9 tricks), 4♥ or 4♠ (10 tricks). <b>Honours</b> are the A, K, Q, J and 10. To <b>cash</b> a card is simply to play a winner. A <b>stopper</b> is a card that stops the opponents running their suit. An <b>entry</b> is a card that gets the lead into a hand.</p>
-<p><b>Here:</b> Coach talks you through one hand. Tap a bid or a card when it is your turn. A wrong choice is never played — Coach explains and you try again. <b>Hint</b> gives a nudge, then the answer. A tap anywhere hurries Coach along, and <b>Coach’s speed</b> is in the Menu.</p>
+<p><b>Here:</b> Coach talks you through one hand. Tap a bid or a card when it is your turn. A wrong choice is never played — Coach explains and you try again. <b>Hint</b>, at the top next to Menu, gives a nudge, then the answer; it is greyed out when there is nothing to hint. A tap anywhere hurries Coach along, and <b>Coach’s speed</b> is in the Menu.</p>
 <p><b>Stars:</b></p>${starRule(RULE)}<p>Today’s lesson counts for the day, and your best try is the one kept.</p>
 <p><b>After the lesson</b> you can play the hand out yourself: every card of our side is your own choice, and Coach plays the other hands as well as they can be played. Your stars stay as they are.</p>`;
 
@@ -368,7 +368,7 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
     if (s.t !== 'call' || !waiting(s) || busy()) return;
     if (call === c.calls[s.i].call) return done();
     shake = call;
-    wrong(c.calls[s.i].wrong?.[call], 'Not that one — have another think about what your hand is worth. Tap Hint if you would like a nudge.');
+    wrong(c.calls[s.i].wrong?.[call], 'Not that one — have another think about what your hand is worth. Tap **Hint** at the top if you would like a nudge.');
   }
 
   function tapCard(card: string) {
@@ -381,7 +381,7 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
     }
     shake = card;
     // `wrong` replies are keyed by the scripted card names: look up the name of the role this card now plays
-    wrong(c.cards[s.i].wrong?.[c.order[order.indexOf(card)]], 'Not that card — try a different one. Tap Hint if you would like a nudge.');
+    wrong(c.cards[s.i].wrong?.[c.order[order.indexOf(card)]], 'Not that card — try a different one. Tap **Hint** at the top if you would like a nudge.');
   }
 
   function tapOption(k: number) {
@@ -445,6 +445,7 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
     const myTurn = (F ? !!turnSeat && ours.includes(turnSeat) : waiting(s)) && !busy();
     const cardTurn = myTurn && (!!F || s.t === 'card');
     const choosing = cardTurn || (myTurn && s.t === 'call'); // a call or a card is wanted, not an answer in the conversation
+    const hintable = choosing && (F ? !tip : !revealed); // Hint has something left to say: a nudge, or the answer
     const canPlay = !myTurn ? [] : F ? legalCards(left(turnSeat!), played % 4 ? cards[played - (played % 4)] : null) : s.t === 'card' ? playable(c, order, s.i) : [];
     const answer = F ? tip : revealed && s.t === 'card' ? order[s.i] : revealed && s.t === 'call' ? c.calls[s.i].call : '';
 
@@ -535,6 +536,7 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
     root.innerHTML = shell({
       title: 'Bridge Coach',
       sub: (isDaily ? 'Daily lesson · ' : '') + esc(lesson.title),
+      tools: square('hint', icon('hint'), 'Hint', { disabled: !hintable }), // at the top next to Menu, as in Spider and Pyramid: greyed out when there is nothing to hint
       menu: [
         { label: `${icon('restart')} Restart`, value: 'restart', disabled: pos === 0 },
         { label: 'All bridge lessons', value: '#/lessons' },
@@ -554,7 +556,7 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
           <div class="info" data-testid="info">${info}</div>
           ${ended || !inPlay ? '' : seatBox('N')}
           <div class="mid">${ended || !inPlay ? '' : seatBox('W')}${centre}${ended || !inPlay ? '' : seatBox('E')}</div>
-          <div class="prompt"><p class="status" role="status" data-testid="status">${status}</p>${choosing ? button('hint', `${icon('hint')} Hint`) : ''}</div>
+          <div class="prompt"><p class="status" role="status" data-testid="status">${status}</p></div>
           ${ended ? '' : seatBox('S')}
         </section>
       </div>`,

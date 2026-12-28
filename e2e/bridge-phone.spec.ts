@@ -86,7 +86,7 @@ test('Coach types one message at a time; nothing can be tapped meanwhile; a tap 
   await proceed.click();
   await expect(page.getByTestId('typing')).toBeVisible(); // Coach is asking for the opening bid
   await expect(page.locator('.call:not([disabled])')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Hint' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Hint' })).toBeDisabled(); // greyed out at the top while Coach is still talking
   await page.waitForTimeout(300);
   await page.getByTestId('hand-S').click({ position: { x: 20, y: 20 } }); // a card that cannot be played yet: the tap is one on the table
   await expect(page.getByTestId('status')).toContainText('Your turn to bid');

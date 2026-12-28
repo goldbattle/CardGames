@@ -32,13 +32,13 @@ test('three questions a day: one tap answers, Coach explains, the stars reach th
   await option(page, qs[0].answer).click(); // right at the second try: explained, but no star
   await expect(log.locator('.msg.coach').last()).toContainText('Right.');
   await expect(page.getByTestId('mj-options')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Hint' })).toHaveCount(0); // as in Bridge Coach, Hint is there while there is something to answer
+  await expect(page.getByRole('button', { name: 'Hint' })).toBeDisabled(); // as in Bridge Coach, Hint is greyed out when there is nothing to answer
   await next(page);
 
   await expect(page.getByTestId('mj-q')).toContainText('Question 2 of 3');
   await page.getByRole('button', { name: 'Hint' }).click(); // a nudge, free
   await expect(log.locator('.msg.coach').last()).toContainText('Hint. ' + qs[1].hint.replace(/\*\*/g, ''));
-  await expect(page.getByRole('button', { name: 'Hint' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Hint' })).toBeDisabled(); // one nudge a question
   await option(page, qs[1].answer).click();
   await expect(log.locator('.msg.coach').last()).toContainText('Right.');
   await next(page);
@@ -176,13 +176,14 @@ test('a wide screen splits as Bridge Coach does: the conversation with the quest
   await expect(table.locator('.mj-me')).toContainText('Your rack');
   await expect(table.locator('.mj-mid')).toContainText('Thrown so far');
   await expect(page.getByTestId('mj-log').locator('.msg.coach').last()).toHaveAttribute('data-testid', 'mj-q'); // the question is Coach's last word
-  await expect(page.getByTestId('mj-log').locator('.msg.scene')).toHaveCount(0); // its tiles are on the table, not twice
+  await expect(page.getByTestId('mj-log').locator('.mt')).toHaveCount(0); // its tiles are on the table, not in the conversation
   await expect(page.getByTestId('mj-log').getByTestId('mj-options')).toBeVisible(); // answered in the chat, as in Bridge Coach
   const [chat, felt, menu, rack, prompt] = await Promise.all(
     [page.locator('.chat'), table, page.getByRole('button', { name: 'Menu' }), table.locator('.mj-me'), table.locator('.prompt')].map(l => l.boundingBox()),
   );
   expect(chat!.x + chat!.width).toBeLessThanOrEqual(felt!.x);
   expect(menu!.x + menu!.width).toBeGreaterThan(1200); // top right, as in Bridge Coach
-  expect(prompt!.y + prompt!.height).toBeLessThanOrEqual(rack!.y + 1); // what to do, and Hint, just over the rack
+  expect((await page.getByRole('button', { name: 'Hint' }).boundingBox())!.y).toBeLessThan(menu!.y + menu!.height); // Hint beside it
+  expect(prompt!.y + prompt!.height).toBeLessThanOrEqual(rack!.y + 1); // what to do, just over the rack
   expect(await table.locator('.mj-me .mt').first().evaluate(t => t.getBoundingClientRect().width)).toBeGreaterThan(70); // big tiles where there is room
 });

@@ -534,7 +534,6 @@ dialog.menu .dialog-buttons { flex-flow: column; align-items: stretch; }
 
 /* ---------- Mahjong Coach (beta): one conversation with the tiles in it, and the question over its answers at the foot ---------- */
 /* Mahjong Coach is laid out as Bridge Coach (.bridge, .chat, .felt): only its own pieces are here */
-.mahjong .msg.scene { align-self: stretch; max-width: none; display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid #e5e7eb; background: #fff; color: var(--ink); }
 .mj-row > small { display: block; color: #4b5563; font-size: 0.8rem; }
 .mj-tiles { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
 .mj-line { font-size: 1.3rem; font-weight: 800; letter-spacing: 0.06em; word-spacing: 0.25em; line-height: 1.25; }
@@ -553,6 +552,9 @@ dialog.menu .dialog-buttons { flex-flow: column; align-items: stretch; }
 .mj-zone { --tw: min(56px, calc((100vw - 76px) / 7)); display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 10px; } /* a phone: seven tiles to a row */
 .mj-zone:empty { display: none; }
 .mj-zone .mj-row { padding: 8px 10px; border-radius: 12px; background: var(--paper); color: var(--ink); }
+.stacked .mj-felt { gap: 6px; } /* a phone: the table as short as it can be, to leave Coach room */
+.stacked .mj-zone { gap: 6px; }
+.stacked .mj-zone .mj-row { padding: 4px 8px 6px; }
 .mj-opt { display: flex; flex-direction: column; align-items: center; }
 .mj-opt .mj-line { font-size: 1.1rem; white-space: nowrap; }
 .mj-opt small { font-size: 0.8rem; font-weight: 400; }

@@ -149,8 +149,8 @@ Daily game · Sun, Dec 27                 Undo   Hint    Menu        48px high (
 status line (one sentence)
 ```
 
-`Undo` and `Hint` are in the top line in Spider and Pyramid, where they are used all the time; in bridge
-`Hint` sits beside the status line. `☰ Menu` holds what is seldom needed, as one big button under the
+`Undo` and `Hint` are in the top line in Spider and Pyramid, where they are used all the time; in Bridge
+Coach and Mahjong Coach `Hint` is there too, next to `Menu`, greyed out when there is nothing to hint. `☰ Menu` holds what is seldom needed, as one big button under the
 other: `← Home`, `How to play`, `Restart`, then `Practice game` and `Daily game` (Spider, Pyramid) or
 `All bridge lessons` and `Coach's speed` (Bridge Coach), or `Practice questions`, `All Mahjong lessons` and `Coach's speed` (Mahjong Coach: the same setting, kept for both), and `Close`. What is chosen behaves exactly as the button it replaced,
 so `Restart` and `Practice game` still ask first. There is no second row of buttons: the room goes to the cards.
@@ -231,11 +231,11 @@ Three questions a day on American mahjong ([MAHJONG.md](MAHJONG.md)). **Laid out
 the same pieces: the title bar with `☰ Menu` at the top right; Coach's conversation, in which Coach says the
 rule in a sentence or two and then asks the question (its last message); and a table with the question's
 tiles — the other players' groups and the hand you want at the top, what is thrown in the middle — the
-line saying what to do with `Hint` beside it, and your rack (or the tiles you must choose from) at the foot.
+line saying what to do, and your rack (or the tiles you must choose from) at the foot.
 The answers are buttons under Coach's question, in the chat; the table only shows tiles. On a wide screen
 the hand you want is drawn as tiles too, group by group; on a phone it is the line the card prints. Side by side from 900px wide and on a phone on its side; one column on a phone, the table
 last, as in Bridge Coach. Tiles are as big and bold as the cards, up to 84px wide side by side (a
-rack of 13 then takes two rows), seven to a row on a phone. An earlier question's tiles stay in the conversation.
+rack of 13 then takes two rows), seven to a row on a phone. Tiles are only ever on the table, never in the conversation, so it stays short on a phone.
 
 - **A tile** shows the letter the card prints for it, large (a number, `N` `E` `W` `S`, `D` for a
   dragon, `F`, `J`), and the word for it small underneath (`Bam`, `Crak`, `Dot`, `North`, `Red`, `Soap`,
@@ -245,9 +245,9 @@ rack of 13 then takes two rows), seven to a row on a phone. An earlier question'
   again` (with a pointer to `Hint` if it has not been used), without giving the answer away; the
   explanation comes with `Right.`, and `Next question ▶` (gold) brings the next. Coach's messages
   arrive one at a time at a reading pace, with typing dots, as in Bridge Coach (`Coach's speed` applies);
-  the question and its answers appear once Coach is done, and a tap on the conversation hurries it. A new question is scrolled so that its tiles
-  are in view; on a 360×635 phone every scene fits whole above its question.
-- **`Hint`**, beside the line saying what to do (while there is something to answer), adds a nudge from
+  the question and its answers appear once Coach is done, and a tap on the conversation hurries it. The
+  table changes to the next question's tiles when Coach starts that question, not before.
+- **`Hint`**, at the top next to `Menu` (greyed out unless there is something to answer), adds a nudge from
   Coach to the conversation and costs nothing. `☰ Menu` holds `Restart`
   (asks first), `Practice questions` / `Today's questions`, `Coach's speed` (Relaxed, Normal, Quick: the
   same setting as in Bridge Coach), `How to play` (the tiles, the card's ten lines, the stars) and `Home`.
@@ -346,7 +346,7 @@ between the two so they can be compared on a real desktop; the loser will be rem
 | Your turn to bid | Bidding box: 7 rows × 5 strains, plus Pass / Double / Redouble. Calls that are not legal are greyed out. | One call. Wrong → "Not that one" + why (if the lesson has a specific note) and you try again. |
 | Your turn to play | The hand to play from glows; cards you may not play (must follow suit) are dimmed | One card — it is played immediately. Wrong → the card stays, Coach says why, try again. Any card that makes no difference to the result (e.g. the 3 instead of the 2) is accepted. |
 | Others play | Cards appear in the trick area one at a time; Coach narrates | nothing |
-| Stuck | A `💡 Hint` button beside the status line (the last line of the page on a phone or in one column; just above your cards on a desktop), whenever it is your turn to bid or play | First tap = a nudge in words. Second tap = the answer, and the right card / call pulses. |
+| Stuck | `Hint` at the top next to `Menu`, greyed out except when it is your turn to bid or play and Hint still has something to say | First tap = a nudge in words. Second tap = the answer, and the right card / call pulses. |
 | End | A dialog, as in Spider and Pyramid: `🎉 Lesson complete`, this run's stars in large, the stars rule with the player's line marked, and the idea to remember. Behind it the summary: result, the key idea, all four hands shown | `Play the hand out`, `Next lesson ▶` or `Home`. Closed without a choice, the same three stand under the summary, with `Play again` |
 
 Stars: ★★★ no wrong bids or cards and no revealed answers; ★★☆ one or two; ★☆☆ more; ☆☆☆ started
