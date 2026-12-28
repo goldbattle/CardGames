@@ -100,7 +100,7 @@ test('a finished trick stays on the table: nothing can be answered until it has 
   await expect(page.locator('[data-act="option"]')).toHaveCount(0); // the question comes after the trick, not during it
   await expect(status).toContainText('Tap your answer');
   await next.click();
-  await expect(status).toContainText(/Your turn|to play/); // and the lesson carries on
+  await expect(status).toContainText(/Your turn|to play/, { timeout: 20_000 }); // and the lesson carries on, once Coach's answer has had its reading time
 });
 
 test('every lesson can be stepped through to its summary without errors', async ({ page }) => {

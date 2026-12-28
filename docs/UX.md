@@ -41,8 +41,9 @@ game without being told how.** Everything below follows from that.
    motion is a new chat message popping in, the three dots while Coach is typing, the pulse on a
    hinted card and the shake of a refused one; `prefers-reduced-motion` turns them all off.
    Coach's messages arrive **one at a time**, as in any chat: three dots ("Coach is typing…"), then
-   the message, then time to read it — about 200 words a minute, so a long message gets
-   proportionally longer — before the dots start again. Nothing automatic happens while a message
+   the message, then time to read it — about 120 words a minute (a beginner's pace, with the cards to
+   look at as well) and never less than a second and a half, so a long message gets proportionally
+   longer — before the dots start again. Nothing automatic happens while a message
    is still being read: the other players' bids and cards (0.9s apart otherwise) and the clearing
    of a finished trick (1.5s on the table otherwise) all wait for it. Nothing can be tapped until
    Coach has finished; then it is the player's turn and nothing is timed. A quick reader **taps the

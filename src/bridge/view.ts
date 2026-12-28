@@ -186,7 +186,7 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
     render(); // with the typing dots
     later(() => {
       const chars = log[shown++].html.replace(/<[^>]*>/g, '').length;
-      due = performance.now() + Math.max(1000, 60 * chars) * store.pace(); // about 200 words a minute
+      due = performance.now() + Math.max(1500, 90 * chars) * store.pace(); // about 120 words a minute: a beginner's pace, with the cards to look at as well
       deliver(next);
     }, 700);
   }
