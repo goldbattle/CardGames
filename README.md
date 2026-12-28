@@ -65,12 +65,6 @@ The owner is not a card-game expert, so nothing rests on anyone's bridge judgeme
 Nothing is sent anywhere: no account, no analytics, no requests after the app has loaded. Results and games in
 progress live in the browser's own storage on the device.
 
-## Credits
-
-The lesson player was inspired by [BridgeBee](https://bridgebee.app)'s guided hands, and the daily solitaire
-deals by [Solitaire Web App](https://www.solitaire-web-app.com). All deals, lesson text and artwork here are
-original.
-
 ## Screenshots
 
 <p align="center"><img src="docs/screenshots/home.png" width="24%" alt="The home screen with the three daily games"> <img src="docs/screenshots/bridge.png" width="24%" alt="A bridge lesson on a phone: Coach's chat above the table"> <img src="docs/screenshots/spider.png" width="24%" alt="Spider on a phone"> <img src="docs/screenshots/pyramid.png" width="24%" alt="Pyramid on a phone"></p>
