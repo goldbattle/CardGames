@@ -170,12 +170,14 @@ the title says which: `Daily game · Sun, Dec 27`, or `Practice game · not coun
   is in the menu. `How to play` → `Got it` comes back to this dialog, not into the game. With the
   solved game on the table the dialog is the day's result instead: `Spider: today's game is solved`,
   the best stars and the fewest moves of the day, that it can be played again, when tomorrow's game
-  arrives, and `Play again` over `Practice game`.
+  arrives, with `Play again` and `Home` side by side over `Practice game`.
 - **Solved** — `🎉 Solved!` / `🎉 Pyramid cleared!`, the moves and the hints used, this try's stars
   in large, the rule as a list with the player's line marked `← you`, and that the game can be
   played again with the best try kept (or, after a weaker second try, `Your best today is still
   ★★★.`). Buttons: `Play again` and `Practice game` side by side and, under them at the full width,
-  `Home`. After a practice game it says only that it does not count for the day.
+  `Home`. After a practice game it says only that it does not count for the day, and that the daily game is
+  in the menu. Nobody is left looking at a finished table: coming back to a practice game that is
+  over, solved or lost, opens its dialog again.
 - **Lost** — `No moves left` when nothing can be moved, dealt or drawn any more; and in Pyramid
   `This game can't be won any more`, at the very move that makes it so (the solver looks at the game after every
   move). Spider has no solver: it says `No useful moves left` when its hint has nothing left to suggest

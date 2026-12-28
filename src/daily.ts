@@ -17,14 +17,14 @@ export const rules = (soFar?: number) => `${rule(soFar, 'so far')}<p>${AGAIN} Un
 const best = (game: Game, date: string, mine: number) => (store.stars(game, date)! > mine ? `Your best today is still ${stars(store.stars(game, date))}.` : AGAIN);
 
 /** Arriving at the daily game. Before it is solved: the goal and how it is scored — gives 'help', or '' to play.
- *  With the solved game on the table: the day's result — gives 'again', 'new' (a practice game), or '' when just closed. */
+ *  With the solved game on the table: the day's result — gives 'again', 'home', 'new' (a practice game), or '' when just closed. */
 export const welcome = (game: Game, goal: string, date: string, at: 'fresh' | 'begun' | 'solved', used: number) =>
   at === 'solved'
     ? modal(
         `<h2>${NAME[game]}: today’s game is solved</h2><p class="stars big">${stars(store.stars(game, date))}</p>
         <p data-testid="welcome">Your best today, in <b>${store.result(game, date)}</b> moves. ${AGAIN}</p>
         <p>Tomorrow’s game arrives in ${store.untilTomorrow()}. A practice game does not count for the day.</p>`,
-        [{ label: 'Play again', value: 'again' }, { label: 'Practice game', value: 'new', primary: true }],
+        [{ label: 'Play again', value: 'again' }, { label: 'Home', value: 'home' }, { label: 'Practice game', value: 'new', primary: true }],
         'welcome',
       )
     : modal(
@@ -41,7 +41,7 @@ export function won(game: Game, title: string, what: string, date: string | unde
     `<h2>🎉 ${title}</h2><p data-testid="win">${what} in <b>${moves}</b> moves${date ? (used ? `, with ${used} hint${used === 1 ? '' : 's'}` : ', without a hint') : ''}.</p>` +
       (date
         ? `<p class="stars big" data-testid="win-stars">${stars(mine)}</p>${rule(mine)}<p>${best(game, date, mine)}</p>`
-        : '<p>A practice game does not count for the day.</p>'),
+        : '<p>A practice game does not count for the day. Today’s game is in the Menu: <b>Daily game</b>.</p>'),
     [{ label: 'Play again', value: 'again' }, { label: 'Practice game', value: 'new' }, { label: 'Home', value: 'home', primary: true }],
     'welcome',
   );

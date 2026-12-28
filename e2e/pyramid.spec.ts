@@ -126,7 +126,9 @@ test('following the hints wins today\'s deal (it is guaranteed winnable), and th
   await expect(page.locator('dialog')).toContainText('Pyramid: today’s game is solved');
   await expect(page.getByTestId('welcome')).toContainText(/Your best today, in \d+ moves\./);
   await expect(page.locator('dialog')).toContainText(/Tomorrow’s game arrives in (\d+ h )?\d+ min\./);
-  await expect(page.locator('dialog button')).toHaveText(['Play again', 'Practice game']);
+  await expect(page.locator('dialog button')).toHaveText(['Play again', 'Home', 'Practice game']); // every way on: nobody is left looking at a cleared table
+  await page.locator('dialog').getByRole('button', { name: 'Home' }).click();
+  await page.getByTestId('tile-pyramid').click();
   await page.getByRole('button', { name: 'Play again' }).click();
   await expect(page.getByTestId('pyramid').locator('.card')).toHaveCount(28);
   await expect(page.getByTestId('stars')).toHaveText('★★★'); // a new try starts without hints
@@ -200,7 +202,12 @@ test('no moves left opens a dialog — nothing is lost: undo, or start the game 
   const through = (s: G.Pyramid, n = 0): number => (G.canDraw(s) ? through(G.apply(s, 'draw'), n + 1) : G.stuck(s) ? n : -1);
   let [seed, draws] = ['', -1];
   for (let n = Date.now(); draws < 0; n++) draws = through(G.deal((seed = `practice:${n}:0`)));
-  await open(page, '#/pyramid', { save: { pyramid: { key: 'game', state: { seed, steps: Array(draws - 1).fill('draw') } } } });
+  await open(page, '#/pyramid', { welcome: true, save: { pyramid: { key: 'game', state: { seed, steps: Array(draws - 1).fill('draw') } } } });
+  // coming back to a practice game that is already past winning: it says so on arrival, with the ways on
+  await expect(page.locator('dialog h2')).toHaveText('This game can’t be won any more');
+  await expect(page.locator('dialog button')).toHaveText(['Undo', 'Home', 'Try again']);
+  await page.keyboard.press('Escape'); // played on all the same
+  await expect(page.locator('dialog')).toHaveCount(0);
   await page.locator('[data-act="draw"]').click();
   await expect(page.locator('dialog')).toContainText('No moves left');
   await expect(page.getByTestId('lost')).toContainText('Better luck next time!');
@@ -212,6 +219,26 @@ test('no moves left opens a dialog — nothing is lost: undo, or start the game 
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByTestId('moves')).toHaveText('Moves: 0');
   await expect(page.getByTestId('stock')).toContainText('Pile (24)');
+});
+
+test('coming back to a practice game that is over: its result again, with the ways on — play again, a practice game, or home', async ({ page }) => {
+  await open(page, '#/pyramid', { debug: true });
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('button', { name: 'Practice game' }).click();
+  await expect(page.locator('.bar h1')).toContainText('Practice game');
+  await page.getByRole('button', { name: 'Solve it' }).click();
+  await expect(page.getByTestId('win')).toBeVisible();
+  await page.locator('dialog').getByRole('button', { name: 'Home' }).click();
+  await expect(page.getByTestId('tile-pyramid')).toContainText('Not played yet today'); // a practice game: the day is as it was
+
+  await page.getByTestId('tile-pyramid').click(); // the cleared table is not all there is to see
+  await expect(page.locator('dialog')).toContainText('Pyramid cleared!');
+  await expect(page.locator('dialog')).toContainText('A practice game does not count for the day. Today’s game is in the Menu: Daily game.');
+  await expect(page.locator('dialog button')).toHaveText(['Play again', 'Practice game', 'Home']);
+  await page.reload(); // and the same after a reload
+  await expect(page.locator('dialog button')).toHaveText(['Play again', 'Practice game', 'Home']);
+  await page.getByRole('button', { name: 'Play again' }).click();
+  await expect(page.getByTestId('pyramid').locator('.card')).toHaveCount(28);
 });
 
 test('after a hint for a pair, tapping one of the two cards leaves its partner marked', async ({ page }) => {

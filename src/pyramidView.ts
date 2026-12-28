@@ -115,6 +115,7 @@ export function mountPyramid(root: HTMLElement) {
       return welcome(); // back to where How to play was asked for
     }
     if (choice === 'again') start(seed);
+    else if (choice === 'home') location.hash = '#/';
     else if (choice === 'new') start(G.winnableSeed('practice:' + Date.now()));
   }
 
@@ -249,5 +250,6 @@ export function mountPyramid(root: HTMLElement) {
   } catch {
     start(G.dailySeed(store.today())); // a damaged save must never leave a blank screen
   }
-  if (!redrawing && isDaily()) void welcome();
+  // arriving: a game that is over — the daily game or a practice game, solved or lost — says so, with the ways on
+  if (!redrawing) void (isDaily() ? welcome() : G.won(cur()) ? win() : lost && noMoves());
 }

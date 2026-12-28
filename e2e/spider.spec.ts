@@ -150,20 +150,39 @@ test('today\'s game opens on a welcome: the goal and how it is scored, with one 
   await expect(page.getByTestId('stars')).toHaveText('★★★');
 });
 
+/** A game played as the hints say, to its end: every step, and whether that solved it. */
+function byHints(seed: string) {
+  const steps: (SMove | 'deal')[] = [];
+  const states = [deal(seed)];
+  for (let s = states[0]; !won(s); s = states[states.length - 1]) {
+    const h = hint(s, new Set(states.map(key)));
+    if (!h) return { steps, solved: false };
+    steps.push(h);
+    states.push(h === 'deal' ? dealRow(s) : move(s, h.from, h.index, h.to));
+  }
+  return { steps, solved: true };
+}
+
 /** A day whose game, played as the hints say, runs out of useful moves: the date, and the steps up to there. */
 function lostDay() {
   for (const d = new Date('2027-03-01T12:00:00Z'); ; d.setUTCDate(d.getUTCDate() + 1)) {
     const date = d.toISOString().slice(0, 10);
-    const steps: (SMove | 'deal')[] = [];
-    const states = [deal('spider:' + date)];
-    for (let s = states[0]; !won(s); s = states[states.length - 1]) {
-      const h = hint(s, new Set(states.map(key)));
-      if (!h) return { date, steps };
-      steps.push(h);
-      states.push(h === 'deal' ? dealRow(s) : move(s, h.from, h.index, h.to));
-    }
+    const { steps, solved } = byHints('spider:' + date);
+    if (!solved) return { date, steps };
   }
 }
+
+test('coming back to a practice game that is solved: its result again, with the ways on — play again, a practice game, or home', async ({ page }) => {
+  let [seed, steps, solved] = ['', [] as (SMove | 'deal')[], false];
+  for (let n = Date.now(); !solved; n++) ({ steps, solved } = byHints((seed = 'practice:' + n)));
+  await open(page, '#/spider', { welcome: true, save: { spider: { key: 'game', state: { seed, steps, hints: 0 } } } });
+  await expect(page.locator('dialog')).toContainText('Solved!');
+  await expect(page.getByTestId('win')).toContainText('You cleared all eight runs');
+  await expect(page.locator('dialog')).toContainText('A practice game does not count for the day. Today’s game is in the Menu: Daily game.');
+  await expect(page.locator('dialog button')).toHaveText(['Play again', 'Practice game', 'Home']);
+  await page.locator('dialog').getByRole('button', { name: 'Home' }).click();
+  await expect(page.getByTestId('tile-spider')).toContainText('Not played yet today'); // a practice game: the day is as it was
+});
 
 test('today\'s game played until no useful move is left: the lost dialog opens at that very move, and for a hint asked then; the home screen shows the day as lost', async ({ page }) => {
   const { date, steps } = lostDay();
