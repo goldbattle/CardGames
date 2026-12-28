@@ -1,4 +1,4 @@
-import { deal, hint, targets, type Spider } from '../src/spider';
+import { deal, dealRow, hint, key, move, targets, won, type SMove, type Spider } from '../src/spider';
 import { expect, open, test } from './fixtures';
 
 /** A practice deal whose first position has a card with several places to go and one with none. */
@@ -147,6 +147,53 @@ test('today\'s game opens on a welcome: the goal and how it is scored, with one 
   await page.getByRole('button', { name: 'Restart' }).click();
   await page.getByRole('button', { name: 'Start again' }).click();
   await expect(page.locator('.col .card')).toHaveCount(54);
+  await expect(page.getByTestId('stars')).toHaveText('★★★');
+});
+
+/** A day whose game, played as the hints say, runs out of useful moves: the date, and the steps up to there. */
+function lostDay() {
+  for (const d = new Date('2027-03-01T12:00:00Z'); ; d.setUTCDate(d.getUTCDate() + 1)) {
+    const date = d.toISOString().slice(0, 10);
+    const steps: (SMove | 'deal')[] = [];
+    const states = [deal('spider:' + date)];
+    for (let s = states[0]; !won(s); s = states[states.length - 1]) {
+      const h = hint(s, new Set(states.map(key)));
+      if (!h) return { date, steps };
+      steps.push(h);
+      states.push(h === 'deal' ? dealRow(s) : move(s, h.from, h.index, h.to));
+    }
+  }
+}
+
+test('today\'s game played until no useful move is left: the lost dialog opens at that very move, and for a hint asked then; the home screen shows the day as lost', async ({ page }) => {
+  const { date, steps } = lostDay();
+  await page.clock.setFixedTime(new Date(date + 'T12:00:00'));
+  await open(page, '#/spider', { debug: true, save: { spider: { key: 'game', state: { seed: 'spider:' + date, steps: steps.slice(0, -1), hints: 0 } } } });
+  await page.getByRole('button', { name: 'Play the hint' }).click(); // the last move the hint knows
+  await expect(page.locator('dialog h2')).toHaveText(/^No (useful )?moves left$/);
+  await expect(page.getByTestId('lost')).toContainText('Better luck next time!');
+  await expect(page.getByTestId('lost-stars')).toHaveText('★☆☆');
+  await expect(page.locator('dialog button')).toHaveText(['Undo', 'Home', 'Try again']);
+
+  // closed, the status line keeps saying it; a hint asked now is the dialog again, not a sentence to puzzle over
+  await page.keyboard.press('Escape');
+  await expect(page.locator('dialog')).toHaveCount(0);
+  await expect(page.getByTestId('status')).toContainText(/No (useful )?moves left — tap Undo/);
+  await page.locator('[data-act="hint"]').click();
+  await expect(page.getByTestId('lost')).toBeVisible();
+  await page.locator('dialog').getByRole('button', { name: 'Undo' }).click(); // the move is taken back: the game is open again
+  await expect(page.locator('dialog')).toHaveCount(0);
+  await expect(page.getByTestId('status')).toHaveText('Tap a card to move it.');
+  await page.getByRole('button', { name: 'Play the hint' }).click();
+  await page.locator('dialog').getByRole('button', { name: 'Home' }).click();
+
+  const tile = page.getByTestId('tile-spider');
+  await expect(tile).toContainText('Lost today — ★☆☆');
+  await expect(tile).toHaveClass(/done/);
+  await expect(page.getByTestId('today')).toContainText('1 of 3 done today.');
+  await tile.click(); // coming back: the same ways out
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByTestId('moves')).toHaveText('Moves: 0');
   await expect(page.getByTestId('stars')).toHaveText('★★★');
 });
 

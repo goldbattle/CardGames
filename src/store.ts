@@ -97,8 +97,11 @@ export function played(game: string, date: string) {
 }
 /** The day's game was played until it could not be won: one star for getting that far, unless the day has more already. */
 export const lost = (game: string, date: string) => setResult(game + '.stars', date, Math.max(1, stars(game, date) ?? 0));
-/** Finished, not only begun: a bridge lesson to its summary (it always earns a star), a solitaire deal solved (it has its moves). */
-export const finished = (game: string, date: string) => !!result(game, date);
+/** Played to its end, not only begun: a bridge lesson to its summary, a solitaire game solved — or lost. Each earns a star
+ *  (a game solved under the old rule could have none: it has its moves). */
+export const finished = (game: string, date: string) => (stars(game, date) ?? 0) > 0 || !!result(game, date);
+/** A solitaire game that ended lost and has not been solved since: it has its star, and no moves to show. */
+export const endedLost = (game: string, date: string) => game !== 'bridge' && finished(game, date) && !result(game, date);
 /** A solitaire daily solved: the day keeps its fewest moves and its most stars. */
 export function solved(game: string, date: string, moves: number, earned: number) {
   setResult(game + '.stars', date, Math.max(earned, stars(game, date) ?? 0));

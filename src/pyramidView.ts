@@ -89,7 +89,7 @@ export function mountPyramid(root: HTMLElement) {
   }
 
   async function noMoves() {
-    const choice = await daily.lost('pyramid', isDaily() ? day() : undefined, G.stuck(cur()));
+    const choice = await daily.lost('pyramid', isDaily() ? day() : undefined, G.stuck(cur()) ? 'No moves left' : 'This game can’t be won any more');
     if (choice === 'undo') undo();
     else if (choice === 'restart') start(seed);
     else if (choice === 'home') location.hash = '#/';

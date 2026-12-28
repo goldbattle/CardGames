@@ -47,12 +47,12 @@ export function won(game: Game, title: string, what: string, date: string | unde
   );
 }
 
-/** The game cannot be won any more (`stuck`: no move is left at all). Nothing is thrown away by it, and a daily game
- *  played this far keeps a star. Gives 'undo', 'restart', 'home', or '' when just closed. */
-export function lost(game: Game, date: string | undefined, stuck: boolean): Promise<string> {
+/** The game is lost (`title` says how: no move left, no useful one, or none that can still win). Nothing is thrown away
+ *  by it, and a daily game played this far keeps a star. Gives 'undo', 'restart', 'home', or '' when just closed. */
+export function lost(game: Game, date: string | undefined, title: string): Promise<string> {
   if (date) store.lost(game, date);
   return modal(
-    `<h2>${stuck ? 'No moves left' : 'This game can’t be won any more'}</h2>
+    `<h2>${title}</h2>
       <p data-testid="lost">Better luck next time! <b>Try again</b> starts this game afresh. <b>Undo</b> takes back your last move, and as many before it as you like.</p>` +
       (date ? `<p class="stars big" data-testid="lost-stars">${stars(1)}</p>${rule(1)}<p>${best(game, date, 1)}</p>` : ''),
     [{ label: `${icon('undo')} Undo`, value: 'undo' }, { label: 'Home', value: 'home' }, { label: 'Try again', value: 'restart', primary: true }],

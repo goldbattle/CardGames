@@ -180,10 +180,12 @@ test('today\'s game played until it cannot be won: a dialog says so at once, wit
   await page.locator('[data-act="hint"]').click();
   await expect(page.getByTestId('status')).toContainText(/can’t be won any more|no moves left/i);
 
-  // the day shows it: played, one star, not done — and coming back, the same ways out are offered
+  // the home screen shows it: played to its end, for one star — and coming back, the same ways out are offered
   await goHome(page);
-  await expect(page.getByTestId('tile-pyramid')).toContainText('Played today, not finished — ★☆☆');
-  await expect(page.getByTestId('today')).toContainText('0 of 3 done today.');
+  await expect(page.getByTestId('tile-pyramid')).toContainText('Lost today — ★☆☆');
+  await expect(page.getByTestId('tile-pyramid')).toContainText('Again');
+  await expect(page.getByTestId('tile-pyramid')).toHaveClass(/done/); // the grey button: nothing more is owed today
+  await expect(page.getByTestId('today')).toContainText('1 of 3 done today.');
   await page.getByTestId('tile-pyramid').click();
   await expect(page.getByTestId('lost')).toBeVisible();
   await page.getByRole('button', { name: 'Try again' }).click();

@@ -38,10 +38,15 @@ export function mountSpider(root: HTMLElement) {
   let hinted: Step | null = null;
   let shake: { c: number; i: number } | null = null;
   let status = '';
+  let lost = false; // no useful move is left: said once, when it happens
 
   const cur = () => states[states.length - 1];
-  /** No card can move and none can be dealt: the game is lost. */
+  /** No card can move and none can be dealt. */
   const dead = (s: G.Spider) => !G.won(s) && !G.canDeal(s) && !s.cols.some((col, c) => col.some((_, i) => G.targets(s, c, i).length));
+  /** The hint has nothing left to suggest — no move that gets anywhere, and nothing to deal: the game is as good as lost.
+   *  Worked out after every move. (Spider has no solver: this is the hint's judgement, not a proof.) */
+  const hopeless = (s: G.Spider) => !G.won(s) && (dead(s) || G.hint(s, new Set(states.map(G.key))) === null);
+  const LOST = 'No useful moves left — tap Undo to go back, or start again.';
   const isDaily = () => seed.startsWith('spider:');
   const day = () => seed.split(':')[1]; // a daily belongs to the date it was dealt for, even when finished after midnight
   const TAP = 'Tap a card to move it.';
@@ -60,7 +65,8 @@ export function mountSpider(root: HTMLElement) {
     states = [seed === 'nearwin' ? G.nearWin() : G.deal(seed)];
     for (const st of replay) push(st);
     sel = hinted = shake = null;
-    status = G.won(cur()) ? SOLVED : TAP;
+    lost = hopeless(cur());
+    status = G.won(cur()) ? SOLVED : lost ? LOST : TAP;
     persist();
     render();
   }
@@ -81,15 +87,16 @@ export function mountSpider(root: HTMLElement) {
     const s = cur();
     status = s.done > before ? `A full run, King down to Ace — taken away. ${s.done} of 8 done.` : st === 'deal' ? 'Ten new cards dealt. ' + TAP : TAP;
     if (G.won(s)) return win();
-    const over = dead(s);
-    if (over) status = 'No moves left — tap Undo to go back, or start again.';
+    const [was, over] = [lost, dead(s)];
+    lost = hopeless(s);
+    if (lost) status = over ? 'No moves left — tap Undo to go back, or start again.' : LOST;
     persist();
     render();
-    if (over) void noMoves();
+    if (over || (lost && !was)) void noMoves(); // said once, at the move that makes it so
   }
 
   async function noMoves() {
-    const choice = await daily.lost('spider', isDaily() ? day() : undefined, true);
+    const choice = await daily.lost('spider', isDaily() ? day() : undefined, dead(cur()) ? 'No moves left' : 'No useful moves left');
     if (choice === 'undo') undo();
     else if (choice === 'restart') start(seed);
     else if (choice === 'home') location.hash = '#/';
@@ -105,7 +112,7 @@ export function mountSpider(root: HTMLElement) {
   /** Arriving at the daily game: the goal and how it is scored first — or, with the solved game on the table, the day's
    *  result; or, where it was left with no move to make, the ways out of that. */
   async function welcome(): Promise<void> {
-    if (dead(cur())) return noMoves();
+    if (lost) return noMoves();
     const at = G.won(cur()) ? 'solved' : steps.length ? 'begun' : 'fresh';
     const choice = await daily.welcome('spider', GOAL, day(), at, hints);
     if (choice === 'help') {
@@ -169,6 +176,7 @@ export function mountSpider(root: HTMLElement) {
 
   function showHint() {
     if (G.won(cur())) return;
+    if (lost) return void noMoves(); // nothing to suggest: the ways out instead, and no hint is counted
     helped();
     sel = null;
     hinted = G.hint(cur(), new Set(states.map(G.key)));

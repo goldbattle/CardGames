@@ -60,7 +60,10 @@ Score every legal move, suggest the highest; ties → leftmost.
 Moves that would recreate a position already seen since the last deal are skipped (prevents the
 hint from ping-ponging a run between two columns). If nothing scores: "Deal new cards" when
 allowed. If a deal is waiting but a column is empty, the last card of the longest column goes to the
-empty column — until every column has a card and the deal is allowed. Otherwise "No useful move — try Undo".
+empty column — until every column has a card and the deal is allowed. Otherwise there is nothing to
+suggest, and the game counts as lost: the lost dialog opens (`No useful moves left`, docs/UX.md §2)
+after the move that brings it about, and instead of a hint asked then. It is the hint's judgement,
+not a proof — Undo and playing on stay possible.
 
 Tapping the card a hint points at makes exactly the hinted move, without asking where to.
 
@@ -72,7 +75,7 @@ three by people and nearly always with Undo.
 `seed = "spider:" + YYYY-MM-DD`. A practice game uses a random seed. Results stored per date: the fewest
 moves taken to win (`results.spider`) and the most stars earned (`results['spider.stars']`) — the
 deal can be tried as often as the player likes, and the best try of the day is kept. Stars come
-from the hints asked for on that try — ★★★ none, ★★☆ one or two, ★☆☆ more; a game played until no move is left
+from the hints asked for on that try — ★★★ none, ★★☆ one or two, ★☆☆ more; a game played until no useful move is left
 keeps ★☆☆ too, and one begun and not finished has ☆☆☆ and counts as played for the streak
 (`src/daily.ts`, which also holds the welcome, solved and lost dialogs shared with Pyramid;
 docs/UX.md §2). The hints used are saved with the game in progress, so closing the app does not

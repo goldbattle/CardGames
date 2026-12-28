@@ -106,14 +106,16 @@ a solitaire game also its fewest moves), so playing again can only improve the d
 again is a new try: its hints start from none.
 
 **Played, and done.** A daily game is *played* on a day from its first move (bridge: the first
-`Continue`) and *done* once it is finished (a bridge lesson to its summary, a solitaire game won).
+`Continue`) and *done* once it is played to its end (a bridge lesson to its summary; a solitaire game solved, or
+lost).
 **The run of days is a playing streak**: a day counts as soon as one daily game was played, finished
 or not, and only a day with nothing played ends it. Practice games and lessons other than today's do
 not count. The home screen's line under the title reads `Today's three games are waiting.` before
 anything is played, then `1 of 3 done today. Next games in 5 h 12 min.` (the countdown keeps itself
-up to date), and `All three done today. Next games in …` after the last. A tile reads `Not played
-yet today`; `Played today, not finished — ☆☆☆` (★☆☆ for a solitaire game that was lost), with
-`Continue` on its button; or `✓ Done today — ★★☆`, with what it still leads to on its second line:
+up to date), and `All three done today. Next games in …` after the last. A tile reads `Not played yet today`; `Played today, not
+finished — ☆☆☆`, with `Continue` on its button; or, with the grey `Again` button of a game that owes
+nothing more today, `✓ Done today — ★★☆` or `Lost today — ★☆☆`, and on its second line what it
+still leads to:
 `Play it again, or a practice game` (bridge: `Play it again, or another lesson`).
 
 **Stats** are worked out from the results the app already keeps, so they count from the first game
@@ -164,8 +166,9 @@ the title says which: `Daily game · Sun, Dec 27`, or `Practice game · not coun
   ★★★.`). Buttons: `Play again` and `Practice game` side by side and, under them at the full width,
   `Home`. After a practice game it says only that it does not count for the day.
 - **Lost** — `No moves left` when nothing can be moved, dealt or drawn any more; and in Pyramid
-  `This game can't be won any more`, at the very move that makes it so (the solver looks at the game
-  after every move; Spider has no solver, so it speaks up only when no move is left). It says
+  `This game can't be won any more`, at the very move that makes it so (the solver looks at the game after every
+  move). Spider has no solver: it says `No useful moves left` when its hint has nothing left to suggest
+  and nothing can be dealt — after the move that brings it about, and instead of a hint asked then. It says
   *Better luck next time!* and what `Try again` and `Undo` do; for the daily game it shows one star
   in large — for getting that far — with the rule and the player's line marked. Buttons: `↩ Undo`
   and `Home` side by side and, under them at the full width, `Try again` (the same game from the

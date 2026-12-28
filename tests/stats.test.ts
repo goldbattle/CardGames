@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { finished, lost, played, result, solved, stars, stats, untilTomorrow } from '../src/store';
+import { endedLost, finished, lost, played, result, solved, stars, stats, untilTomorrow } from '../src/store';
 
 const TODAY = '2027-03-10';
 const game = (s: ReturnType<typeof stats>, name: string) => s.games.find(g => g.game === name)!;
@@ -74,18 +74,18 @@ test('a solitaire daily keeps the best try of the day', () => {
   expect(stars('spider', '2027-03-10')).toBe(2);
 });
 
-test('a game begun counts as played — for the streak — with no stars; lost, it keeps one; only a finished one is done', () => {
+test('a game begun counts as played — for the streak — with no stars; played to its end it is done: lost with one star, or solved', () => {
   played('pyramid', '2027-03-10');
   expect(stars('pyramid', '2027-03-10')).toBe(0);
-  expect(finished('pyramid', '2027-03-10')).toBe(false);
+  expect([finished('pyramid', '2027-03-10'), endedLost('pyramid', '2027-03-10')]).toEqual([false, false]);
   lost('pyramid', '2027-03-10');
   expect(stars('pyramid', '2027-03-10')).toBe(1);
-  expect(finished('pyramid', '2027-03-10')).toBe(false);
+  expect([finished('pyramid', '2027-03-10'), endedLost('pyramid', '2027-03-10')]).toEqual([true, true]);
   solved('pyramid', '2027-03-10', 40, 3);
   lost('pyramid', '2027-03-10'); // a later try that fails takes nothing away
   played('pyramid', '2027-03-10');
   expect(stars('pyramid', '2027-03-10')).toBe(3);
-  expect(finished('pyramid', '2027-03-10')).toBe(true);
+  expect([finished('pyramid', '2027-03-10'), endedLost('pyramid', '2027-03-10')]).toEqual([true, false]);
   played('bridge', '2027-03-10'); // bridge keeps its stars as the result: none yet is a 0 there
   expect(result('bridge', '2027-03-10')).toBe(0);
   expect(finished('bridge', '2027-03-10')).toBe(false);

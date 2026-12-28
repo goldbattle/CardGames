@@ -154,6 +154,7 @@ dialog.menu .dialog-buttons { flex-flow: column; align-items: stretch; }
 .tile-text b { font-size: 1.2rem; line-height: 1.15; }
 .tile small, .panel small { color: #4b5563; }
 .tile.done .tile-state { color: #166534; font-weight: 700; }
+.tile.lost .tile-state { color: #92400e; }
 .tile-go { padding: 12px; border-radius: 12px; background: var(--felt); color: #fff; font-weight: 700; text-align: center; white-space: nowrap; }
 .tile.done .tile-go { background: #e5e7eb; color: var(--ink); } /* the deals still to play stand out */
 /* stats: the last seven days as a row of ticks, and Wordle-style big numbers */
