@@ -113,3 +113,44 @@ test('the other players wait while Coach is being read: a tap hurries them too',
   await hurry();
   await expect(page.getByTestId('auction')).toContainText('Pass', { timeout: 1000 });
 });
+
+test('the popups fit a small phone: nothing but How to play scrolls, and three buttons never make three rows', async ({ page }) => {
+  /** The popup on show: none of its words are out of sight, its buttons make two rows at most, and all of them are on the screen. */
+  const fits = async (what: string) => {
+    await expect(page.locator('dialog'), what).toBeVisible();
+    const seen = await page.evaluate(() => {
+      const words = document.querySelector('dialog .dialog-body')!;
+      return { hidden: words.scrollHeight - words.clientHeight, rows: new Set([...document.querySelectorAll('dialog .btn')].map(b => Math.round(b.getBoundingClientRect().top))).size };
+    });
+    expect(seen, what).toEqual({ hidden: 0, rows: seen.rows });
+    expect(seen.rows, what).toBeLessThanOrEqual(2);
+    for (const choice of await page.locator('dialog .btn').all()) await expect(choice, what).toBeInViewport({ ratio: 1 });
+  };
+  const debug = (name: string) => page.getByRole('button', { name }).click();
+  const menu = async (name: string) => {
+    await page.getByRole('button', { name: 'Menu' }).click();
+    await page.locator('dialog').getByRole('button', { name }).click();
+  };
+  // the dialog with the most in it: today's game under way, and a practice game left beside it — three buttons under the stars rule
+  await open(page, '#/pyramid', { debug: true });
+  await debug('Play the hint');
+  await menu('Practice game');
+  await expect(page.locator('.bar h1')).toContainText('Practice');
+  await debug('Play the hint');
+  await page.reload();
+  await expect(page.locator('dialog button')).toHaveText(['How to play', 'Practice game', 'Continue today’s game']);
+  await fits('Pyramid, arriving');
+  await page.locator('dialog').getByRole('button', { name: 'Continue' }).click();
+  await debug('Solve it');
+  await fits('Pyramid, solved');
+  await page.locator('dialog').getByRole('button', { name: 'Home' }).click();
+  await expect(page.getByTestId('title')).toBeVisible(); // the dialog's choice is acted on a moment after it closes
+  // the lesson with the longest idea to remember
+  await page.goto('/#/bridge/lead-towards-honours');
+  await debug('Skip to end');
+  await fits('Bridge Coach, lesson complete');
+  await pastResult(page);
+  await page.goto('/#/mahjong');
+  while (!(await page.locator('dialog').count())) await debug('Answer it for me');
+  await fits('Mahjong Coach, three questions done');
+});

@@ -48,8 +48,8 @@ export function today(): string {
 /** 1 on 1 January 2026, counting up. */
 export const dayNumber = (date: string) => Math.round((noon(date).getTime() - noon('2026-01-01').getTime()) / 86_400_000) + 1;
 export const isToday = (ms: number) => iso(new Date(ms)) === iso(new Date());
-export const niceDate = (date: string, names: 'short' | 'long' = 'short') =>
-  noon(date).toLocaleDateString(undefined, { weekday: names, day: 'numeric', month: names });
+export const niceDate = (date: string, names: 'short' | 'long' = 'short', weekday = true) =>
+  noon(date).toLocaleDateString(undefined, { weekday: weekday ? names : undefined, day: 'numeric', month: names });
 
 export const debug = () => data.debug;
 /** Everything saved, as text (for the test log). */

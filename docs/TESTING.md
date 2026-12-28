@@ -11,6 +11,7 @@ The owner is not a card-game expert, so nothing rests on anyone's bridge judgeme
 | Pyramid solver | Every daily and practice deal can be won; a hint follows a winning line whenever one exists |
 | Mahjong Coach (beta): a second count | Every hand of the house card is 14 tiles the set can supply. Every generated question has its answer worked out again in another way, and exactly one answer right: 300 of each kind and 400 days. One independent read of the rules and of sample questions; nobody who plays has read it ([MAHJONG.md](MAHJONG.md)) |
 | End-to-end tests | Each game played in a headless browser at phone, short-phone and desktop sizes, in Chrome and in Safari's engine, including offline |
+| A look at every screen | `.claude/skills/ui-review/render.mjs` renders every screen and popup at the owner's phone size (360×635), a phone on its side or a desktop, and measures each for words that wrap, scroll, are cut off, are too small to read or to tap |
 
 The commands that run these checks, and exactly what each one proves, are in [PLAN.md](PLAN.md) § Quality gates.
 How a lesson is verified, step by step, is in [BRIDGE.md](BRIDGE.md) §4.

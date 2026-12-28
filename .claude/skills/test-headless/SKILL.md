@@ -21,6 +21,8 @@ A failing e2e test leaves a trace: `npx playwright show-trace test-results/<dir>
 
 ## Looking at a screen
 
+Every screen and popup at once, measured for what wraps, scrolls or is cut off: the `ui-review` skill (`node .claude/skills/ui-review/render.mjs`). One screen:
+
 ```
 npm run build && (npm run preview &)          # serves dist/ on http://localhost:4173
 FAST=1 node scripts/shot.mjs '<url>' <outPrefix> [WxH] [step ...]

@@ -37,7 +37,7 @@ test('debug mode writes down taps, the app\'s answers and the tester\'s notes, a
     /dialog  Add a note to the log/,
     /NOTE    The top card looks as if it can be tapped\. \/ It cannot\./,
     /tap     link #\/bridge at/,
-    /screen  #\/bridge "Bridge Coach\s+Daily lesson · /,
+    /screen  #\/bridge "Bridge Coach\s+(Daily lesson · )?\S/, // a phone has the room for the lesson's title only
     /coach   Welcome!/,
     /tap     continue "Continue ▶"/,
     /status  Your turn to bid: tap a call\./,

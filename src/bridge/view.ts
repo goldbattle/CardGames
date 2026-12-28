@@ -239,7 +239,7 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
       await modal(
         `<h2>🎉 Lesson complete</h2><p class="stars big" data-testid="lesson-stars">${stars(mine)}</p>${starRule(RULE, mine)}
         <p><b>Remember:</b> ${fmt(lesson.idea)}</p>
-        <p>${today > mine ? `Your best today is still ${stars(today)}. ` : isDaily ? 'That is today’s lesson done. ' : ''}Now you can play the hand out yourself: Coach plays the other hands.</p>`,
+        ${today > mine ? `<p>Your best today is still ${stars(today)}.</p>` : ''}`, // no more words: what Play the hand out does is in How to play, and a long idea to remember already fills a phone
         [{ label: 'Play the hand out', value: 'out' }, ...NEXT],
         'welcome',
       ),
@@ -535,7 +535,7 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
       : '';
     root.innerHTML = shell({
       title: 'Bridge Coach',
-      sub: (isDaily ? 'Daily lesson · ' : '') + esc(lesson.title),
+      sub: (isDaily ? '<span class="roomy">Daily lesson · </span>' : '') + esc(lesson.title), // on a phone the title alone: there is not the room for both (style.css)
       tools: square('hint', icon('hint'), 'Hint', { disabled: !hintable }), // at the top next to Menu, as in Spider and Pyramid: greyed out when there is nothing to hint
       menu: [
         { label: `${icon('restart')} Restart`, value: 'restart', disabled: pos === 0 },

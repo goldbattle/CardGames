@@ -16,7 +16,7 @@ export const stars = (n?: number) => (n === undefined ? '' : '★'.repeat(n) + '
 /** How stars are earned, a line for each number of them; `mine` marks the line the player is on (`who`: "you" for a result,
  *  "so far" for a game still under way, whose line is only where it is heading). */
 export const starRule = (lines: readonly (readonly [number, string])[], mine?: number, who = 'you') =>
-  `<ul class="rule">${lines.map(([n, label]) => `<li class="${mine === n ? 'mine' : ''}"><span class="stars">${stars(n)}</span> ${label}${mine === n ? ` ← ${who}` : ''}</li>`).join('')}</ul>`;
+  `<ul class="rule">${lines.map(([n, label]) => `<li class="${mine === n ? 'mine' : ''}"><span class="stars">${stars(n)}</span> ${label}${mine === n ? ` <span class="who">← ${who}</span>` : ''}</li>`).join('')}</ul>`;
 export const button = (act: string, label: string, opts: { cls?: string; disabled?: boolean; attrs?: string } = {}) =>
   `<button type="button" class="btn ${opts.cls ?? ''}" data-act="${act}" ${opts.disabled ? 'disabled' : ''} ${opts.attrs ?? ''}>${label}</button>`;
 

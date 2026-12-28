@@ -54,7 +54,7 @@ export function lost(game: Game, date: string | undefined, title: string): Promi
   if (date) store.lost(game, date);
   return modal(
     `<h2>${title}</h2>
-      <p data-testid="lost">Better luck next time! <b>Try again</b> starts this game afresh. <b>Undo</b> takes back your last move, and as many before it as you like.</p>` +
+      <p data-testid="lost">Better luck next time! <b>Undo</b> takes back as many moves as you like.</p>` +
       (date ? `<p class="stars big" data-testid="lost-stars">${stars(1)}</p>${rule(1)}<p>${best(game, date, 1)}</p>` : ''),
     [{ label: `${icon('undo')} Undo`, value: 'undo' }, { label: 'Home', value: 'home' }, { label: 'Try again', value: 'restart', primary: true }],
     'welcome',

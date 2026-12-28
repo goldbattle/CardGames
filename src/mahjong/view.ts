@@ -160,7 +160,7 @@ export function mountMahjong(root: HTMLElement, id?: string) {
     const best = daily() ? store.stars('mahjong', day)! : 0;
     const a = await modal(
       `<h2>${mine === qs.length ? '🎉 ' : ''}Three questions done</h2><p class="stars big" data-testid="mj-stars">${stars(mine)}</p>${starRule(RULE, mine)}
-        <p>${lesson ? 'Lessons do not count for the day. Your best stars for each lesson are kept.' : !daily() ? 'Practice questions do not count for the day.' : best > mine ? `Your best today is still ${stars(best)}.` : 'That is today’s Mahjong Coach done. Play it again as often as you like: your best try is kept.'}</p>`,
+        <p>${lesson ? 'Lessons do not count for the day. Your best stars for each lesson are kept.' : !daily() ? 'Practice questions do not count for the day.' : best > mine ? `Your best today is still ${stars(best)}.` : 'Play it again as often as you like: your best try is kept.'}</p>`,
       lesson
         ? [{ label: 'Play again', value: 'again' }, { label: 'All lessons', value: '#/mahjong/lessons' }, { label: 'Next lesson', value: nextLesson(), primary: true }]
         : [{ label: 'Play again', value: 'again' }, { label: 'Practice questions', value: 'practice' }, { label: 'Home', value: '#/', primary: true }],
@@ -188,7 +188,8 @@ export function mountMahjong(root: HTMLElement, id?: string) {
           ? button('again', 'Play again') + '<a class="btn" href="#/mahjong/lessons">All lessons</a>' + `<a class="btn primary" href="${nextLesson()}">Next lesson</a>`
           : button('again', 'Play again') + button('practice', 'Practice questions') + '<a class="btn primary" href="#/">Home</a>';
     const status = typing ? 'Coach is typing…' : asking ? (tried.some(k => k !== HINT) ? 'Not that one: try another answer.' : 'Your turn: answer Coach’s question.') : over() ? 'All three done.' : 'Right! Tap Next question.';
-    const sub = lesson ? `Lesson: ${lesson.title}` : daily() ? 'Today’s three questions' : 'Practice questions';
+    const sub = lesson ? `<span class="roomy">Lesson: </span>${lesson.title}` : // on a phone the title alone, as in Bridge Coach: the longest would not fit beside the buttons
+      daily() ? 'Today’s three questions' : 'Practice questions';
     root.innerHTML = shell({
       title: 'Mahjong Coach <span class="beta">Beta</span>',
       sub,

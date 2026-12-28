@@ -87,7 +87,7 @@ test('the day\'s answers are kept when the app is closed; Restart and practice q
   await expect(page.getByTestId('mj-stars')).toHaveText('★★★');
   await expect(page.locator('dialog')).toContainText('do not count');
   await page.locator('dialog').getByRole('button', { name: 'Home' }).click();
-  await expect(page.getByTestId('tile-mahjong')).toContainText('Played today, not finished'); // the day's first answer counted, the practice did not
+  await expect(page.getByTestId('tile-mahjong')).toContainText('Started today'); // the day's first answer counted, the practice did not
 });
 
 test('a damaged save is passed over: the day starts at its first question', async ({ page }) => {

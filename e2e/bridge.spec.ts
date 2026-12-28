@@ -133,7 +133,7 @@ test('today\'s lesson is recorded on the home screen; debug can reveal all four 
   await page.getByRole('button', { name: 'Show all four hands' }).click();
   await page.getByRole('button', { name: 'Skip to end' }).click();
   await expect(page.getByTestId('status')).toContainText('Lesson complete');
-  await expect(page.locator('dialog')).toContainText('That is today’s lesson done.');
+  await expect(page.locator('dialog')).toContainText('Lesson complete');
   await page.locator('dialog').getByRole('button', { name: 'Home' }).click(); // no need for the menu to leave
   await expect(page.getByTestId('tile-bridge')).toContainText('Done today — ★★★');
   await expect(page.getByTestId('today')).toContainText(/1 of 4 done today\. Next games in (\d+ h )?\d+ min\./);
@@ -156,7 +156,7 @@ test('a lesson begun and left counts as played today, for the streak, with no st
   await page.getByRole('button', { name: 'Continue' }).click();
   await goHome(page);
   const tile = page.getByTestId('tile-bridge');
-  await expect(tile).toContainText('Played today, not finished — ☆☆☆ · 2 days in a row');
+  await expect(tile).toContainText('Started today — ☆☆☆ · 2 days in a row');
   await expect(tile).toContainText('Continue');
   await expect(tile).not.toHaveClass(/done/);
   await expect(page.getByTestId('today')).toContainText('0 of 4 done today.');

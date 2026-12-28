@@ -88,11 +88,11 @@ test('a shaky double-tap counts as one tap', async ({ page }) => {
 test('a daily finished after midnight counts for the day it was dealt', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2027-03-01T23:59:00'));
   await open(page, '#/pyramid', { debug: true });
-  await expect(page.locator('.bar h1')).toContainText('Daily game · Mon, Mar 1');
+  await expect(page.locator('.bar h1')).toContainText('Daily game · Mar 1');
   await page.clock.setFixedTime(new Date('2027-03-02T00:01:00'));
   await page.getByRole('button', { name: 'Solve it' }).click();
   await expect(page.getByTestId('win')).toBeVisible();
-  await expect(page.locator('.bar h1')).toContainText('Daily game · Mon, Mar 1');
+  await expect(page.locator('.bar h1')).toContainText('Daily game · Mar 1');
   await page.getByRole('button', { name: 'Home' }).click();
   await expect(page.getByTestId('tile-pyramid')).toContainText('Not played yet today');
   const results = await page.evaluate(() => JSON.parse(localStorage.getItem('dailydeal.v1')!).results.pyramid);
@@ -117,7 +117,7 @@ test('following the hints wins today\'s deal (it is guaranteed winnable), and th
   await expect(page.locator('dialog button')).toHaveText(['Play again', 'Practice game', 'Home']);
   await page.getByRole('button', { name: 'Home' }).click();
   await expect(page.getByTestId('tile-pyramid')).toContainText('Done today — ★☆☆');
-  await expect(page.getByTestId('tile-pyramid')).toContainText('Play it again, or a practice game');
+  await expect(page.getByTestId('tile-pyramid')).toContainText('Play again, or practice');
   await expect(page.getByTestId('tile-spider')).toContainText('Not played yet today');
   await expect(page.getByTestId('today')).toContainText(/1 of 4 done today\. Next games in (\d+ h )?\d+ min\./);
 

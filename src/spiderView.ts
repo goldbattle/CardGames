@@ -252,7 +252,7 @@ export function mountSpider(root: HTMLElement) {
       .join('');
     root.innerHTML = shell({
       title: 'Spider',
-      sub: isDaily() ? `Daily game · ${store.niceDate(day())}` : seed === 'nearwin' ? 'Debug position' : 'Practice game · not counted for today',
+      sub: isDaily() ? `Daily game · ${store.niceDate(day(), 'short', false)}` : seed === 'nearwin' ? 'Debug position' : 'Practice game<span class="roomy"> · not counted for today</span>',
       tools: square('undo', icon('undo'), 'Undo', { disabled: !steps.length }) + square('hint', icon('hint'), 'Hint'),
       menu: [{ label: `${icon('restart')} Restart`, value: 'restart', disabled: !steps.length }, ...(isDaily() ? [{ label: 'Practice game', value: 'new' }] : [{ label: 'New practice game', value: 'fresh' }, { label: 'Daily game', value: 'daily' }])],
       debugTools: button('dbg-auto', 'Play the hint') + button('dbg-near', 'Almost solved'),

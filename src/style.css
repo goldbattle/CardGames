@@ -87,7 +87,7 @@ button:disabled { pointer-events: none; } /* a tap on something switched off rea
 .btn.square small { font-size: 0.65rem; }
 .ico { width: 1.15em; height: 1.15em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .btn.square .ico { width: 22px; height: 22px; }
-.status { margin: 4px 10px; min-height: 1.4em; text-align: center; font-weight: 600; color: #fef3c7; }
+.status { margin: 4px 10px; min-height: 1.4em; text-align: center; text-wrap: balance; font-weight: 600; color: #fef3c7; }
 .score { display: flex; flex-direction: column; align-items: flex-end; font-size: 0.85rem; }
 .score .try { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; } /* the moves, and the stars this try of the daily would earn */
 .score .stars { color: var(--gold); font-size: 1rem; line-height: 1; }
@@ -95,24 +95,31 @@ button:disabled { pointer-events: none; } /* a tap on something switched off rea
 .debugbar .btn { min-height: 36px; padding: 0 10px; background: #fff; border-color: #111; color: #111; font-size: 0.8rem; }
 
 /* ---------- dialogs ---------- */
-dialog { max-width: min(560px, 92vw); padding: 0; border: 0; border-radius: 18px; background: var(--paper); color: var(--ink); }
+dialog { max-width: min(560px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); padding: 0; border: 0; border-radius: 18px; background: var(--paper); color: var(--ink); }
 dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
 dialog[open] { display: flex; flex-direction: column; } /* however many buttons there are, they stay in view: the words above them take what is left */
-.dialog-body { min-height: 0; max-height: 70dvh; overflow-y: auto; padding: 20px 22px 4px; line-height: 1.5; } /* long help scrolls here, so it opens at its top with the buttons in view */
+.dialog-body { min-height: 0; overflow-y: auto; padding: 20px 18px 4px; line-height: 1.5; } /* what does not fit the screen scrolls here (long help does), under its title and over its buttons */
 .dialog-buttons { flex: none; }
-.dialog-body h2 { margin-top: 0; }
+.dialog-body h2 { margin: 0 0 14px; text-wrap: balance; } /* a title too long for one line breaks into two even ones */
 .dialog-body li { margin: 6px 0; }
-.dialog-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; padding: 12px 18px 18px; }
+.dialog-body p { margin: 12px 0; }
+.dialog-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; padding: 12px 14px 16px; }
 dialog textarea { width: 100%; padding: 8px; border: 1px solid #9ca3af; border-radius: 8px; font: inherit; }
 dialog .btn { background: #e5e7eb; border-color: #9ca3af; color: var(--ink); }
 dialog .btn.primary { background: var(--felt); border-color: var(--felt); color: #fff; }
 dialog .stars.big { margin: 0; font-size: 2.2rem; line-height: 1; text-align: center; }
 /* how a daily is scored: one line for each number of stars, the player's own line marked */
-.rule { margin: 8px 0; padding: 0; list-style: none; }
-.rule li { margin: 0; padding: 1px 10px; border-radius: 8px; } /* close together: the dialogs they are in must fit a small phone */
+.rule { margin: 8px 0; padding: 0; list-style: none; font-size: 0.875em; } /* a little smaller than the words around it: each line fits a phone, its marker with it */
+.rule li { display: flex; align-items: baseline; gap: 0.35em; margin: 0; padding: 1px 8px; border-radius: 8px; text-wrap: balance; } /* close together: the dialogs they are in must fit a small phone. The stars, the words, the marker: long words wrap under themselves */
+.rule .stars, .rule .who { flex: none; }
+.rule .who { font-size: 0.85em; }
 .rule .mine { background: #fef3c7; font-weight: 700; }
-dialog.welcome .btn { flex: 1 1 auto; }
+dialog.welcome .btn { flex: 1 1 auto; padding: 0 10px; }
 @media (min-height: 501px) { dialog.welcome .btn.primary { flex-basis: 100%; } } /* the main choice: the full width, under the others — where there is the height for a second row */
+@media (max-width: 499px) { /* a phone held upright: of three buttons two are halves over the main choice, and a question's two are halves; a long label takes two lines. Never three rows, which push the words out of view, and never a pair stacked ragged */
+  dialog.welcome .dialog-buttons:has(.btn:nth-child(3)) .btn:not(.primary),
+  dialog:not(.welcome, .menu) .btn:not(:only-child) { flex: 1 1 0; min-width: 0; padding: 4px 6px; white-space: normal; line-height: 1.15; text-align: center; text-wrap: balance; }
+}
 dialog.menu { width: min(320px, 92vw); } /* ☰ Menu: one big button under the other */
 dialog.menu h2 { margin-bottom: 0; }
 dialog.menu .dialog-buttons { flex-flow: column; align-items: stretch; }
@@ -174,7 +181,7 @@ dialog.menu .dialog-buttons { flex-flow: column; align-items: stretch; }
   .home header h1 { font-size: 1.7rem; }
   .home header p { margin-top: 0; }
   .today { margin-top: 10px; font-size: 1rem; }
-  .hello { display: none; }
+  .roomy { display: none; } /* said only where there is room: the greeting, "Daily lesson" or "Lesson:" before a lesson's title, "not counted for today" after "Practice game" */
   .tiles { gap: 8px; margin: 10px 0; }
   .tile { padding: 8px 10px; }
   .tile-art { --cw: 30px; width: 72px; height: 72px; }
@@ -182,6 +189,9 @@ dialog.menu .dialog-buttons { flex-flow: column; align-items: stretch; }
   .tile-go, .tile.done .tile-go { padding: 0 2px; background: none; color: var(--felt); font-size: 1.1rem; }
   .tile.done .tile-go { color: #9ca3af; }
   .tile-go span { display: none; }
+  /* the run of days has a line of its own, so today's state is never broken in two */
+  .tile-state i { display: none; }
+  .tile-state .run { display: block; color: #4b5563; font-weight: 400; }
 }
 @media (min-width: 700px) { /* a desktop: the four games two by two, each a card about as tall as it is wide with its picture on top */
   .home { max-width: 760px; }
@@ -262,7 +272,8 @@ dialog.menu .dialog-buttons { flex-flow: column; align-items: stretch; }
 .pilebox { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .pilebox small { font-size: 0.75rem; }
 .piles .btn { min-height: 64px; }
-.pyr-side .score { flex-direction: row; gap: 18px; }
+.pyr-side .score { flex-flow: row wrap; justify-content: center; gap: 0 18px; }
+.pyr-side .score > span { white-space: nowrap; } /* too long for one line together: the moves go under the pile's count, whole */
 /* a desktop, or a tablet on its side: the pyramid as big as the height allows (it is about 0.8 as high as it is wide: --pw),
    and beside it the piles — cards of the pyramid's size — with Next card, the score and the status line under them.
    The room is measured (cqh, cqw: what is left under the title, and under the debug bar when that is on), not worked out from the screen. */
@@ -525,11 +536,10 @@ dialog.menu .dialog-buttons { flex-flow: column; align-items: stretch; }
   .tile-text b { font-size: 1.2rem; }
   .tile .tile-go { display: none; } /* the whole tile is the button */
 
-  /* dialogs: the menu's buttons two abreast, and long help scrolls inside what is left of the height */
+  /* dialogs: the menu's buttons two abreast */
   dialog.menu { width: min(520px, 92vw); }
   dialog.menu .dialog-buttons { display: grid; grid-template-columns: 1fr 1fr; }
   dialog.menu .btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
-  .dialog-body { max-height: calc(100dvh - 150px); }
 }
 
 /* ---------- Mahjong Coach (beta): one conversation with the tiles in it, and the question over its answers at the foot ---------- */

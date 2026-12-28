@@ -25,7 +25,8 @@ game without being told how.** Everything below follows from that.
    column", "9 selected — tap a 4 to make 13".
 6. **No clock, no pressure, no way to lose.** No timers are shown or kept. Solitaire counts moves, and
    the hints asked for — they decide the day's stars (§2, *The daily score*). Undo is never counted.
-7. **Big and legible.** Base text 18px, tutor text 18px, buttons at least 48px high (44px on screens
+7. **Big and legible.** Base text 18px, tutor text 18px (the stars rule in a popup is a size smaller, about
+   16px, so that each of its lines fits a phone), buttons at least 48px high (44px on screens
    narrower than 900px), cards have a
    large rank + suit in the corner. Minimum touch target 44×44px, with these measured exceptions
    on phones, where the alternative would be scrolling: Spider cards (about 70px wide, two rows of
@@ -122,11 +123,13 @@ lost).
 or not, and only a day with nothing played ends it. Practice games and lessons other than today's do
 not count. The home screen's line under the title reads `Today's four games are waiting.` before
 anything is played, then `1 of 4 done today. Next games in 5 h 12 min.` (the countdown keeps itself
-up to date), and `All four done today. Next games in …` after the last. A tile reads `Not played yet today`; `Played today, not
-finished — ☆☆☆`, with `Continue` on its button; or, with the grey `Again` button of a game that owes
+up to date), and `All four done today. Next games in …` after the last. A tile reads `Not played yet today`; `Started today — ☆☆☆`,
+with `Continue` on its button; or, with the grey `Again` button of a game that owes
 nothing more today, `✓ Done today — ★★☆` or `Lost today — ★☆☆`, and on its second line what it
 still leads to:
-`Play it again, or a practice game` (bridge: `Play it again, or another lesson`).
+`Play again, or practice` (bridge: `Play again, or more lessons`; Mahjong Coach, beside its `Beta`: `Again, or practice`).
+Every line of a tile is short enough to stand on one line of a 360px phone (the title of the day's bridge lesson
+may take two), and there the run of days — `13 days in a row` — has a line of its own under today's state.
 
 **Stats** are worked out from the results the app already keeps, so they count from the first game
 ever played. The home panel shows the current run of days with at least one daily game played, the
@@ -144,7 +147,7 @@ zeros.
 
 ```
 Game title                              [ ↩ ]  [ 💡 ]  [ ☰ ]    ← one line; each square is 50px wide and
-Daily game · Sun, Dec 27                 Undo   Hint    Menu        48px high (44px on a phone): a picture, its word under it
+Daily game · Dec 27                      Undo   Hint    Menu        48px high (44px on a phone): a picture, its word under it
 … table …
 status line (one sentence)
 ```
@@ -158,7 +161,9 @@ so `Restart` and `New practice game` still ask first. There is no second row of 
 Spider and Pyramid have three dialogs of their own, so that nobody has to guess what the game is
 for, whether it went well, or what to do when it did not. The words are the same everywhere: the
 **daily game** is the one that counts for the day, a **practice game** is any other (the line under
-the title says which: `Daily game · Sun, Dec 27`, or `Practice game · not counted for today`).
+the title says which: `Daily game · Dec 27`, or `Practice game · not counted for today`; a phone, with three square
+buttons beside the title, has the room for `Practice game` only. Bridge Coach's line is `Daily lesson · ` and the
+lesson's title, Mahjong Coach's `Lesson: ` and its title; on a phone the title alone).
 
 - **Welcome** — on every arrival at the daily game, also with a game under way: `Spider: today's
   game`, the goal in two sentences, the stars rule as a list (one line for each number of stars;
@@ -168,7 +173,7 @@ the title says which: `Daily game · Sun, Dec 27`, or `Practice game · not coun
   under it at the full width, `Play today's game` (`Continue today's game` with a game under way;
   also what closing the dialog does). No other game is started here by mistake: `Practice game`
   is in the menu, and stands in this dialog only when a practice game was left under way — as the way
-  back into it. `How to play` → `Got it` comes back to this dialog, not into the game. With the
+  back into it, beside `How to play`. `How to play` → `Got it` comes back to this dialog, not into the game. With the
   solved game on the table the dialog is the day's result instead: `Spider: today's game is solved`,
   the best stars and the fewest moves of the day, that it can be played again, when tomorrow's game
   arrives, with `Play again` and `Home` side by side over `Practice game`.
@@ -188,14 +193,20 @@ the title says which: `Daily game · Sun, Dec 27`, or `Practice game · not coun
   `This game can't be won any more`, at the very move that makes it so (the solver looks at the game after every
   move). Spider has no solver: it says `No useful moves left` when its hint has nothing left to suggest
   and nothing can be dealt — after the move that brings it about, and instead of a hint asked then. It says
-  *Better luck next time!* and what `Try again` and `Undo` do; for the daily game it shows one star
+  *Better luck next time!* and that `Undo` takes back as many moves as wanted; for the daily game it shows one star
   in large — for getting that far — with the rule and the player's line marked. Buttons: `↩ Undo`
   and `Home` side by side and, under them at the full width, `Try again` (the same game from the
   start). Nothing is thrown away: Undo takes the losing move back, the game can be played on with
   the status line saying where it stands, and the dialog is there again on coming back to the game.
 
-In every dialog the buttons stay in view: where the words are too many for a small screen, the words
-scroll. The welcome and the solved dialog fit a 360×635 phone without scrolling (tested). Where the
+In every dialog the buttons stay in view: where the words are too many for the screen, the words
+scroll. On a phone held upright, down to 360×635, they never are, but for `How to play`, which is a
+guide: the welcome, the results of all four games and the lost dialog fit without scrolling (tested),
+and say nothing that a button, the title or the screen behind them already says. Three buttons never
+stand in three rows there: two are halves side by side over the main choice, a long label
+(`Play the hand out`) on two lines; the two buttons of a question (`Keep playing` / `Start again`) are
+halves as well. A title too long for one line is broken into two even ones, and a line of the stars
+rule too long for the popup wraps under its own words, with `← you` beside it. Where the
 screen is too low for a second row of buttons — a phone on its side — the main button stands last in
 the one row.
 

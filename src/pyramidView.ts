@@ -234,7 +234,7 @@ export function mountPyramid(root: HTMLElement) {
     const drawLabel = s.stock.length ? 'Next card ▶' : left > 0 ? `Turn pile over (${left} left)` : 'Pile finished';
     root.innerHTML = shell({
       title: 'Pyramid',
-      sub: isDaily() ? `Daily game · ${store.niceDate(day())}` : 'Practice game · not counted for today',
+      sub: isDaily() ? `Daily game · ${store.niceDate(day(), 'short', false)}` : 'Practice game<span class="roomy"> · not counted for today</span>',
       tools: square('undo', icon('undo'), 'Undo', { disabled: !steps.length }) + square('hint', icon('hint'), 'Hint'),
       menu: [{ label: `${icon('restart')} Restart`, value: 'restart', disabled: !steps.length }, ...(isDaily() ? [{ label: 'Practice game', value: 'new' }] : [{ label: 'New practice game', value: 'fresh' }, { label: 'Daily game', value: 'daily' }])],
       debugTools: button('dbg-auto', 'Play the hint') + button('dbg-solve', 'Solve it'),
