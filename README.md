@@ -45,7 +45,7 @@ A yellow bar appears; **▶ Auto-play** plays the game you are in by itself unti
 open it on the phone, then iPhone: Share → *Add to Home Screen*; Android: ⋮ → *Install app*. It needs a browser
 from 2023 or later: iOS/iPadOS 16.4+, Chrome or Edge 111+, Firefox 114+.
 
-The [plan](docs/PLAN.md) describes how the app is put together and tested, the [interaction rules](docs/UX.md)
+The [docs overview](docs/README.md) gives the goals and a map of the pages, the [plan](docs/PLAN.md) describes how the app is put together and tested, the [interaction rules](docs/UX.md)
 say what every tap does on a phone and on a desktop, and there is a spec for each game:
 [bridge](docs/BRIDGE.md) (the bidding system taught, the lesson format, the writing rules),
 [Spider](docs/SPIDER.md) and [Pyramid](docs/PYRAMID.md).

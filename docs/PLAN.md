@@ -38,18 +38,24 @@ restart / skip to summary) and solitaire-web-app.com's *Spider One Suit* and *Py
 
 ```
 src/
-  main.ts          router + home screen
-  ui.ts            shared shell: header, toolbar, status line, dialogs, debug panel
+  main.ts          router, home screen, debug switches (?debug=1, ?test=1, the ` key)
+  ui.ts            shared shell: header, toolbar, status line, dialogs, debug bar
   cards.ts         card type, seeded shuffle, the one card renderer
   store.ts         localStorage: saves, results, streaks, debug flag, "today"
+  log.ts           the test log (debug mode only, see below)
+  style.css        all styling, phone-first, with desktop breakpoints
   spider.ts        spiderView.ts
   pyramid.ts       pyramidView.ts
   bridge/
+    types.ts       the lesson file format (documented in BRIDGE.md §2)
     engine.ts      deal parsing, auction + trick rules, lesson validation
-    lessons/       one file per lesson + index.ts
+    lessons/       one file per lesson; index.ts sets the daily order
     view.ts        tutor chat + table
+public/            icons (icon.svg is the source, scripts/icons.mjs renders the PNGs)
 tests/             vitest: rules, solver, every lesson validated + double-dummy checked
 e2e/               Playwright: full flows per game, phone + desktop sizes, offline
+scripts/           screens.mjs (README screenshots), shot.mjs (headless look at any page), icons.mjs
+.github/workflows/ pages.yml: build and publish to GitHub Pages
 ```
 
 ## Help for non-experts
@@ -72,6 +78,16 @@ by tapping the app title on the home screen **five times**. It stays on until tu
 - Spider: **Play the hint**, **Almost solved** (jump to a one-move-from-winning position).
 - Pyramid: **Play the hint**, **Solve it** (plays the solver's whole solution).
 
+### Test log
+
+In debug mode the app writes one line for every tap (what it landed on and where, and whether the double-tap
+guard ignored it) and for every reply (Coach's messages, dialogs, the status line), plus errors. The first line
+of each page load records the build time, screen size, browser and whether it runs as an installed app. The
+log stays on the device (at most 3000 lines) until the tester presses **Send log**, which opens the phone's
+share sheet or downloads a text file. **📝 Note** adds the tester's own remark. Opening the app with
+`?test=1` turns on a tester's version of debug mode: recording on, and only Note, Send log and Tools shown.
+Nothing is recorded outside debug mode.
+
 ## Quality gates
 
 | Gate | Command | What it proves |
@@ -83,3 +99,10 @@ by tapping the app title on the home screen **five times**. It stays on until tu
 
 Bridge content additionally gets an independent expert-style review pass by separate agents
 (see BRIDGE.md § Verification) because the owner is not a bridge expert.
+
+## Deployment
+
+The built site is plain static files with relative paths (`base: './'` in `vite.config.ts`), so `dist/` works
+from any folder on any https host. `.github/workflows/pages.yml` runs the unit tests and the build on every
+push to `main` and publishes `dist/` to GitHub Pages (Settings → Pages → Source: *GitHub Actions*). The
+service worker updates itself: a phone gets the new version on the next visit after it has loaded.
