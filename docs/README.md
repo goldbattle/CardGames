@@ -35,6 +35,7 @@ wants to understand, change or extend it.
 | [PLAN.md](PLAN.md) | The product in one table, the architecture and code map, debug mode, quality gates, deployment |
 | [UX.md](UX.md) | What every tap does on a phone and a desktop, the screens, the wording used everywhere |
 | [BRIDGE.md](BRIDGE.md) | The rules as the engine implements them, the lesson file format, Coach's writing style, how lessons are verified, the curriculum |
+| [TESTING.md](TESTING.md) | What is checked and how: the bridge solver, lesson rules, independent reviews, the Pyramid solver, end-to-end tests |
 | [SPIDER.md](SPIDER.md) | Spider (one suit): rules, state, tap handling, hints, the daily deal |
 | [PYRAMID.md](PYRAMID.md) | Pyramid (easy): rules, state, solver, hints |
 

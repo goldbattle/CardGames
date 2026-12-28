@@ -1,0 +1,14 @@
+# Testing — how the app is checked
+
+The owner is not a card-game expert, so nothing rests on anyone's bridge judgement alone.
+
+| Check | What it covers |
+|---|---|
+| Double-dummy solver ([bridge-dds](https://www.npmjs.com/package/bridge-dds), used in tests only) | Every card in every lesson, and every card the app accepts in its place, still reaches the lesson's goal against the best defence. Its fact sheet lists what every other card leads to, for the reviewers |
+| Lesson rules a machine can check | A complete deal, a legal auction, every card legal and played in turn, the contract made or defeated as the lesson says, no Coach message over 60 words |
+| Independent reviews of every lesson | Two reads each, one as a bridge teacher and one checking each number and card against the solver's fact sheet |
+| Pyramid solver | Every daily and practice deal can be won; a hint follows a winning line whenever one exists |
+| End-to-end tests | Each game played in a headless browser at phone, short-phone and desktop sizes, in Chrome and in Safari's engine, including offline |
+
+The commands that run these checks, and exactly what each one proves, are in [PLAN.md](PLAN.md) § Quality gates.
+How a lesson is verified, step by step, is in [BRIDGE.md](BRIDGE.md) §4.
