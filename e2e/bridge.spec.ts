@@ -136,7 +136,7 @@ test('today\'s lesson is recorded on the home screen; debug can reveal all four 
   await expect(page.locator('dialog')).toContainText('That is today’s lesson done.');
   await page.locator('dialog').getByRole('button', { name: 'Home' }).click(); // no need for the menu to leave
   await expect(page.getByTestId('tile-bridge')).toContainText('Done today — ★★★');
-  await expect(page.getByTestId('today')).toContainText(/1 of 3 done today\. Next games in (\d+ h )?\d+ min\./);
+  await expect(page.getByTestId('today')).toContainText(/1 of 4 done today\. Next games in (\d+ h )?\d+ min\./);
 
   // closed without a choice, the dialog leaves the same ways out on the screen itself
   await page.getByTestId('tile-bridge').click();
@@ -159,7 +159,7 @@ test('a lesson begun and left counts as played today, for the streak, with no st
   await expect(tile).toContainText('Played today, not finished — ☆☆☆ · 2 days in a row');
   await expect(tile).toContainText('Continue');
   await expect(tile).not.toHaveClass(/done/);
-  await expect(page.getByTestId('today')).toContainText('0 of 3 done today.');
+  await expect(page.getByTestId('today')).toContainText('0 of 4 done today.');
   await expect(page.getByTestId('stats')).toContainText('2 days in a row · 2 days played');
 });
 
@@ -230,8 +230,9 @@ test('an answer shown by Hint always costs, as the stars rule says — also at a
   await expect(page.locator('dialog .rule .mine')).toHaveText('★★☆ one or two of those ← you');
 });
 
-test('Coach\'s speed is the player\'s to choose, in the menu', async ({ page }) => {
-  await open(page, '#/bridge/count-winners', { pace: 1 });
+for (const [game, route] of [['Bridge Coach', '#/bridge/count-winners'], ['Mahjong Coach', '#/mahjong']])
+ test(`Coach's speed is the player's to choose, in the menu of ${game}`, async ({ page }) => {
+  await open(page, route, { pace: 1 });
   await page.getByRole('button', { name: 'Menu' }).click();
   await page.waitForTimeout(300);
   await page.getByRole('button', { name: 'Coach’s speed: Normal' }).click();
@@ -242,7 +243,7 @@ test('Coach\'s speed is the player\'s to choose, in the menu', async ({ page }) 
   await page.waitForTimeout(300);
   await page.getByRole('button', { name: 'Menu' }).click();
   await expect(page.getByRole('button', { name: 'Coach’s speed: Quick' })).toBeVisible();
-});
+ });
 
 for (const [size, debug] of [[{ width: 1366, height: 600 }, false], [{ width: 1366, height: 650 }, true], [{ width: 1160, height: 610 }, true]] as const)
   test(`on a low, wide screen (a Chromebook: ${size.width}×${size.height}${debug ? ', debug bar on' : ''}) the table takes the height there is: your hand is never below the fold`, async ({ page }) => {

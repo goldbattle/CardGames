@@ -1,7 +1,7 @@
 // Mahjong Coach (beta): three questions a day on American mahjong, asked and explained by Coach in one conversation.
 // What it teaches and why: docs/MAHJONG.md. The screen: docs/UX.md §2.
 import * as store from '../store';
-import { button, debugAction, fmt, icon, modal, onAction, shell, square, starRule, stars } from '../ui';
+import { button, chooseSpeed, debugAction, fmt, icon, modal, onAction, shell, speedItem, square, starRule, stars } from '../ui';
 import { CARD, glyph, name, type Hand, type Tile } from './engine';
 import { LESSONS, lessonQuestions, questions, type Question, type Row } from './puzzles';
 
@@ -200,6 +200,7 @@ export function mountMahjong(root: HTMLElement, id?: string) {
         { label: `${icon('restart')} Restart`, value: 'restart', disabled: !trail.length },
         lesson ? { label: 'Today’s questions', value: '#/mahjong' } : daily() ? { label: 'Practice questions', value: 'practice' } : { label: 'Today’s questions', value: 'daily' },
         { label: 'All Mahjong lessons', value: '#/mahjong/lessons' },
+        speedItem(),
       ],
       debugTools: button('dbg-next', 'Answer it for me'),
       body: `<div class="mj" data-testid="mj-log" data-act="hurry">${msgs.map((m, k) => `<div class="msg ${m.who} ${k >= drawn ? 'new' : ''} ${m.q === j ? 'now' : ''}">${m.html}</div>`).join('')}${
@@ -244,7 +245,10 @@ export function mountMahjong(root: HTMLElement, id?: string) {
     } else if (a === 'practice') start('practice:' + Date.now());
     else if (a === 'daily') resume();
     else if (a === 'help') void modal(HELP, [{ label: 'Got it', value: '', primary: true }]);
-    else if (a === 'restart') {
+    else if (a === 'speed') {
+      await chooseSpeed();
+      render();
+    } else if (a === 'restart') {
       const yes = await modal('<h2>Start these questions again?</h2>', [
         { label: 'Keep going', value: '' },
         { label: 'Start again', value: 'yes', primary: true },

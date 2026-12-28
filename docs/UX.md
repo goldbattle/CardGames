@@ -66,7 +66,7 @@ game without being told how.** Everything below follows from that.
 ┌──────────────────────────────┐
 │ ▣ Daily Deal                 │
 │   Sun, Dec 27 · Daily #361   │
-│ ✓ ○ ○  1 of 3 done today     │   one tick per game, then how long until the next deals
+│ ✓ ○ ○ ○ 1 of 4 done today    │   one tick per game, then how long until the next deals
 │ ┌──────────────────────────┐ │
 │ │ 🂮 Spider                ▶│ │   four tiles, always in this order; the whole
 │ │   Eight runs, King …     │ │   tile is the button, so there is no "Play"
@@ -95,15 +95,16 @@ On a phone the title, today's line and all four tiles fit on the first screen wi
 down to a page area of 360×635 (an Android phone with the browser's bars showing); the stats panel follows.
 There is nothing else to tap: the list of bridge lessons is in Bridge Coach's menu, and the page says nothing
 about installing or working offline (§7). From 700px wide the tiles stand two by two (Spider and Pyramid
-above, Bridge Coach and Mahjong Coach below), centred, max width 1000px, each as on a phone but larger:
-its picture at the left, and `Play ▶` / `Again ▶` on the arrow at the right. The stats panel sits under
-them at the full width.
+above, Bridge Coach and Mahjong Coach below) in a column 760px wide, centred. Each is a card about as tall
+as it is wide: its picture on top, then its name and the two lines under it, centred. There is no `Play` on
+a card: the whole card is the button, as on a phone. All four are on the first screen of a 1280×800 window;
+the stats panel follows under them at the full width.
 
-**Mahjong Coach is a beta.** It is the last tile and wears a gold `Beta`, on the home screen and beside
-its title. Its stars show on its own tile, but it is not yet one of the day's three: it has no tick in
-today's line, `N of 3 done today` does not count it, and the stats leave it out.
+**Mahjong Coach is a beta.** It is the last tile and wears a gold `Beta`, on the home screen, on the stats
+screen and beside its title. It is scored as the other games are: it has its tick in today's line, counts in
+`N of 4 done today`, in the run of days and in the stats.
 
-**The daily score.** Each of the three daily games earns up to three stars. There is no total for
+**The daily score.** Each of the four daily games earns up to three stars. There is no total for
 the day: every game is out of three. A bridge lesson: ★★★ without a wrong bid or card and without
 the answer shown, ★★☆ with one or two, ★☆☆ with more, ☆☆☆ started and not finished. A solitaire
 game: ★★★ solved without a hint, ★★☆ solved with one or two hints, ★☆☆ solved with more — or played
@@ -119,9 +120,9 @@ again is a new try: its hints start from none.
 lost).
 **The run of days is a playing streak**: a day counts as soon as one daily game was played, finished
 or not, and only a day with nothing played ends it. Practice games and lessons other than today's do
-not count. The home screen's line under the title reads `Today's three games are waiting.` before
-anything is played, then `1 of 3 done today. Next games in 5 h 12 min.` (the countdown keeps itself
-up to date), and `All three done today. Next games in …` after the last. A tile reads `Not played yet today`; `Played today, not
+not count. The home screen's line under the title reads `Today's four games are waiting.` before
+anything is played, then `1 of 4 done today. Next games in 5 h 12 min.` (the countdown keeps itself
+up to date), and `All four done today. Next games in …` after the last. A tile reads `Not played yet today`; `Played today, not
 finished — ☆☆☆`, with `Continue` on its button; or, with the grey `Again` button of a game that owes
 nothing more today, `✓ Done today — ★★☆` or `Lost today — ★☆☆`, and on its second line what it
 still leads to:
@@ -129,10 +130,10 @@ still leads to:
 
 **Stats** are worked out from the results the app already keeps, so they count from the first game
 ever played. The home panel shows the current run of days with at least one daily game played, the
-number of days played, and the last seven days as circles holding how many of the three were played
-(gold = all three). `Your stats` opens a screen of plain rows — what it is on the left, the number
+number of days played, and the last seven days as circles holding how many of the day's games were played
+(gold = every game there was that day: three before Mahjong Coach arrived on 28 December 2026, four since). `Your stats` opens a screen of plain rows — what it is on the left, the number
 on the right, all at the size of ordinary text: for all games together, days played, days in a row
-now, the longest run, the days all three were played and the last seven days; and for each game,
+now, the longest run, the days with every game played and the last seven days; and for each game,
 today's stars (or `Not played yet`), days played, days in a row now, average stars out of 3, and for
 Spider and Pyramid the fewest moves once one has been solved (a game solved before stars were kept
 counts as one star). A run still counts while today's games are waiting, and ends when a whole day
@@ -151,7 +152,7 @@ status line (one sentence)
 `Undo` and `Hint` are in the top line in Spider and Pyramid, where they are used all the time; in bridge
 `Hint` sits beside the status line. `☰ Menu` holds what is seldom needed, as one big button under the
 other: `← Home`, `How to play`, `Restart`, then `Practice game` and `Daily game` (Spider, Pyramid) or
-`All bridge lessons` and `Coach's speed` (Bridge Coach), and `Close`. What is chosen behaves exactly as the button it replaced,
+`All bridge lessons` and `Coach's speed` (Bridge Coach), or `Practice questions`, `All Mahjong lessons` and `Coach's speed` (Mahjong Coach: the same setting, kept for both), and `Close`. What is chosen behaves exactly as the button it replaced,
 so `Restart` and `Practice game` still ask first. There is no second row of buttons: the room goes to the cards.
 
 Spider and Pyramid have three dialogs of their own, so that nobody has to guess what the game is
@@ -240,8 +241,8 @@ of the screen over its answers, so neither ever scrolls away; the conversation a
   the question and its answers appear once Coach is done, and a tap on the conversation hurries it. A new question is scrolled so that its tiles
   are in view; on a 360×635 phone every scene fits whole above its question.
 - **`Hint`** adds a nudge from Coach to the conversation and costs nothing. `☰ Menu` holds `Restart`
-  (asks first), `Practice questions` / `Today's questions`, `How to play` (the tiles, the card's ten
-  lines, the stars) and `Home`.
+  (asks first), `Practice questions` / `Today's questions`, `Coach's speed` (Relaxed, Normal, Quick: the
+  same setting as in Bridge Coach), `How to play` (the tiles, the card's ten lines, the stars) and `Home`.
 - **Stars:** one for each question right at the first try (the hint is free). After the third a dialog shows them with the rule;
   `Play again`, `Practice questions`, `Home`. The day keeps its best try. Practice questions do not
   count for the day.

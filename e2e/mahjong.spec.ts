@@ -50,8 +50,8 @@ test('three questions a day: one tap answers, Coach explains, the stars reach th
   const tile = page.getByTestId('tile-mahjong');
   await expect(tile).toContainText('✓ Done today — ★★☆');
   await expect(tile.locator('.beta')).toBeVisible(); // still marked, also when done
-  await expect(page.getByTestId('today')).toContainText('Today’s three games are waiting');
-  await expect(page.getByTestId('today').locator('.tick')).toHaveCount(3);
+  await expect(page.getByTestId('today')).toContainText('1 of 4 done today'); // the beta is scored as the other games are
+  await expect(page.getByTestId('today').locator('.tick')).toHaveText(['', '', '', '✓']);
 
   await tile.click(); // the finished day is shown as it was left; a better try replaces it
   await expect(log).toContainText('2 of 3 right');

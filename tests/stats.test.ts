@@ -32,14 +32,19 @@ test('completion rate counts from the first day done to today; scores are averag
   expect(game(s, 'pyramid')).toMatchObject({ done: 0, rate: 0 });
 });
 
-test('all games together: days with any game, days with all three, and the last seven days', () => {
+test('all games together: days with any game, days with every game there was, and the last seven days', () => {
   const s = stats(TODAY, {
-    bridge: { '2027-03-04': 3, '2027-03-08': 3, '2027-03-09': 3 },
-    spider: { '2027-03-04': 120, '2027-03-09': 100 },
-    pyramid: { '2027-03-04': 40, '2027-02-20': 44 },
+    bridge: { '2026-12-20': 3, '2027-03-04': 3, '2027-03-08': 3, '2027-03-09': 3 },
+    spider: { '2026-12-20': 90, '2027-03-04': 120, '2027-03-09': 100 },
+    pyramid: { '2026-12-20': 40, '2027-03-04': 40, '2027-02-20': 44 },
+    mahjong: { '2027-03-04': 3 }, // its three questions answered: scored as the other games are
+    'mahjong.stars': { '2027-03-04': 2, '2027-03-09': 0 }, // the 9th: begun, not finished
   });
-  expect(s).toMatchObject({ played: 4, perfect: 1, streak: 2, longest: 2 }); // 20 Feb, 4th, 8th, 9th
-  expect(s.week.map(d => d.done)).toEqual([3, 0, 0, 0, 1, 2, 0]);
+  // 20 Dec (three games: all there were before Mahjong Coach), 20 Feb, the 4th (all four), the 8th, the 9th (three of four)
+  expect(s).toMatchObject({ played: 5, perfect: 2, streak: 2, longest: 2 });
+  expect(s.week.map(d => d.done)).toEqual([4, 0, 0, 0, 1, 3, 0]);
+  expect(s.week.every(d => d.of === 4)).toBe(true);
+  expect(game(s, 'mahjong')).toMatchObject({ done: 2, stars: [2, 0], scores: [3] });
 });
 
 test('lesson stars (kept by lesson, not by day), days still to come and damaged scores are left out', () => {
@@ -49,7 +54,7 @@ test('lesson stars (kept by lesson, not by day), days still to come and damaged 
     spider: { [TODAY]: 'x' as unknown as number },
   });
   expect(s).toMatchObject({ played: 0, streak: 0, longest: 0 });
-  expect(s.games.map(g => g.done)).toEqual([0, 0, 0]);
+  expect(s.games.map(g => g.done)).toEqual([0, 0, 0, 0]);
 });
 
 test('stars: bridge keeps them as its result, Spider and Pyramid beside their moves', () => {

@@ -10,7 +10,7 @@ mahjong, so the strategy advice below is "what the guides say", not our own judg
 
 **Mahjong Coach (beta)** is the fourth tile on the home screen, marked `Beta`. It asks **three questions a
 day**, the same for everyone, and explains each answer; a wrong answer is struck out and tried again; one star for each right at the first try. It does not play a
-game, and it is not yet one of the day's three: the home screen's ticks and the stats leave it out. Each kind of question is also a **lesson** of its own (`☰ Menu` → `All Mahjong lessons`): three questions of
+game. It is scored as the other daily games are: a tick in today's line, `N of 4 done today`, the run of days and the stats. Each kind of question is also a **lesson** of its own (`☰ Menu` → `All Mahjong lessons`): three questions of
 one kind, listed with a one-line idea as Bridge Coach lists its lessons.
 
 - **The questions are dealt, not written.** Each is a small scene made from the date (`mahjong:<date>`), and
@@ -58,8 +58,8 @@ one kind, listed with a one-line idea as Bridge Coach lists its lessons.
   patterns that, as far as it remembers, turn up on League cards in most years. They are the plainest members
   of their families and the card as a whole is ours, but they are worth a second look before the app is shown
   widely (§2).
-- **Not built:** the written lessons of §6, the other teasers of §5, a game to play (§7), counting it among
-  the day's games (§9), and a read by someone who plays.
+- **Not built:** the written lessons of §6, the other teasers of §5, a game to play (§7), and a read
+  by someone who plays.
 
 ## The short version
 
@@ -453,7 +453,8 @@ it uses its own card.
 - Results in the existing store under `mahjong`, stars 0 to 3, with the same welcome and result popups
   (`src/daily.ts`).
 - A fourth game changes fixed wording: "N of 3 done today", "All three done today" and the stats rows in
-  `src/main.ts`, and the tests that read them.
+  `src/main.ts`, and the tests that read them. (Done: `store.GAMES` holds four; a day before 28 December 2026
+  is still full with three.)
 - Checks: every line of the house card is 14 tiles and uses no tile more often than it exists; the engine's
   rules each have a test; every generated daily has one clear answer; lessons get a fact sheet and an
   independent review, as bridge lessons do ([TESTING.md](TESTING.md)).

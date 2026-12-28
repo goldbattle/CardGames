@@ -191,7 +191,7 @@ test('today\'s game played until no useful move is left: the lost dialog opens a
   const tile = page.getByTestId('tile-spider');
   await expect(tile).toContainText('Lost today — ★☆☆');
   await expect(tile).toHaveClass(/done/);
-  await expect(page.getByTestId('today')).toContainText('1 of 3 done today.');
+  await expect(page.getByTestId('today')).toContainText('1 of 4 done today.');
   await tile.click(); // coming back: the same ways out
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByTestId('moves')).toHaveText('Moves: 0');

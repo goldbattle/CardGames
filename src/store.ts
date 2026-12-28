@@ -122,7 +122,11 @@ export function streak(game: string): number {
   return n;
 }
 
-export const GAMES = ['bridge', 'spider', 'pyramid'] as const;
+export const GAMES = ['bridge', 'spider', 'pyramid', 'mahjong'] as const;
+/** The day a game joined the dailies. A day before it was full without it: the days already played keep their gold. */
+const SINCE: Record<string, string> = { mahjong: '2026-12-28' };
+/** How many daily games there were to play on a day. */
+export const gamesOn = (date: string) => GAMES.filter(g => !(SINCE[g] > date)).length;
 /** `days` are day numbers, oldest first: the longest run of days in a row, and the run that reaches today (or yesterday, while today is still to play). */
 function runs(days: number[], now: number) {
   let [run, longest, streak] = [0, 0, 0];
@@ -164,9 +168,9 @@ export function stats(day = today(), results = data.results) {
   const week = Array.from({ length: 7 }, (_, i) => {
     const d = noon(day);
     d.setDate(d.getDate() - 6 + i);
-    return { date: iso(d), done: each.get(iso(d)) ?? 0 };
+    return { date: iso(d), done: each.get(iso(d)) ?? 0, of: gamesOn(iso(d)) };
   });
-  return { games, played: played.length, perfect: played.filter(d => each.get(d) === GAMES.length).length, ...runs(played.map(dayNumber), now), week };
+  return { games, played: played.length, perfect: played.filter(d => each.get(d) === gamesOn(d)).length, ...runs(played.map(dayNumber), now), week };
 }
 
 export function load<T>(game: string, key: string): T | undefined {

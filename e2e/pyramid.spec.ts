@@ -119,7 +119,7 @@ test('following the hints wins today\'s deal (it is guaranteed winnable), and th
   await expect(page.getByTestId('tile-pyramid')).toContainText('Done today — ★☆☆');
   await expect(page.getByTestId('tile-pyramid')).toContainText('Play it again, or a practice game');
   await expect(page.getByTestId('tile-spider')).toContainText('Not played yet today');
-  await expect(page.getByTestId('today')).toContainText(/1 of 3 done today\. Next games in (\d+ h )?\d+ min\./);
+  await expect(page.getByTestId('today')).toContainText(/1 of 4 done today\. Next games in (\d+ h )?\d+ min\./);
 
   // coming back to a game already solved: the day's result, with another try or a practice game on offer
   await page.getByTestId('tile-pyramid').click();
@@ -186,7 +186,7 @@ test('today\'s game played until it cannot be won: a dialog says so at once, wit
   await expect(page.getByTestId('tile-pyramid')).toContainText('Lost today — ★☆☆');
   await expect(page.getByTestId('tile-pyramid')).toContainText('Again');
   await expect(page.getByTestId('tile-pyramid')).toHaveClass(/done/); // the grey button: nothing more is owed today
-  await expect(page.getByTestId('today')).toContainText('1 of 3 done today.');
+  await expect(page.getByTestId('today')).toContainText('1 of 4 done today.');
   await page.getByTestId('tile-pyramid').click();
   await expect(page.getByTestId('lost')).toBeVisible();
   await page.getByRole('button', { name: 'Try again' }).click();

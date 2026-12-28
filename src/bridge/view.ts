@@ -1,7 +1,7 @@
 // Bridge Coach screen: tutor chat + table. Interaction spec: docs/UX.md §3.
 import { cardHtml, SUIT, type SuitLetter } from '../cards';
 import * as store from '../store';
-import { button, debugAction, esc, fmt, icon, modal, onAction, shell, starRule } from '../ui';
+import { button, chooseSpeed, debugAction, esc, fmt, icon, modal, onAction, shell, speedItem, starRule } from '../ui';
 import { accepts, after, compile, legalCall, legalCards, playable, relabel as renamed, sameSide, SEAT_NAME, SEATS, simulate, SUITS } from './engine';
 import { lessons } from './lessons';
 import type { Question, Seat, Step } from './types';
@@ -24,8 +24,6 @@ interface Save {
 }
 
 const RULE = [[3, 'no wrong bid or card, no answer shown'], [2, 'one or two of those'], [1, 'more than two'], [0, 'started, not finished']] as const;
-/** Coach's speed: what the automatic delays are multiplied by (store.pace). */
-const SPEEDS = [['Relaxed', 1.6], ['Normal', 1], ['Quick', 0.5]] as const;
 const HELP = `<h2>Bridge — the basics</h2>
 <ul>
 <li>Four players; you are <b>South</b> and North is your partner. Everyone gets 13 cards.</li>
@@ -540,7 +538,7 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
       menu: [
         { label: `${icon('restart')} Restart`, value: 'restart', disabled: pos === 0 },
         { label: 'All bridge lessons', value: '#/lessons' },
-        { label: `Coach’s speed: ${(SPEEDS.find(([, x]) => x === store.pace()) ?? SPEEDS[1])[0]}`, value: 'speed' },
+        speedItem(),
       ],
       debugTools: button('dbg-next', 'Play next step for me') + button('dbg-end', 'Skip to end') + button('dbg-all', showAll ? 'Hide hands' : 'Show all four hands') + button('dbg-layout', store.stacked() ? 'Layout: one column' : 'Layout: side by side'),
       body: `<div class="bridge is-${ended ? 'ended' : inPlay ? 'playing' : 'bidding'}" data-act="hurry">
@@ -582,12 +580,7 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
     else if (a === 'option') tapOption(+el!.dataset.k!);
     else if (a === 'out') void playOut();
     else if (a === 'speed') {
-      const speed = await modal(
-        '<h2>Coach’s speed</h2><p>How long Coach leaves you to read each message, and how fast the cards are played. A tap anywhere always hurries Coach along.</p>',
-        SPEEDS.map(([label, x]) => ({ label, value: String(x), primary: x === store.pace() })),
-        'menu',
-      );
-      if (speed) store.setPace(+speed);
+      await chooseSpeed(', and how fast the cards are played');
       render();
     }
     else if (a === 'continue' && steps[pos].t === 'intro' && !busy()) done();

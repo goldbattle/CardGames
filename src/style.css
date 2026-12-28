@@ -183,13 +183,15 @@ dialog.menu .dialog-buttons { flex-flow: column; align-items: stretch; }
   .tile.done .tile-go { color: #9ca3af; }
   .tile-go span { display: none; }
 }
-@media (min-width: 700px) { /* room for two games side by side: the four tiles two by two, each as on a phone but larger */
+@media (min-width: 700px) { /* a desktop: the four games two by two, each a card about as tall as it is wide with its picture on top */
+  .home { max-width: 760px; }
   .tiles { grid-template-columns: 1fr 1fr; }
   .tiles .panel { grid-column: 1 / -1; }
-  .tile { gap: 14px; padding: 14px; }
-  .tile-art { --cw: 46px; --tw: 34px; width: 124px; height: 124px; }
+  .tile { flex-direction: column; align-items: stretch; gap: 12px; padding: 14px; text-align: center; }
+  .tile-art { --cw: 66px; --tw: 50px; width: auto; height: 190px; }
   .tile-text { gap: 5px; }
   .tile-text b { font-size: 1.45rem; }
+  .tile .tile-go { display: none; } /* the whole card is the button, as on a phone: no "Play" on it */
 }
 /* Mahjong Coach is new: the word says so wherever its name stands */
 .beta { display: inline-block; padding: 2px 7px; border-radius: 999px; background: var(--gold); color: #1f2937; font-size: 0.7rem; font-weight: 800; line-height: 1.2; letter-spacing: 0.04em; text-transform: uppercase; vertical-align: middle; }
@@ -515,7 +517,7 @@ body[data-page='bridge'] #app { height: 100dvh; }
   body:not(.stacked) .options .btn { min-height: 44px; padding: 0 10px; font-size: 0.9rem; }
 
   /* home: the three games side by side on the first screen, each a small card with its picture on top */
-  .home { padding: 8px 12px 12px; }
+  .home { max-width: 1000px; padding: 8px 12px 12px; }
   .today { margin-top: 8px; }
   .tiles { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin: 8px 0; }
   .tile { flex-direction: column; align-items: stretch; gap: 4px; padding: 8px; text-align: center; }

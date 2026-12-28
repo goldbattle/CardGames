@@ -1,7 +1,8 @@
 # Daily Deal
 
-Three daily card games in one web app for a phone or a computer: **Bridge Coach**, a tutor that walks you through
-one bridge deal a day and teaches one idea with it; **Spider** (one suit); and **Pyramid**. Every day brings a new
+Four daily games in one web app for a phone or a computer: **Bridge Coach**, a tutor that walks you through
+one bridge deal a day and teaches one idea with it; **Spider** (one suit); **Pyramid**; and, new and in beta,
+**Mahjong Coach**, three questions a day on American mahjong. Every day brings a new
 deal of each, the same for everyone, and each can be played again as often as you like. It installs on an iPhone
 or Android home screen and then works offline. Everything is a single tap — no dragging needed, no typing, no account.
 This entire app is vibe coded, the bridge lessons included: they were checked by a card-play solver and by AI

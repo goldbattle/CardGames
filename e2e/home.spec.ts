@@ -1,10 +1,11 @@
 import { expect, goHome, open, pastWelcome, test } from './fixtures';
 
-test('home shows the three daily games and links to each', async ({ page }) => {
+test('home shows the four daily games and links to each', async ({ page }) => {
   await open(page);
   await expect(page.getByTestId('title')).toHaveText('Daily Deal');
-  await expect(page.getByTestId('today')).toContainText('Today’s three games are waiting');
-  await expect(page.locator('.home a, .home button')).toHaveCount(5); // the three games, the beta and the stats: nothing else to tap
+  await expect(page.getByTestId('today')).toContainText('Today’s four games are waiting');
+  await expect(page.getByTestId('today').locator('.tick')).toHaveCount(4); // one for each game
+  await expect(page.locator('.home a, .home button')).toHaveCount(5); // the four games and the stats: nothing else to tap
   for (const picture of await page.locator('.tile-art').all()) await expect(picture).toBeInViewport({ ratio: 1 }); // the games' pictures
   for (const [game, heading] of [['bridge', 'Bridge Coach'], ['spider', 'Spider'], ['pyramid', 'Pyramid']]) {
     await expect(page.getByTestId(`tile-${game}`)).toContainText('Not played yet today');
@@ -27,7 +28,12 @@ test('the games stand in their order: Spider, Pyramid, Bridge Coach, and last Ma
   expect([Math.round(b.y), Math.round(d.y), Math.round(c.x), Math.round(d.x)]).toEqual([Math.round(a.y), Math.round(c.y), Math.round(a.x), Math.round(b.x)]); // two rows of two
   expect(b.x > a.x && c.y > a.y).toBe(true);
   expect([b.width, c.width, d.width].map(Math.round)).toEqual(Array(3).fill(Math.round(a.width)));
-  for (const id of ['title', 'today', 'tile-spider', 'tile-pyramid', 'tile-bridge', 'tile-mahjong', 'stats']) await expect(page.getByTestId(id), id).toBeInViewport({ ratio: 1 });
+  // each a card with its picture on top, about as tall as it is wide, and no "Play" on it: the whole card is the button
+  for (const t of [a, b, c, d]) expect(t.height / t.width).toBeGreaterThan(0.8);
+  const art = (await page.getByTestId('tile-spider').locator('.tile-art').boundingBox())!;
+  expect(art.y + art.height).toBeLessThan((await page.getByTestId('tile-spider').locator('.tile-text').boundingBox())!.y);
+  for (const go of await page.locator('.tile .tile-go').all()) await expect(go).toBeHidden();
+  for (const id of ['title', 'today', 'tile-spider', 'tile-pyramid', 'tile-bridge', 'tile-mahjong']) await expect(page.getByTestId(id), id).toBeInViewport({ ratio: 1 }); // the stats follow under them
   await page.getByTestId('tile-mahjong').click();
   await expect(page.locator('.bar h1')).toContainText('Mahjong Coach');
 });
@@ -57,6 +63,8 @@ test.describe('on a small phone (360×635: an Android phone with the browser\'s 
         spider: { '2027-03-04': 120, '2027-03-09': 100 },
         'spider.stars': { '2027-03-09': 3 }, // the 4th was solved before stars were kept: it counts as one
         pyramid: { '2027-03-04': 40 },
+        mahjong: { '2027-03-04': 3 }, // its three questions, all answered
+        'mahjong.stars': { '2027-03-04': 2 },
         lesson: { 'count-winners': 3 }, // stars kept per lesson, not per day: not part of the daily numbers
       },
     });
@@ -66,17 +74,20 @@ test.describe('on a small phone (360×635: an Android phone with the browser\'s 
     const stats = page.getByTestId('stats');
     await expect(stats).toContainText('2 days in a row');
     await expect(stats).toContainText('4 days played'); // the 3rd, 4th, 8th and 9th
-    await expect(stats.locator('.tick')).toHaveText(['3', '', '', '', '1', '2', '']); // the 4th … the 10th
+    await expect(stats.locator('.tick')).toHaveText(['4', '', '', '', '1', '2', '']); // the 4th … the 10th
+    await expect(stats.locator('.tick.on')).toHaveCount(1); // gold: the 4th, with all four played
     await stats.click();
 
     // one fact to a line: what it is, and the number
     const rows = (id: string) => page.getByTestId(id).locator('.rows dd');
-    await expect(page.getByTestId('stats-all').locator('.rows dt')).toHaveText(['Days played', 'Days in a row now', 'Longest run of days', 'Days with all three played']);
+    await expect(page.getByTestId('stats-all').locator('.rows dt')).toHaveText(['Days played', 'Days in a row now', 'Longest run of days', 'Days with every game played']);
     await expect(rows('stats-all')).toHaveText(['4', '2', '2', '1']);
     await expect(page.getByTestId('stats-spider').locator('.rows dt')).toHaveText(['Today', 'Days played', 'Days in a row now', 'Average stars', 'Fewest moves']);
     await expect(rows('stats-bridge')).toHaveText(['Not played yet', '4', '2', '2.5 of 3']);
     await expect(rows('stats-spider')).toHaveText(['Not played yet', '2', '1', '2.0 of 3', '100']);
     await expect(rows('stats-pyramid')).toHaveText(['Not played yet', '1', '0', '1.0 of 3', '40']);
+    await expect(rows('stats-mahjong')).toHaveText(['Not played yet', '1', '0', '2.0 of 3']); // scored as the others; it has no moves to count
+    await expect(page.getByTestId('stats-mahjong').locator('.beta')).toHaveText('Beta');
     await expect(page.locator('.lessons .panel small:not(.week small)')).toHaveCount(0); // no small print on this screen
     await page.getByTestId('home').click();
     await expect(page.getByTestId('title')).toBeVisible();

@@ -150,6 +150,19 @@ function sendLog() {
 
 /** A modal dialog with big buttons. Resolves with the chosen button's value ('' if dismissed). */
 export type Choice = { label: string; value: string; primary?: boolean; disabled?: boolean };
+/** Coach's speed: what the automatic delays are multiplied by (store.pace). Bridge Coach and Mahjong Coach both have it in their Menu. */
+const SPEEDS = [['Relaxed', 1.6], ['Normal', 1], ['Quick', 0.5]] as const;
+export const speedItem = () => ({ label: `Coach’s speed: ${(SPEEDS.find(([, x]) => x === store.pace()) ?? SPEEDS[1])[0]}`, value: 'speed' });
+/** The Menu's `speed`: asks how fast Coach should talk, and keeps the answer. `also`: what else the speed sets in this game. */
+export async function chooseSpeed(also = '') {
+  const speed = await modal(
+    `<h2>Coach’s speed</h2><p>How long Coach leaves you to read each message${also}. A tap anywhere always hurries Coach along.</p>`,
+    SPEEDS.map(([label, x]) => ({ label, value: String(x), primary: x === store.pace() })),
+    'menu',
+  );
+  if (speed) store.setPace(+speed);
+}
+
 export function modal(html: string, buttons: Choice[], cls = ''): Promise<string> {
   document.querySelector('dialog')?.remove();
   const d = document.createElement('dialog');
