@@ -41,6 +41,8 @@ export function mountSpider(root: HTMLElement) {
   let lost = false; // no useful move is left: said once, when it happens
 
   const cur = () => states[states.length - 1];
+  /** What this try stands to earn, shown beside the moves: a lost game keeps one star. */
+  const earning = () => (lost ? 1 : daily.starsFor(hints));
   /** No card can move and none can be dealt. */
   const dead = (s: G.Spider) => !G.won(s) && !G.canDeal(s) && !s.cols.some((col, c) => col.some((_, i) => G.targets(s, c, i).length));
   /** The hint has nothing left to suggest — no move that gets anywhere, and nothing to deal: the game is as good as lost.
@@ -225,7 +227,7 @@ export function mountSpider(root: HTMLElement) {
           <button type="button" class="pile ${hinted === 'deal' ? 'hint' : ''}" data-act="deal" data-testid="stock" ${s.stock.length ? '' : 'disabled'}>
             ${backHtml()}<span>${s.stock.length ? `Deal 10 cards<small>${s.stock.length / 10} deal${s.stock.length === 10 ? '' : 's'} left</small>` : 'No cards left'}</span>
           </button>
-          <div class="score"><span data-testid="runs">Runs finished: <b>${s.done}</b> of 8</span><span class="try"><span data-testid="moves">Moves: <b>${s.moves}</b></span>${isDaily() ? `<span class="stars" data-testid="stars" aria-label="Stars for this try so far: ${daily.starsFor(hints)} of 3">${stars(daily.starsFor(hints))}</span>` : ''}</span></div>
+          <div class="score"><span data-testid="runs">Runs finished: <b>${s.done}</b> of 8</span><span class="try"><span data-testid="moves">Moves: <b>${s.moves}</b></span>${isDaily() ? `<span class="stars" data-testid="stars" aria-label="Stars for this try so far: ${earning()} of 3">${stars(earning())}</span>` : ''}</span></div>
         </div>
         <p class="status" role="status" data-testid="status">${status}</p>
         <div class="spider" data-act="felt"><div class="cols">${cols}</div></div>`,

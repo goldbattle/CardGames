@@ -209,6 +209,27 @@ test('after the lesson the hand can be played out: every card of ours is the pla
   await expect(page.getByTestId('tile-bridge')).toContainText(`Done today — ${earned}`); // playing it out changed nothing about the stars
 });
 
+test('an answer shown by Hint always costs, as the stars rule says — also at a turn with no nudge, where the first tap shows it', async ({ page }) => {
+  await open(page, '#/bridge/count-winners', { debug: true });
+  const status = page.getByTestId('status');
+  const marked = page.locator('.card.hint, .call.hint');
+  let shown = 0;
+  for (let n = 0; n < 120 && !(await page.getByTestId('lesson-stars').count()); n++) {
+    await expect(status).toContainText(/Your turn|Tap |Lesson complete/);
+    if (!(await status.textContent())!.includes('Your turn')) await page.getByRole('button', { name: 'Play next step for me' }).click({ timeout: 1000 }).catch(() => {});
+    else {
+      await page.getByRole('button', { name: 'Hint' }).click(); // one tap: a nudge in words, which is free — or, where none was written, the answer
+      if (await marked.count()) {
+        shown++;
+        await marked.click();
+      } else await page.getByRole('button', { name: 'Play next step for me' }).click();
+    }
+  }
+  expect(shown, 'this lesson has such turns: the case under test').toBe(2);
+  await expect(page.getByTestId('lesson-stars')).toHaveText('★★☆');
+  await expect(page.locator('dialog .rule .mine')).toHaveText('★★☆ one or two of those ← you');
+});
+
 test('Coach\'s speed is the player\'s to choose, in the menu', async ({ page }) => {
   await open(page, '#/bridge/count-winners', { pace: 1 });
   await page.getByRole('button', { name: 'Menu' }).click();

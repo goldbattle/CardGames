@@ -177,6 +177,7 @@ test('today\'s game played until it cannot be won: a dialog says so at once, wit
   await expect(page.getByTestId('lost')).toBeVisible(); // made again, it is said again
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('status')).toContainText(/can’t be won any more|No moves left/); // played on, the status line keeps saying it
+  await expect(page.getByTestId('stars')).toHaveText('★☆☆'); // and beside the moves: what the lost game keeps, as the dialog said
   await page.locator('[data-act="hint"]').click();
   await expect(page.getByTestId('status')).toContainText(/can’t be won any more|no moves left/i);
 

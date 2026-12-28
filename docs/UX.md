@@ -161,7 +161,8 @@ the title says which: `Daily game · Sun, Dec 27`, or `Practice game · not coun
 
 - **Welcome** — on every arrival at the daily game, also with a game under way: `Spider: today's
   game`, the goal in two sentences, the stars rule as a list (one line for each number of stars;
-  with a game under way the player's own line is marked `← you`), and *Play today's game as often as
+  with a game under way the line this try is
+  heading for is marked `← so far`), and *Play today's game as often as
   you like: your best try is kept. Undo is free, and there is no clock.* Buttons: `How to play` and,
   under it at the full width, `Play today's game` (`Continue today's game` with a game under way;
   also what closing the dialog does). No other game can be started here by mistake: `Practice game`
@@ -190,7 +191,10 @@ screen is too low for a second row of buttons — a phone on its side — the ma
 the one row.
 
 While the daily game is being played, the stars this try would earn stand beside the move count
-(`Moves: 12 ★★☆`); a practice game shows none. A bridge lesson ends on a dialog of the same kind
+(`Moves: 12 ★★☆`; ★☆☆ once the game is lost); a practice game shows none. The guide is one list,
+written once (`src/daily.ts`), so the welcome, `How to play`, the solved and the lost dialog cannot
+differ; the stars in large, the marked line, the stars beside the moves and the home tile all come
+from the same count. A bridge lesson ends on a dialog of the same kind
 (§3). `How to play` in each game's menu ends with the same rules.
 
 ### A phone on its side
@@ -329,7 +333,10 @@ between the two so they can be compared on a real desktop; the loser will be rem
 | End | A dialog, as in Spider and Pyramid: `🎉 Lesson complete`, this run's stars in large, the stars rule with the player's line marked, and the idea to remember. Behind it the summary: result, the key idea, all four hands shown | `Play the hand out`, `Next lesson ▶` or `Home`. Closed without a choice, the same three stand under the summary, with `Play again` |
 
 Stars: ★★★ no wrong bids or cards and no revealed answers; ★★☆ one or two; ★☆☆ more; ☆☆☆ started
-and not finished (the day still counts as played). Nudges are
+and not finished (the day still counts as played). An answer shown by `Hint` always counts — also at
+the few turns with no nudge written, where the first tap shows it. A bridge lesson has no welcome
+dialog: the guide is in `How to play` and in the dialog at the end, from one list (`RULE` in
+`src/bridge/view.ts`). Nudges are
 free, and so are wrong answers to Coach's questions — those are for thinking aloud. The end of a
 lesson shows the stars for that run; the lesson list and home screen keep your best.
 

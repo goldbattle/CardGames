@@ -137,7 +137,7 @@ test('today\'s game opens on a welcome: the goal and how it is scored, with one 
 
   // coming back to a deal under way: the welcome again, with the player's line of the rule marked
   await page.reload();
-  await expect(page.locator('dialog .rule .mine')).toHaveText('★★☆ solved, 1 or 2 hints ← you');
+  await expect(page.locator('dialog .rule .mine')).toHaveText('★★☆ solved, 1 or 2 hints ← so far');
   await page.getByRole('button', { name: 'Continue today’s game' }).click();
   await expect(page.locator('.col .card')).toHaveCount(64);
   await expect(page.getByTestId('stars')).toHaveText('★★☆');
@@ -179,6 +179,7 @@ test('today\'s game played until no useful move is left: the lost dialog opens a
   await page.keyboard.press('Escape');
   await expect(page.locator('dialog')).toHaveCount(0);
   await expect(page.getByTestId('status')).toContainText(/No (useful )?moves left — tap Undo/);
+  await expect(page.getByTestId('stars')).toHaveText('★☆☆'); // beside the moves too: what the lost game keeps
   await page.locator('[data-act="hint"]').click();
   await expect(page.getByTestId('lost')).toBeVisible();
   await page.locator('dialog').getByRole('button', { name: 'Undo' }).click(); // the move is taken back: the game is open again

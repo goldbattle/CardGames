@@ -100,7 +100,7 @@ letter + rank (`SA`, `HT`, `D2`).
 |---|---|---|
 | `say` | anyone | by Coach **before** the action. On South's own action it is the prompt/teaching. |
 | `why` | anyone | by Coach **after** the action. |
-| `hint` | player's actions only | first tap on Hint. (Second tap reveals the answer automatically.) |
+| `hint` | player's actions only | first tap on Hint. (Second tap reveals the answer automatically. Without a `hint` the first tap reveals it. A revealed answer always counts against the stars.) |
 | `wrong` | player's actions only | reply when the player picks that specific wrong call/card. Other wrong picks get a generic "not that one". |
 | `ask` | anyone | a multiple-choice question asked before the action: `{ q, options: [2–4 strings], answer: index, explain }` |
 | `exact` | player's cards only | `true` = accept only this exact card (use when the *choice of spot card* is the point, e.g. a signal). |

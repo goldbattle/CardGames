@@ -63,7 +63,8 @@ allowed. If a deal is waiting but a column is empty, the last card of the longes
 empty column — until every column has a card and the deal is allowed. Otherwise there is nothing to
 suggest, and the game counts as lost: the lost dialog opens (`No useful moves left`, docs/UX.md §2)
 after the move that brings it about, and instead of a hint asked then. It is the hint's judgement,
-not a proof — Undo and playing on stay possible.
+not a proof — Undo and playing on stay possible — but `tests/spider.test.ts` checks it: in sixty daily
+games played by the hint, wherever it gives up a search of every legal move finds no win either.
 
 Tapping the card a hint points at makes exactly the hinted move, without asking where to.
 

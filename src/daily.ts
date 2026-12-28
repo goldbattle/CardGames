@@ -10,10 +10,10 @@ const NAME = { spider: 'Spider', pyramid: 'Pyramid' };
 export const starsFor = (hints: number) => (hints === 0 ? 3 : hints <= 2 ? 2 : 1);
 
 /** The stars rule, laid out; `mine` marks the line the player is on. */
-const rule = (mine?: number) => starRule([[3, 'solved, no hints'], [2, 'solved, 1 or 2 hints'], [1, 'more hints, or lost'], [0, 'started, not finished']], mine);
+const rule = (mine?: number, who?: string) => starRule([[3, 'solved, no hints'], [2, 'solved, 1 or 2 hints'], [1, 'more hints, or lost'], [0, 'started, not finished']], mine, who);
 const AGAIN = 'Play today’s game as often as you like: your best try is kept.';
 /** How the daily game is scored: in the welcome dialog and in How to play. */
-export const rules = (mine?: number) => `${rule(mine)}<p>${AGAIN} Undo is free, and there is no clock.</p>`;
+export const rules = (soFar?: number) => `${rule(soFar, 'so far')}<p>${AGAIN} Undo is free, and there is no clock.</p>`;
 const best = (game: Game, date: string, mine: number) => (store.stars(game, date)! > mine ? `Your best today is still ${stars(store.stars(game, date))}.` : AGAIN);
 
 /** Arriving at the daily game. Before it is solved: the goal and how it is scored — gives 'help', or '' to play.

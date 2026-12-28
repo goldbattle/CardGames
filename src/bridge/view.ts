@@ -409,7 +409,7 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
       coach('💡 ' + meta.hint);
     } else if (!revealed) {
       revealed = true;
-      if (meta.hint) slips++; // where no hint was written, showing the card is the hint
+      slips++; // an answer shown always counts, as the stars rule says — also where no nudge was written and the first tap shows it
       log.push({
         who: 'coach',
         html:

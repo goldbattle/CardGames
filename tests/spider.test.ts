@@ -116,3 +116,42 @@ test('a phone folds only the middle of a run in order when that middle is more t
   // a face-down card or a break in the order starts a new run
   expect(folds([{ r: 12, up: false }, ...up(11, 10, 9, 8, 3, 7, 6, 5, 4, 3)])).toEqual([false, false, false, false, false, false, false, true, true, true, false]); // 11-10-9-8 stays open
 });
+
+// The app calls a game lost when the hint has nothing left to suggest (spiderView.ts hopeless()). The hint is no solver,
+// so this checks its judgement where it matters: a search of every legal move from there finds no win either.
+test('where the hint gives up, the game is lost for real: trying every move from there wins none of them (60 daily games)', () => {
+  const same = (s: Spider) => s.cols.map(c => c.map(x => (x.up ? x.r : -x.r)).join(',')).sort().join('|') + '#' + s.stock.length; // columns in any order
+  const winnable = (from: Spider) => {
+    const seen = new Set<string>();
+    for (const todo = [from]; todo.length; ) {
+      const s = todo.pop()!;
+      if (won(s)) return true;
+      if (seen.has(same(s))) continue;
+      seen.add(same(s));
+      expect(seen.size, 'the search stays small').toBeLessThan(50_000);
+      if (canDeal(s)) todo.push(dealRow(s));
+      s.cols.forEach((col, c) => {
+        for (let i = runStart(col); i < col.length; i++) for (const d of targets(s, c, i)) todo.push(move(s, c, i, d));
+      });
+    }
+    return false;
+  };
+  let [solved, gaveUp] = [0, 0];
+  for (const d = new Date('2027-03-01T12:00:00Z'); solved + gaveUp < 60; d.setUTCDate(d.getUTCDate() + 1)) {
+    const states = [deal('spider:' + d.toISOString().slice(0, 10))];
+    for (let s = states[0]; ; s = states[states.length - 1]) {
+      if (won(s)) {
+        solved++;
+        break;
+      }
+      const h = hint(s, new Set(states.map(key)));
+      if (!h) {
+        gaveUp++;
+        expect(winnable(s), d.toISOString().slice(0, 10)).toBe(false);
+        break;
+      }
+      states.push(h === 'deal' ? dealRow(s) : move(s, h.from, h.index, h.to));
+    }
+  }
+  expect(gaveUp, 'some of the sixty are lost: the case under test').toBeGreaterThan(5);
+});

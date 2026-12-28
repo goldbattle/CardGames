@@ -41,6 +41,8 @@ export function mountPyramid(root: HTMLElement) {
   let lost = false; // the position cannot be won any more: said once, when it happens
 
   const cur = () => states[states.length - 1];
+  /** What this try stands to earn, shown beside the moves: a lost game keeps one star. */
+  const earning = () => (lost ? 1 : daily.starsFor(hints));
   /** Worked out after every move, so a game that cannot be won is not played on in vain. `undefined` (the search ran out of
    *  budget) counts as still open. */
   const hopeless = (s: G.Pyramid) => !G.won(s) && (G.stuck(s) || G.solve(s) === null);
@@ -209,7 +211,7 @@ export function mountPyramid(root: HTMLElement) {
               ${pile('waste', 'Put aside')}
               ${button('draw', drawLabel, { cls: 'primary ' + (hinted === 'draw' ? 'hint' : ''), disabled: !G.canDraw(s) })}
             </div>
-            <div class="score"><span>Time through the pile: <b>${s.pass}</b> of ${G.PASSES}</span><span class="try"><span data-testid="moves">Moves: <b>${s.moves}</b></span>${isDaily() ? `<span class="stars" data-testid="stars" aria-label="Stars for this try so far: ${daily.starsFor(hints)} of 3">${stars(daily.starsFor(hints))}</span>` : ''}</span></div>
+            <div class="score"><span>Time through the pile: <b>${s.pass}</b> of ${G.PASSES}</span><span class="try"><span data-testid="moves">Moves: <b>${s.moves}</b></span>${isDaily() ? `<span class="stars" data-testid="stars" aria-label="Stars for this try so far: ${earning()} of 3">${stars(earning())}</span>` : ''}</span></div>
             <p class="status" role="status" data-testid="status">${status}</p>
           </div>
         </div>`,
