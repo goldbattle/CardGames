@@ -85,6 +85,8 @@ button:disabled { pointer-events: none; } /* a tap on something switched off rea
 .bar h1 small { display: block; font-size: 0.8rem; font-weight: 400; opacity: 0.9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .btn.square { flex: none; flex-direction: column; gap: 2px; width: 50px; padding: 0; font-size: 1.3rem; line-height: 1; } /* a picture with its word under it */
 .btn.square small { font-size: 0.65rem; }
+.ico { width: 1.15em; height: 1.15em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.btn.square .ico { width: 22px; height: 22px; }
 .status { margin: 4px 10px; min-height: 1.4em; text-align: center; font-weight: 600; color: #fef3c7; }
 .score { display: flex; flex-direction: column; align-items: flex-end; font-size: 0.85rem; }
 .score .try { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; } /* the moves, and the stars this try of the daily would earn */

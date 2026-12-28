@@ -37,6 +37,17 @@ export function debugBar(tools = '') {
 
 let menu: Choice[] = []; // what "☰ Menu" offers on the screen on show
 
+// Line icons drawn in the text colour, so they sit with the words beside them (an emoji or an arrow character
+// takes the font's own size and colour). 24×24 grid, 2px round strokes.
+const ICONS = {
+  back: 'M19 12H5M11 18l-6-6 6-6',
+  undo: 'M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11',
+  restart: 'M3 12a9 9 0 1 0 2.6-6.4L3 8M3 3v5h5',
+  hint: 'M9 18h6M10 21.5h4M12 2.5a6.5 6.5 0 0 0-3.8 11.8c.6.5.8 1.1.8 1.9V16h6v-.8c0-.8.2-1.4.8-1.9A6.5 6.5 0 0 0 12 2.5z',
+  menu: 'M4 6h16M4 12h16M4 18h16',
+};
+export const icon = (name: keyof typeof ICONS) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
+
 /** A small square button: a picture with its word under it. */
 export const square = (act: string, picture: string, word: string, opts: { disabled?: boolean } = {}) =>
   button(act, `<span aria-hidden="true">${picture}</span><small>${word}</small>`, { ...opts, cls: 'square' });
@@ -45,12 +56,12 @@ export const square = (act: string, picture: string, word: string, opts: { disab
  *  ☰ Menu for what is seldom needed, Home first (`menu`: each value is one of the screen's actions, or a #/ address
  *  to go to). `debugTools` are extra buttons for the debug bar. */
 export function shell(o: { title: string; sub: string; tools?: string; menu: Choice[]; body: string; debugTools?: string }): string {
-  menu = [{ label: '← Home', value: '#/' }, { label: 'How to play', value: 'help' }, ...o.menu, { label: 'Close', value: '' }];
+  menu = [{ label: `${icon('back')} Home`, value: '#/' }, { label: 'How to play', value: 'help' }, ...o.menu, { label: 'Close', value: '' }];
   return `${debugBar(button('dbg-play', playLabel()) + (o.debugTools ?? ''))}
     <header class="bar">
       <h1>${o.title}<small>${o.sub}</small></h1>
       ${o.tools ?? ''}
-      ${square('menu', '☰', 'Menu')}
+      ${square('menu', icon('menu'), 'Menu')}
     </header>
     ${o.body}`;
 }

@@ -4,7 +4,7 @@ import * as daily from './daily';
 import * as G from './spider';
 import { record } from './log';
 import * as store from './store';
-import { button, confirmRestart, debugAction, modal, onAction, redrawing, shell, square, stars } from './ui';
+import { button, confirmRestart, debugAction, icon, modal, onAction, redrawing, shell, square, stars } from './ui';
 
 type Step = G.SMove | 'deal';
 interface Save {
@@ -210,8 +210,8 @@ export function mountSpider(root: HTMLElement) {
     root.innerHTML = shell({
       title: 'Spider',
       sub: isDaily() ? `Daily game · ${store.niceDate(day())}` : seed === 'nearwin' ? 'Debug position' : 'Practice game · not counted for today',
-      tools: square('undo', '↩', 'Undo', { disabled: !steps.length }) + square('hint', '💡', 'Hint'),
-      menu: [{ label: '⟲ Restart', value: 'restart', disabled: !steps.length }, { label: 'Practice game', value: 'new' }, ...(isDaily() ? [] : [{ label: 'Daily game', value: 'daily' }])],
+      tools: square('undo', icon('undo'), 'Undo', { disabled: !steps.length }) + square('hint', icon('hint'), 'Hint'),
+      menu: [{ label: `${icon('restart')} Restart`, value: 'restart', disabled: !steps.length }, { label: 'Practice game', value: 'new' }, ...(isDaily() ? [] : [{ label: 'Daily game', value: 'daily' }])],
       debugTools: button('dbg-auto', 'Play the hint') + button('dbg-near', 'Almost solved'),
       body: `<div class="spider-top">
           <button type="button" class="pile ${hinted === 'deal' ? 'hint' : ''}" data-act="deal" data-testid="stock" ${s.stock.length ? '' : 'disabled'}>

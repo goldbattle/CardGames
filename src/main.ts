@@ -7,7 +7,7 @@ import { mountPyramid } from './pyramidView';
 import { mountSpider } from './spiderView';
 import * as store from './store';
 import { record } from './log';
-import { debugAction, debugBar, esc, fmt, onAction, stars } from './ui';
+import { debugAction, debugBar, esc, fmt, icon, onAction, stars } from './ui';
 
 const root = document.querySelector<HTMLElement>('#app')!;
 let cleanup: (() => void) | void;
@@ -103,7 +103,7 @@ function home() {
 }
 
 function lessonsPage() {
-  root.innerHTML = `<header class="bar"><a class="btn" href="#/" data-testid="home">← Home</a><h1>Bridge lessons<small>${lessons.filter(l => store.result('lesson', l.id)).length} of ${lessons.length} finished · tap one to play</small></h1></header>
+  root.innerHTML = `<header class="bar"><a class="btn" href="#/" data-testid="home">${icon('back')} Home</a><h1>Bridge lessons<small>${lessons.filter(l => store.result('lesson', l.id)).length} of ${lessons.length} finished · tap one to play</small></h1></header>
     <div class="lessons">${lessonList()}</div>`;
   root.onclick = null;
 }
@@ -114,7 +114,7 @@ function statsPage() {
   /** One fact to a line, at the size of ordinary text: what it is on the left, the number on the right. */
   const rows = (items: [string, string | number][]) => `<dl class="rows">${items.map(([what, n]) => `<dt>${what}</dt><dd>${n}</dd>`).join('')}</dl>`;
   const average = (xs: number[]) => (xs.reduce((a, b) => a + b, 0) / xs.length).toFixed(1);
-  root.innerHTML = `<header class="bar"><a class="btn" href="#/" data-testid="home">← Home</a><h1>Your stats<small>The daily games you have played</small></h1></header>
+  root.innerHTML = `<header class="bar"><a class="btn" href="#/" data-testid="home">${icon('back')} Home</a><h1>Your stats<small>The daily games you have played</small></h1></header>
     <div class="lessons">${
       s.played
         ? `<div class="panel stat" data-testid="stats-all"><b>All three games</b>

@@ -1,7 +1,7 @@
 // Bridge Coach screen: tutor chat + table. Interaction spec: docs/UX.md §3.
 import { cardHtml, SUIT, type SuitLetter } from '../cards';
 import * as store from '../store';
-import { button, debugAction, esc, fmt, modal, onAction, shell, starRule } from '../ui';
+import { button, debugAction, esc, fmt, icon, modal, onAction, shell, starRule } from '../ui';
 import { accepts, after, compile, legalCall, legalCards, playable, relabel as renamed, sameSide, SEAT_NAME, SEATS, simulate, SUITS } from './engine';
 import { lessons } from './lessons';
 import type { Question, Seat, Step } from './types';
@@ -538,7 +538,7 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
       title: 'Bridge Coach',
       sub: (isDaily ? 'Daily lesson · ' : '') + esc(lesson.title),
       menu: [
-        { label: '⟲ Restart', value: 'restart', disabled: pos === 0 },
+        { label: `${icon('restart')} Restart`, value: 'restart', disabled: pos === 0 },
         { label: 'All bridge lessons', value: '#/lessons' },
         { label: `Coach’s speed: ${(SPEEDS.find(([, x]) => x === store.pace()) ?? SPEEDS[1])[0]}`, value: 'speed' },
       ],
@@ -556,7 +556,7 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
           <div class="info" data-testid="info">${info}</div>
           ${ended || !inPlay ? '' : seatBox('N')}
           <div class="mid">${ended || !inPlay ? '' : seatBox('W')}${centre}${ended || !inPlay ? '' : seatBox('E')}</div>
-          <div class="prompt"><p class="status" role="status" data-testid="status">${status}</p>${choosing ? button('hint', '💡 Hint') : ''}</div>
+          <div class="prompt"><p class="status" role="status" data-testid="status">${status}</p>${choosing ? button('hint', `${icon('hint')} Hint`) : ''}</div>
           ${ended ? '' : seatBox('S')}
         </section>
       </div>`,

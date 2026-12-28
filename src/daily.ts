@@ -1,6 +1,6 @@
 // What Spider and Pyramid share as daily games: the stars for a try, and the dialogs before and after it (docs/UX.md §2).
 import * as store from './store';
-import { modal, starRule, stars } from './ui';
+import { icon, modal, starRule, stars } from './ui';
 
 type Game = 'spider' | 'pyramid';
 const NAME = { spider: 'Spider', pyramid: 'Pyramid' };
@@ -55,7 +55,7 @@ export function lost(game: Game, date: string | undefined, stuck: boolean): Prom
     `<h2>${stuck ? 'No moves left' : 'This game can’t be won any more'}</h2>
       <p data-testid="lost">Better luck next time! <b>Try again</b> starts this game afresh. <b>Undo</b> takes back your last move, and as many before it as you like.</p>` +
       (date ? `<p class="stars big" data-testid="lost-stars">${stars(1)}</p>${rule(1)}<p>${best(game, date, 1)}</p>` : ''),
-    [{ label: '↩ Undo', value: 'undo' }, { label: 'Home', value: 'home' }, { label: 'Try again', value: 'restart', primary: true }],
+    [{ label: `${icon('undo')} Undo`, value: 'undo' }, { label: 'Home', value: 'home' }, { label: 'Try again', value: 'restart', primary: true }],
     'welcome',
   );
 }

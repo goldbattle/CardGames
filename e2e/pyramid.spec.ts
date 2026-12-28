@@ -166,7 +166,7 @@ test('today\'s game played until it cannot be won: a dialog says so at once, wit
   await expect(page.getByTestId('lost')).toContainText('Better luck next time!');
   await expect(page.getByTestId('lost-stars')).toHaveText('★☆☆');
   await expect(page.locator('dialog .rule .mine')).toHaveText('★☆☆ more hints, or lost ← you');
-  await expect(page.locator('dialog button')).toHaveText(['↩ Undo', 'Home', 'Try again']);
+  await expect(page.locator('dialog button')).toHaveText(['Undo', 'Home', 'Try again']);
   for (const choice of await page.locator('dialog button').all()) await expect(choice).toBeInViewport({ ratio: 1 });
 
   // Undo takes the losing move back: the game is open again, and nothing more is said

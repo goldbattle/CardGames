@@ -4,7 +4,7 @@ import * as daily from './daily';
 import * as G from './pyramid';
 import { record } from './log';
 import * as store from './store';
-import { button, confirmRestart, debugAction, modal, onAction, redrawing, shell, square, stars } from './ui';
+import { button, confirmRestart, debugAction, icon, modal, onAction, redrawing, shell, square, stars } from './ui';
 
 interface Save {
   seed: string;
@@ -198,8 +198,8 @@ export function mountPyramid(root: HTMLElement) {
     root.innerHTML = shell({
       title: 'Pyramid',
       sub: isDaily() ? `Daily game · ${store.niceDate(day())}` : 'Practice game · not counted for today',
-      tools: square('undo', '↩', 'Undo', { disabled: !steps.length }) + square('hint', '💡', 'Hint'),
-      menu: [{ label: '⟲ Restart', value: 'restart', disabled: !steps.length }, { label: 'Practice game', value: 'new' }, ...(isDaily() ? [] : [{ label: 'Daily game', value: 'daily' }])],
+      tools: square('undo', icon('undo'), 'Undo', { disabled: !steps.length }) + square('hint', icon('hint'), 'Hint'),
+      menu: [{ label: `${icon('restart')} Restart`, value: 'restart', disabled: !steps.length }, { label: 'Practice game', value: 'new' }, ...(isDaily() ? [] : [{ label: 'Daily game', value: 'daily' }])],
       debugTools: button('dbg-auto', 'Play the hint') + button('dbg-solve', 'Solve it'),
       body: `<div class="pyramid-wrap">
           <div class="pyramid"><div class="pyr-grid" data-testid="pyramid">${pyramid || `<p class="cleared">🎉<br>Pyramid cleared<br>in ${s.moves} moves</p>`}</div></div>
