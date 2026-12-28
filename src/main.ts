@@ -38,7 +38,7 @@ const NAME = { bridge: 'Bridge Coach', spider: 'Spider', pyramid: 'Pyramid' };
 const days = (n: number) => `${n} day${n === 1 ? '' : 's'}`;
 /** Where a tile or panel leads. On a phone only the arrow shows (style.css): the whole tile is the button. */
 const go = (word: string) => `<span class="tile-go"><span>${word} </span>▶</span>`;
-/** The last seven days, today last: how many of the three games were finished on each. */
+/** The last seven days, today last: how many of the three games were played on each. */
 const week = (s: ReturnType<typeof store.stats>) =>
   `<span class="week">${s.week
     .map(
@@ -48,31 +48,31 @@ const week = (s: ReturnType<typeof store.stats>) =>
 
 function home() {
   const date = store.today();
-  // `more`: once the daily is done, what its tile still leads to
+  // `more`: once the daily game is done, what its tile still leads to
   const games = [
     { game: 'bridge', name: NAME.bridge, line: `Today: ${esc(todaysLesson().title)}`, more: 'Play it again, or another lesson' },
-    { game: 'spider', name: NAME.spider, line: 'Eight runs, King down to Ace', more: 'Try again, or a new game' },
-    { game: 'pyramid', name: NAME.pyramid, line: 'Pairs that add up to 13', more: 'Try again, or a new game' },
-  ].map(g => ({ ...g, score: stars(store.stars(g.game, date)) })); // the day's stars, out of three
-  const tile = ({ game, name, line, more, score }: (typeof games)[number]) => {
+    { game: 'spider', name: NAME.spider, line: 'Eight runs, King down to Ace', more: 'Play it again, or a practice game' },
+    { game: 'pyramid', name: NAME.pyramid, line: 'Pairs that add up to 13', more: 'Play it again, or a practice game' },
+  ].map(g => ({ ...g, score: stars(store.stars(g.game, date)), done: store.finished(g.game, date) })); // the day's stars, out of three: there from the first move, for the streak
+  const tile = ({ game, name, line, more, score, done }: (typeof games)[number]) => {
     const n = store.streak(game);
-    return `<a class="tile ${score ? 'done' : ''}" href="#/${game}" data-testid="tile-${game}">
+    return `<a class="tile ${done ? 'done' : ''}" href="#/${game}" data-testid="tile-${game}">
       ${ART[game]}
-      <span class="tile-text"><b>${name}</b><small>${score ? more : line}</small>
-        <small class="tile-state">${score ? `✓ Done today — ${score}` : 'Not played yet today'}${n > 1 ? ` · ${n} days in a row` : ''}</small></span>
-      ${go(score ? 'Again' : 'Play')}</a>`;
+      <span class="tile-text"><b>${name}</b><small>${done ? more : line}</small>
+        <small class="tile-state">${done ? `✓ Done today — ${score}` : score ? `Played today, not finished — ${score}` : 'Not played yet today'}${n > 1 ? ` · ${n} days in a row` : ''}</small></span>
+      ${go(done ? 'Again' : score ? 'Continue' : 'Play')}</a>`;
   };
-  const next = `New deals in <b data-next>${store.untilTomorrow()}</b>.`;
+  const next = `Next games in <b data-next>${store.untilTomorrow()}</b>.`;
   const s = store.stats(date);
-  const done = games.filter(g => g.score).length;
+  const done = games.filter(g => g.done).length;
   const hour = new Date().getHours();
   root.innerHTML = `${debugBar()}
     <div class="home">
       <header><img class="logo" src="./icon.svg" alt="" width="68" height="68">
         <div><h1 data-act="title" data-testid="title">Daily Deal</h1><p>${store.niceDate(date)} · Daily #${store.dayNumber(date)}</p></div></header>
-      <p class="today" data-testid="today">${games.map(g => `<span class="tick ${g.score ? 'on' : ''}">${g.score ? '✓' : ''}</span>`).join('')}
+      <p class="today" data-testid="today">${games.map(g => `<span class="tick ${g.done ? 'on' : g.score ? 'some' : ''}">${g.done ? '✓' : ''}</span>`).join('')}
         <span><span class="hello">${hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'}. </span>${
-          done === 3 ? `All three done today. ${next}` : done ? `<b>${done} of 3</b> done today. ${next}` : 'Three fresh deals are waiting.'
+          done === 3 ? `All three done today. ${next}` : games.some(g => g.score) ? `<b>${done} of 3</b> done today. ${next}` : 'Today’s three games are waiting.'
         }</span></p>
       <div class="tiles">${games.map(tile).join('')}</div>
       <div class="tiles">
@@ -80,7 +80,7 @@ function home() {
           <span class="tile-text"><b>Your stats</b>${
             s.played
               ? `<small>${s.streak ? days(s.streak) + ' in a row' : 'Play today to start a new run'} · ${days(s.played)} played</small>${week(s)}`
-              : '<small>Finish any of today\'s deals and your streak starts here.</small>'
+              : '<small>Play any of today’s games and your streak starts here.</small>'
           }</span>
           ${go('Open')}</a>
       </div>
@@ -114,23 +114,23 @@ function statsPage() {
   /** One fact to a line, at the size of ordinary text: what it is on the left, the number on the right. */
   const rows = (items: [string, string | number][]) => `<dl class="rows">${items.map(([what, n]) => `<dt>${what}</dt><dd>${n}</dd>`).join('')}</dl>`;
   const average = (xs: number[]) => (xs.reduce((a, b) => a + b, 0) / xs.length).toFixed(1);
-  root.innerHTML = `<header class="bar"><a class="btn" href="#/" data-testid="home">← Home</a><h1>Your stats<small>The daily deals you have finished</small></h1></header>
+  root.innerHTML = `<header class="bar"><a class="btn" href="#/" data-testid="home">← Home</a><h1>Your stats<small>The daily games you have played</small></h1></header>
     <div class="lessons">${
       s.played
         ? `<div class="panel stat" data-testid="stats-all"><b>All three games</b>
-            ${rows([['Days played', s.played], ['Days in a row now', s.streak], ['Longest run of days', s.longest], ['Days with all three done', s.perfect]])}
-            <span>The last 7 days — games done each day</span>${week(s)}</div>` +
+            ${rows([['Days played', s.played], ['Days in a row now', s.streak], ['Longest run of days', s.longest], ['Days with all three played', s.perfect]])}
+            <span>The last 7 days — games played each day</span>${week(s)}</div>` +
           s.games
             .map(
               g => `<div class="panel stat" data-testid="stats-${g.game}"><b>${NAME[g.game]}</b>${rows([
                 ['Today', store.stars(g.game, date) !== undefined ? `<span class="stars">${stars(store.stars(g.game, date))}</span>` : 'Not played yet'],
                 ...(g.done
-                  ? ([['Days done', g.done], ['Days in a row now', g.streak], ['Average stars', `${average(g.stars)} of 3`]] as [string, string | number][]).concat(g.game === 'bridge' ? [] : [['Fewest moves', g.lowest]])
+                  ? ([['Days played', g.done], ['Days in a row now', g.streak], ['Average stars', `${average(g.stars)} of 3`]] as [string, string | number][]).concat(g.game === 'bridge' || !g.scores.length ? [] : [['Fewest moves', g.lowest]])
                   : []),
               ])}</div>`,
             )
             .join('')
-        : `<div class="panel stat"><b>Nothing to show yet</b><span>Finish any of today's three deals and your streak starts here.</span></div>`
+        : `<div class="panel stat"><b>Nothing to show yet</b><span>Play any of today’s three games and your streak starts here.</span></div>`
     }</div>`;
   root.onclick = null;
 }

@@ -24,7 +24,7 @@ const HELP = `<h2>Pyramid — how to play</h2>
 <li>Cards left in the pile don't matter — only the pyramid has to go.</li>
 <li><b>Undo</b> takes back as many moves as you like. <b>Hint</b> shows a move that keeps the game winnable. Every deal can be won.</li>
 </ul>
-<p><b>Today’s deal</b> is the same for everyone. Its stars:</p>${daily.rules()}<p>A new game does not count for the day.</p>`;
+<p><b>The daily game</b> is the same for everyone, one a day. Its stars:</p>${daily.rules()}<p>A <b>practice game</b> (in the Menu) is dealt at random and does not count for the day.</p>`;
 
 const name = (card: number) => RANK_LABEL[G.value(card)];
 
@@ -38,11 +38,16 @@ export function mountPyramid(root: HTMLElement) {
   let hinted: G.PMove | null = null;
   let shake: G.Place | null = null;
   let status = '';
+  let lost = false; // the position cannot be won any more: said once, when it happens
 
   const cur = () => states[states.length - 1];
+  /** Worked out after every move, so a game that cannot be won is not played on in vain. `undefined` (the search ran out of
+   *  budget) counts as still open. */
+  const hopeless = (s: G.Pyramid) => !G.won(s) && (G.stuck(s) || G.solve(s) === null);
   const isDaily = () => seed.startsWith('pyramid:');
   const day = () => seed.split(':')[1]; // a daily belongs to the date it was dealt for, even when finished after midnight
-  const SOLVED = 'Solved! Tap Menu to try it again, or for a new game.';
+  const SOLVED = 'Solved! Tap Menu to play it again, or for a practice game.';
+  const LOST = 'This game can’t be won any more — tap Undo to go back, or start again.';
   const START = 'Tap two cards that add up to 13. A King goes on its own.';
 
   /** `used`: the hints so far, kept by Undo and by a game that is resumed; a deal begun again starts without any. */
@@ -55,7 +60,8 @@ export function mountPyramid(root: HTMLElement) {
     states = [G.deal(seed)];
     for (const m of replay) push(m);
     sel = hinted = shake = null;
-    status = G.won(cur()) ? SOLVED : START;
+    lost = hopeless(cur());
+    status = G.won(cur()) ? SOLVED : lost ? LOST : START;
     persist();
     render();
   }
@@ -70,21 +76,23 @@ export function mountPyramid(root: HTMLElement) {
   function act(m: G.PMove) {
     if (G.won(cur())) return;
     push(m);
+    if (isDaily()) store.played('pyramid', day()); // from the first move the day counts for the streak
     sel = hinted = null;
-    status = START;
     const s = cur();
     if (G.won(s)) return win();
-    const over = G.stuck(s);
-    if (over) status = 'No moves left — tap Undo to go back, or start again.';
+    const [was, over] = [lost, G.stuck(s)];
+    lost = hopeless(s);
+    status = over ? 'No moves left — tap Undo to go back, or start again.' : lost ? LOST : START;
     persist();
     render();
-    if (over) void noMoves();
+    if (over || (lost && !was)) void noMoves();
   }
 
   async function noMoves() {
-    const choice = await daily.stuck(isDaily());
+    const choice = await daily.lost('pyramid', isDaily() ? day() : undefined, G.stuck(cur()));
     if (choice === 'undo') undo();
     else if (choice === 'restart') start(seed);
+    else if (choice === 'home') location.hash = '#/';
   }
   const undo = () => start(seed, steps.slice(0, -1), hints);
   /** Hint, or the debug bar playing for the player: counted once for each position. */
@@ -94,8 +102,10 @@ export function mountPyramid(root: HTMLElement) {
     persist(); // at once: closing the app must not give the star back
   }
 
-  /** Arriving at today's deal: the goal and how it is scored first — or, with the solved deal on the table, the day's result. */
+  /** Arriving at the daily game: the goal and how it is scored first — or, with the solved game on the table, the day's
+   *  result; or, where it was left in a position that cannot be won, the ways out of that. */
   async function welcome(): Promise<void> {
+    if (lost) return noMoves();
     const at = G.won(cur()) ? 'solved' : steps.length ? 'begun' : 'fresh';
     const choice = await daily.welcome('pyramid', GOAL, day(), at, hints);
     if (choice === 'help') {
@@ -103,8 +113,7 @@ export function mountPyramid(root: HTMLElement) {
       return welcome(); // back to where How to play was asked for
     }
     if (choice === 'again') start(seed);
-    // one stray tap must not throw away a game in progress
-    else if (choice === 'new' && (at !== 'begun' || (await confirmRestart('Leave this deal?', 'New game')))) start(G.winnableSeed('practice:' + Date.now()));
+    else if (choice === 'new') start(G.winnableSeed('practice:' + Date.now()));
   }
 
   async function win() {
@@ -188,9 +197,9 @@ export function mountPyramid(root: HTMLElement) {
     const drawLabel = s.stock.length ? 'Next card ▶' : left > 0 ? `Turn pile over (${left} left)` : 'Pile finished';
     root.innerHTML = shell({
       title: 'Pyramid',
-      sub: isDaily() ? `Daily #${store.dayNumber(day())} · ${store.niceDate(day())}` : 'Random game',
+      sub: isDaily() ? `Daily game · ${store.niceDate(day())}` : 'Practice game · not counted for today',
       tools: square('undo', '↩', 'Undo', { disabled: !steps.length }) + square('hint', '💡', 'Hint'),
-      menu: [{ label: '⟲ Restart', value: 'restart', disabled: !steps.length }, { label: 'New game', value: 'new' }, ...(isDaily() ? [] : [{ label: 'Today’s deal', value: 'daily' }])],
+      menu: [{ label: '⟲ Restart', value: 'restart', disabled: !steps.length }, { label: 'Practice game', value: 'new' }, ...(isDaily() ? [] : [{ label: 'Daily game', value: 'daily' }])],
       debugTools: button('dbg-auto', 'Play the hint') + button('dbg-solve', 'Solve it'),
       body: `<div class="pyramid-wrap">
           <div class="pyramid"><div class="pyr-grid" data-testid="pyramid">${pyramid || `<p class="cleared">🎉<br>Pyramid cleared<br>in ${s.moves} moves</p>`}</div></div>
@@ -216,7 +225,7 @@ export function mountPyramid(root: HTMLElement) {
     else if (a === 'restart') (await confirmRestart()) && start(seed);
     else if (a === 'new' || a === 'daily') {
       // one stray tap must not throw away a game in progress
-      if (steps.length && !G.won(cur()) && !(await confirmRestart('Leave this deal?', a === 'new' ? 'New game' : 'Today’s deal'))) return;
+      if (steps.length && !G.won(cur()) && !(await confirmRestart('Leave this game?', a === 'new' ? 'Practice game' : 'Daily game', 'It is kept only until you start another.'))) return;
       start(a === 'new' ? G.winnableSeed('practice:' + Date.now()) : G.dailySeed(store.today()));
     }
     else if (a === 'help') modal(HELP, [{ label: 'Got it', value: '', primary: true }]);

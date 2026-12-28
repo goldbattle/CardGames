@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { result, solved, stars, stats, untilTomorrow } from '../src/store';
+import { finished, lost, played, result, solved, stars, stats, untilTomorrow } from '../src/store';
 
 const TODAY = '2027-03-10';
 const game = (s: ReturnType<typeof stats>, name: string) => s.games.find(g => g.game === name)!;
@@ -72,6 +72,30 @@ test('a solitaire daily keeps the best try of the day', () => {
   solved('spider', '2027-03-10', 130, 1);
   expect(result('spider', '2027-03-10')).toBe(90);
   expect(stars('spider', '2027-03-10')).toBe(2);
+});
+
+test('a game begun counts as played — for the streak — with no stars; lost, it keeps one; only a finished one is done', () => {
+  played('pyramid', '2027-03-10');
+  expect(stars('pyramid', '2027-03-10')).toBe(0);
+  expect(finished('pyramid', '2027-03-10')).toBe(false);
+  lost('pyramid', '2027-03-10');
+  expect(stars('pyramid', '2027-03-10')).toBe(1);
+  expect(finished('pyramid', '2027-03-10')).toBe(false);
+  solved('pyramid', '2027-03-10', 40, 3);
+  lost('pyramid', '2027-03-10'); // a later try that fails takes nothing away
+  played('pyramid', '2027-03-10');
+  expect(stars('pyramid', '2027-03-10')).toBe(3);
+  expect(finished('pyramid', '2027-03-10')).toBe(true);
+  played('bridge', '2027-03-10'); // bridge keeps its stars as the result: none yet is a 0 there
+  expect(result('bridge', '2027-03-10')).toBe(0);
+  expect(finished('bridge', '2027-03-10')).toBe(false);
+
+  // in the numbers: the 9th and 10th were only begun, the 8th was solved — three days in a row all the same
+  const s = stats(TODAY, { spider: { '2027-03-08': 100 }, 'spider.stars': { '2027-03-08': 2, '2027-03-09': 0, [TODAY]: 1 }, bridge: { [TODAY]: 0 } });
+  expect(game(s, 'spider')).toMatchObject({ done: 3, streak: 3, stars: [2, 0, 1], scores: [100], lowest: 100 });
+  expect(game(s, 'bridge')).toMatchObject({ done: 1, streak: 1, stars: [0], scores: [] });
+  expect(s).toMatchObject({ played: 3, streak: 3 });
+  expect(s.week.map(d => d.done)).toEqual([0, 0, 0, 0, 1, 1, 2]);
 });
 
 test('the countdown to the next deals is in hours and minutes', () => {

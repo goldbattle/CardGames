@@ -13,6 +13,9 @@ export const fmt = (text: string) =>
     .replace(/\n/g, '<br>');
 
 export const stars = (n?: number) => (n === undefined ? '' : '★'.repeat(n) + '☆'.repeat(3 - n)); // nothing while there is no result; ☆☆☆ is one
+/** How stars are earned, a line for each number of them; `mine` marks the line the player is on. */
+export const starRule = (lines: readonly (readonly [number, string])[], mine?: number) =>
+  `<ul class="rule">${lines.map(([n, label]) => `<li class="${mine === n ? 'mine' : ''}"><span class="stars">${stars(n)}</span> ${label}${mine === n ? ' ← you' : ''}</li>`).join('')}</ul>`;
 export const button = (act: string, label: string, opts: { cls?: string; disabled?: boolean; attrs?: string } = {}) =>
   `<button type="button" class="btn ${opts.cls ?? ''}" data-act="${act}" ${opts.disabled ? 'disabled' : ''} ${opts.attrs ?? ''}>${label}</button>`;
 
@@ -152,7 +155,7 @@ export function modal(html: string, buttons: Choice[], cls = ''): Promise<string
   );
 }
 
-export const confirmRestart = async (title = 'Start this deal again?', yes = 'Start again', detail = 'Your moves so far will be cleared.') =>
+export const confirmRestart = async (title = 'Start this game again?', yes = 'Start again', detail = 'Your moves so far will be cleared.') =>
   (await modal(`<h2>${title}</h2><p>${detail}</p>`, [
     { label: 'Keep playing', value: '' },
     { label: yes, value: 'yes', primary: true },

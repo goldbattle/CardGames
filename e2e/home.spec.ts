@@ -3,7 +3,7 @@ import { expect, goHome, open, pastWelcome, test } from './fixtures';
 test('home shows the three daily games and links to each', async ({ page }) => {
   await open(page);
   await expect(page.getByTestId('title')).toHaveText('Daily Deal');
-  await expect(page.getByTestId('today')).toContainText('Three fresh deals are waiting');
+  await expect(page.getByTestId('today')).toContainText('Today’s three games are waiting');
   await expect(page.locator('.home a, .home button')).toHaveCount(4); // the three games and the stats: nothing else to tap
   for (const picture of await page.locator('.tile-art').all()) await expect(picture).toBeInViewport({ ratio: 1 }); // the three games' pictures
   for (const [game, heading] of [['bridge', 'Bridge Coach'], ['spider', 'Spider'], ['pyramid', 'Pyramid']]) {
@@ -55,9 +55,9 @@ test.describe('on a small phone (360×635: an Android phone with the browser\'s 
 
     // one fact to a line: what it is, and the number
     const rows = (id: string) => page.getByTestId(id).locator('.rows dd');
-    await expect(page.getByTestId('stats-all').locator('.rows dt')).toHaveText(['Days played', 'Days in a row now', 'Longest run of days', 'Days with all three done']);
+    await expect(page.getByTestId('stats-all').locator('.rows dt')).toHaveText(['Days played', 'Days in a row now', 'Longest run of days', 'Days with all three played']);
     await expect(rows('stats-all')).toHaveText(['4', '2', '2', '1']);
-    await expect(page.getByTestId('stats-spider').locator('.rows dt')).toHaveText(['Today', 'Days done', 'Days in a row now', 'Average stars', 'Fewest moves']);
+    await expect(page.getByTestId('stats-spider').locator('.rows dt')).toHaveText(['Today', 'Days played', 'Days in a row now', 'Average stars', 'Fewest moves']);
     await expect(rows('stats-bridge')).toHaveText(['Not played yet', '4', '2', '2.5 of 3']);
     await expect(rows('stats-spider')).toHaveText(['Not played yet', '2', '1', '2.0 of 3', '100']);
     await expect(rows('stats-pyramid')).toHaveText(['Not played yet', '1', '0', '1.0 of 3', '40']);

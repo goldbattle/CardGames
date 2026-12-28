@@ -16,7 +16,7 @@ function findDeal() {
 test('one tap moves a card; a choice of places is offered when there are several; undo and restart work', async ({ page }) => {
   const { seed, many, none } = findDeal();
   await open(page, '#/spider', { save: { spider: { key: 'game', state: { seed, steps: [] } } } });
-  await expect(page.locator('.bar h1')).toContainText('Random game');
+  await expect(page.locator('.bar h1')).toContainText('Practice game');
   await expect(page.locator('.col')).toHaveCount(10);
   await expect(page.locator('.col .card')).toHaveCount(54);
 
@@ -40,11 +40,11 @@ test('one tap moves a card; a choice of places is offered when there are several
   await expect(page.getByTestId('moves')).toContainText('1');
   await expect(page.getByTestId(`col${many.to[1]}`).locator('.card')).toHaveCount(many.to[1] < 4 ? 7 : 6);
 
-  // the move survives a reload, and a stray tap on New game does not throw the game away
+  // the move survives a reload, and a stray tap on Practice game does not throw the game away
   await page.reload();
   await expect(page.getByTestId('moves')).toContainText('1');
   await page.getByRole('button', { name: 'Menu' }).click();
-  await page.getByRole('button', { name: 'New game' }).click();
+  await page.getByRole('button', { name: 'Practice game' }).click();
   await page.getByRole('button', { name: 'Keep playing' }).click();
   await expect(page.getByTestId('moves')).toContainText('1');
   await page.getByRole('button', { name: 'Undo' }).click();
@@ -62,7 +62,7 @@ test('one tap moves a card; a choice of places is offered when there are several
 
 test('hint points at a move; debug can play hints and jump to a near-win; winning it leads back to today\'s deal', async ({ page }) => {
   await open(page, '#/spider', { debug: true });
-  await expect(page.locator('.bar h1')).toContainText('Daily #');
+  await expect(page.locator('.bar h1')).toContainText('Daily game');
   await page.locator('[data-act="hint"]').click();
   await expect(page.getByTestId('status')).toContainText('Hint:');
   for (let i = 0; i < 5; i++) await page.getByRole('button', { name: 'Play the hint' }).click();
@@ -72,9 +72,9 @@ test('hint points at a move; debug can play hints and jump to a near-win; winnin
   await expect(page.getByTestId('runs')).toContainText('7 of 8');
   await page.getByTestId('col1').locator('.card').click(); // the Ace has exactly one place to go
   await expect(page.getByTestId('win')).toContainText('1 moves');
-  await expect(page.locator('dialog button')).toHaveText(['Try again', 'New game', 'Home']);
-  await page.getByRole('button', { name: 'Try again' }).click(); // back to today's deal
-  await expect(page.locator('.bar h1')).toContainText('Daily #');
+  await expect(page.locator('dialog button')).toHaveText(['Play again', 'Practice game', 'Home']);
+  await page.getByRole('button', { name: 'Play again' }).click(); // back to today's game
+  await expect(page.locator('.bar h1')).toContainText('Daily game');
 });
 
 test('tapping the card a hint points at makes the hinted move at once, with no "where to?" question', async ({ page }) => {
@@ -101,35 +101,34 @@ test('tapping the card a hint points at makes the hinted move at once, with no "
   await expect(page.locator('.here')).not.toHaveCount(0);
 });
 
-test('today\'s deal opens on a welcome: the goal, how it is scored, today\'s deal or a new game; a hint costs a star until the deal is begun again', async ({ page }) => {
+test('today\'s game opens on a welcome: the goal and how it is scored, with one way on; a practice game is in the menu; a hint costs a star until the game is begun again', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 635 }); // a small phone with the browser's bars showing
   await open(page, '#/spider', { welcome: true });
   const welcome = page.locator('dialog');
-  await expect(welcome).toContainText('Spider: today’s deal');
+  await expect(welcome).toContainText('Spider: today’s game');
   await expect(welcome).toContainText('Goal: build eight runs from King down to Ace');
-  await expect(welcome.locator('.rule li')).toHaveText(['★★★ no hints', '★★☆ 1 or 2 hints', '★☆☆ 3 to 5 hints', '☆☆☆ 6 or more hints']);
+  await expect(welcome.locator('.rule li')).toHaveText(['★★★ solved, no hints', '★★☆ solved, 1 or 2 hints', '★☆☆ more hints, or lost', '☆☆☆ started, not finished']);
   await expect(welcome).toContainText('as often as you like: your best try is kept');
   for (const choice of await welcome.locator('button').all()) await expect(choice).toBeInViewport({ ratio: 1 });
   expect(await welcome.locator('.dialog-body').evaluate(el => el.scrollHeight - el.clientHeight), 'nothing to scroll').toBeLessThanOrEqual(0);
-  // today's deal is the wide button, under the other two
-  const box = async (name: string) => (await page.getByRole('button', { name }).boundingBox())!;
-  const [help, fresh, today] = [await box('How to play'), await box('New game'), await box('Play today’s deal')];
-  expect(today.y).toBeGreaterThan(help.y + help.height - 1);
-  expect(today.width).toBeGreaterThan(1.5 * Math.max(help.width, fresh.width));
+  // one way on, the last button; nothing here starts another game by mistake
+  await expect(welcome.locator('button')).toHaveText(['How to play', 'Play today’s game']);
 
   // How to play leads back to the welcome, not into the game
   await page.getByRole('button', { name: 'How to play' }).click();
   await expect(page.locator('dialog')).toContainText('Spider — how to play');
   await page.getByRole('button', { name: 'Got it' }).click();
-  await expect(page.locator('dialog')).toContainText('Spider: today’s deal');
-
-  await page.getByRole('button', { name: 'New game' }).click();
-  await expect(page.locator('.bar h1')).toContainText('Random game');
-  await expect(page.getByTestId('stars')).toHaveCount(0); // a new game earns no stars
+  await expect(page.locator('dialog')).toContainText('Spider: today’s game');
+  await page.getByRole('button', { name: 'Play today’s game' }).click();
 
   await page.getByRole('button', { name: 'Menu' }).click();
-  await page.getByRole('button', { name: 'Today’s deal' }).click();
-  await expect(page.locator('.bar h1')).toContainText('Daily #');
+  await page.getByRole('button', { name: 'Practice game' }).click();
+  await expect(page.locator('.bar h1')).toContainText('Practice game · not counted for today');
+  await expect(page.getByTestId('stars')).toHaveCount(0); // a practice game earns no stars
+
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('button', { name: 'Daily game' }).click();
+  await expect(page.locator('.bar h1')).toContainText('Daily game');
   await expect(page.getByTestId('stars')).toHaveText('★★★');
   await page.locator('[data-act="hint"]').click();
   await page.locator('[data-act="hint"]').click(); // asked twice about the same position: one hint
@@ -138,8 +137,8 @@ test('today\'s deal opens on a welcome: the goal, how it is scored, today\'s dea
 
   // coming back to a deal under way: the welcome again, with the player's line of the rule marked
   await page.reload();
-  await expect(page.locator('dialog .rule .mine')).toHaveText('★★☆ 1 or 2 hints ← you');
-  await page.getByRole('button', { name: 'Continue today’s deal' }).click();
+  await expect(page.locator('dialog .rule .mine')).toHaveText('★★☆ solved, 1 or 2 hints ← you');
+  await page.getByRole('button', { name: 'Continue today’s game' }).click();
   await expect(page.locator('.col .card')).toHaveCount(64);
   await expect(page.getByTestId('stars')).toHaveText('★★☆');
 
@@ -149,4 +148,85 @@ test('today\'s deal opens on a welcome: the goal, how it is scored, today\'s dea
   await page.getByRole('button', { name: 'Start again' }).click();
   await expect(page.locator('.col .card')).toHaveCount(54);
   await expect(page.getByTestId('stars')).toHaveText('★★★');
+});
+
+const middle = async (of: import('@playwright/test').Locator) => {
+  const b = (await of.boundingBox())!;
+  return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+};
+
+test('a card can be dragged as well as tapped: put down on a column it fits it moves, anywhere else it goes back; a tap that slips is still a tap', async ({ page }) => {
+  const { seed, many, none } = findDeal();
+  await open(page, '#/spider', { pace: 1, save: { spider: { key: 'game', state: { seed, steps: [] } } } }); // as players have it: the double-tap guard is on
+  const card = page.locator(`[data-c="${many.c}"][data-i="${many.i}"]`);
+  const col = (c: number) => page.getByTestId('col' + c);
+  const moves = page.getByTestId('moves');
+  const status = page.getByTestId('status');
+  /** Press on the card, carry it to `to` (or `to` pixels to the right), have a look, let go. */
+  const drag = async (to: { x: number; y: number } | number, look = async () => {}) => {
+    const from = await middle(card);
+    const end = typeof to === 'number' ? { x: from.x + to, y: from.y } : to;
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(end.x, end.y, { steps: 6 });
+    await look();
+    await page.mouse.up();
+  };
+  const cards = (c: number) => (c < 4 ? 6 : 5); // as dealt
+
+  // carried to a column it does not fit: it follows the pointer, the columns it does fit are marked — and let go, it is back, with nothing said
+  const wrong = await middle(col(none.c).locator('.card').last());
+  await drag(wrong, async () => {
+    await expect(page.locator('.card.drag')).toHaveCount(1);
+    await expect(page.locator('.col.target')).toHaveCount(many.to.length);
+    const now = await middle(card);
+    expect(Math.abs(now.x - wrong.x) + Math.abs(now.y - wrong.y)).toBeLessThan(3);
+  });
+  await expect(page.locator('.card.drag, .col.target, .shake')).toHaveCount(0);
+  await expect(col(many.c).locator('.card')).toHaveCount(cards(many.c));
+  await expect(moves).toHaveText('Moves: 0');
+  await expect(status).toHaveText('Tap a card to move it.');
+
+  // a tap straight after is a tap as ever: the choice of places
+  await card.click();
+  await expect(page.locator('.here')).toHaveCount(many.to.length);
+
+  // dragged while the choice is on offer: where the card is put down decides
+  await drag(await middle(col(many.to[0]).locator('.card').last()));
+  await expect(moves).toHaveText('Moves: 1');
+  await expect(col(many.to[0]).locator('.card')).toHaveCount(cards(many.to[0]) + 1);
+  await expect(col(many.c).locator('.card')).toHaveCount(cards(many.c) - 1);
+  await expect(page.locator('.here, .card.drag, .col.target')).toHaveCount(0);
+  await expect(status).toHaveText('Tap a card to move it.'); // and the click a mouse sends after the drag tapped nothing
+
+  await page.waitForTimeout(300);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(moves).toHaveText('Moves: 0');
+  await page.waitForTimeout(300);
+
+  // an unsteady hand: the pointer slips a few pixels during a tap — still a tap, and the tap on a marker moves the card
+  await drag(12);
+  await expect(page.locator('.here')).toHaveCount(many.to.length);
+  await expect(moves).toHaveText('Moves: 0');
+  await page.waitForTimeout(300);
+  await col(many.to[1]).locator('.here').click();
+  await expect(moves).toHaveText('Moves: 1');
+  await expect(col(many.to[1]).locator('.card')).toHaveCount(cards(many.to[1]) + 1);
+});
+
+test('a finger carries a card too: the browser does not take the drag for a scroll and call it off', async ({ page, browserName, hasTouch }) => {
+  test.skip(browserName !== 'chromium' || !hasTouch, 'real touch events go through the DevTools protocol: the Chromium phone only');
+  const { seed, many } = findDeal();
+  await open(page, '#/spider', { save: { spider: { key: 'game', state: { seed, steps: [] } } } });
+  const devtools = await page.context().newCDPSession(page);
+  const finger = (type: 'touchStart' | 'touchMove' | 'touchEnd', at?: { x: number; y: number }) =>
+    devtools.send('Input.dispatchTouchEvent', { type, touchPoints: at ? [{ x: Math.round(at.x), y: Math.round(at.y) }] : [] });
+  const from = await middle(page.locator(`[data-c="${many.c}"][data-i="${many.i}"]`));
+  const to = await middle(page.getByTestId('col' + many.to[0]).locator('.card').last());
+  await finger('touchStart', from);
+  for (let k = 1; k <= 8; k++) await finger('touchMove', { x: from.x + ((to.x - from.x) * k) / 8, y: from.y + ((to.y - from.y) * k) / 8 });
+  await expect(page.locator('.card.drag')).toHaveCount(1);
+  await finger('touchEnd');
+  await expect(page.getByTestId('moves')).toHaveText('Moves: 1');
+  await expect(page.getByTestId('col' + many.to[0]).locator('.card')).toHaveCount((many.to[0] < 4 ? 6 : 5) + 1);
 });

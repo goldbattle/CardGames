@@ -4,6 +4,7 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   base: './', // works from any folder on any static host
   define: { __BUILD__: JSON.stringify(new Date().toISOString().slice(0, 16) + 'Z') }, // shown in the test log
+  build: { chunkSizeWarningLimit: 600 }, // the bridge solver (robot.ts) is half a megabyte, loaded only when a hand is played out
   preview: { allowedHosts: true }, // `npm run share` is reached by machine name (Tailscale, .local); only the public build is served
   plugins: [
     VitePWA({

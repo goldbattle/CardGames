@@ -58,8 +58,9 @@ export function tapped(e: MouseEvent, ignored: boolean) {
   const hit = at.closest<HTMLElement>('[data-act], a, button');
   // a tap falls through anything switched off (style.css), so that is found by position: the last one drawn under the finger
   const under = (b: HTMLElement, r = b.getBoundingClientRect()) => e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
-  const off = hit || at.closest('dialog') ? undefined : [...document.querySelectorAll<HTMLElement>('button:disabled')].reverse().find(b => under(b));
-  const el = hit ?? off;
+  // (the bridge screen as a whole hurries Coach along: a switched-off card or bid under the finger says more than that)
+  const off = (hit && hit.dataset.act !== 'hurry') || at.closest('dialog') ? undefined : [...document.querySelectorAll<HTMLElement>('button:disabled')].reverse().find(b => under(b));
+  const el = off ?? hit;
   const what = el
     ? [
         el.dataset.act ?? (el.matches('a') ? 'link ' + el.getAttribute('href') : 'button'),

@@ -30,14 +30,14 @@ test('debug mode writes down taps, the app\'s answers and the tester\'s notes, a
   const text = await readFile(await file.path(), 'utf8');
   for (const line of [
     /session .* built 20\d\d-.* \d+x\d+ @\d.* browser tab .*Mozilla/, // which build, which screen, which browser
-    /screen  #\/pyramid "Pyramid\s+Daily #\d+/,
+    /screen  #\/pyramid "Pyramid\s+Daily game · /,
     /deal    pyramid:20\d\d-\d\d-\d\d:\d+/, // the seed that sets the same deal up again
     /tap     tap p=0 "\w+ of \w+" at \d+,\d+/,
     /status  That card is still covered by the cards below it\. · Moves: 0/,
     /dialog  Add a note to the log/,
     /NOTE    The top card looks as if it can be tapped\. \/ It cannot\./,
     /tap     link #\/bridge at/,
-    /screen  #\/bridge "Bridge Coach\s+Daily #\d+ · /,
+    /screen  #\/bridge "Bridge Coach\s+Daily lesson · /,
     /coach   Welcome!/,
     /tap     continue "Continue ▶"/,
     /status  Your turn to bid: tap a call\./,

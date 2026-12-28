@@ -179,7 +179,7 @@ bubble paragraph, suit symbols typed directly (♠ ♥ ♦ ♣ — the app colou
    hand of the seat whose turn it is; everyone follows suit when able; each trick's winner leads the next.
 4. **Result**: `Declarer play` lessons must make the contract with the scripted play; `Defence`
    lessons must defeat it.
-5. **Double-dummy soundness** (Bo Haglund's DDS solver, a dev-only dependency): at *every* card
+5. **Double-dummy soundness** (Bo Haglund's DDS solver — the one that also plays the other hands when a lesson's hand is played out, `src/bridge/robot.ts`): at *every* card
    played by the player's side, the scripted card still reaches the goal against perfect play by
    the other side. The lesson line therefore never relies on an opponent's mistake after the
    opening lead.

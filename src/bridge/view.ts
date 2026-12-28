@@ -1,8 +1,8 @@
 // Bridge Coach screen: tutor chat + table. Interaction spec: docs/UX.md §3.
 import { cardHtml, SUIT, type SuitLetter } from '../cards';
 import * as store from '../store';
-import { button, debugAction, esc, fmt, modal, onAction, shell } from '../ui';
-import { accepts, after, compile, legalCall, playable, relabel as renamed, sameSide, SEAT_NAME, SEATS, SUITS } from './engine';
+import { button, debugAction, esc, fmt, modal, onAction, shell, starRule } from '../ui';
+import { accepts, after, compile, legalCall, legalCards, playable, relabel as renamed, sameSide, SEAT_NAME, SEATS, simulate, SUITS } from './engine';
 import { lessons } from './lessons';
 import type { Question, Seat, Step } from './types';
 
@@ -23,6 +23,9 @@ interface Save {
   slips: number;
 }
 
+const RULE = [[3, 'no wrong bid or card, no answer shown'], [2, 'one or two of those'], [1, 'more than two'], [0, 'started, not finished']] as const;
+/** Coach's speed: what the automatic delays are multiplied by (store.pace). */
+const SPEEDS = [['Relaxed', 1.6], ['Normal', 1], ['Quick', 0.5]] as const;
 const HELP = `<h2>Bridge — the basics</h2>
 <ul>
 <li>Four players; you are <b>South</b> and North is your partner. Everyone gets 13 cards.</li>
@@ -32,8 +35,9 @@ const HELP = `<h2>Bridge — the basics</h2>
 <li><b>Points:</b> Ace 4, King 3, Queen 2, Jack 1 — a quick way to judge how strong a hand is.</li>
 </ul>
 <p><b>Words Coach uses:</b> <b>major suits</b> are spades and hearts, <b>minor suits</b> diamonds and clubs. <b>Game</b> is a contract big enough to earn a bonus: 3NT (9 tricks), 4♥ or 4♠ (10 tricks). <b>Honours</b> are the A, K, Q, J and 10. To <b>cash</b> a card is simply to play a winner. A <b>stopper</b> is a card that stops the opponents running their suit. An <b>entry</b> is a card that gets the lead into a hand.</p>
-<p><b>Here:</b> Coach talks you through one hand. Tap a bid or a card when it is your turn. A wrong choice is never played — Coach explains and you try again. <b>Hint</b> gives a nudge, then the answer.</p>
-<p><b>Stars:</b> ★★★ for a lesson without a wrong bid or card and without the answer shown, ★★ with one or two, ★ with more. Today’s lesson counts for the day, and your best try is the one kept.</p>`;
+<p><b>Here:</b> Coach talks you through one hand. Tap a bid or a card when it is your turn. A wrong choice is never played — Coach explains and you try again. <b>Hint</b> gives a nudge, then the answer. A tap anywhere hurries Coach along, and <b>Coach’s speed</b> is in the Menu.</p>
+<p><b>Stars:</b></p>${starRule(RULE)}<p>Today’s lesson counts for the day, and your best try is the one kept.</p>
+<p><b>After the lesson</b> you can play the hand out yourself: every card of our side is your own choice, and Coach plays the other hands as well as they can be played. Your stars stay as they are.</p>`;
 
 const callText = (call: string) =>
   call === 'P' ? 'Pass' : call === 'X' ? 'Double' : call === 'XX' ? 'Redouble' : call[0] + (call[1] === 'N' ? 'NT' : fmt(SUIT[call[1] as SuitLetter].symbol));
@@ -53,6 +57,10 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
   const contract = c.contract!;
   const dummy = after(contract.declarer, 2);
   const need = contract.level + 6;
+  const ours: Seat[] = sameSide(contract.declarer, 'S') ? ['S', 'N'] : ['S']; // the hands the player plays when the hand is played out
+  /** "3NT by South: made — 9 tricks." */
+  const outcome = (tricks: number) =>
+    `<b>${callText(contract.level + contract.strain)} by ${SEAT_NAME[contract.declarer]}: ${tricks >= need ? `made${tricks > need ? ' with ' + (tricks - need) + ' extra' : ''} — ${tricks} tricks` : `down ${need - tricks}`}.</b>`;
 
   const steps: Ref[] = [{ t: 'intro' }];
   const withAsk = (s: Step, ref: Ref) => steps.push(...(s.ask ? [{ t: 'ask', q: s.ask } as Ref] : []), ref);
@@ -77,6 +85,12 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
   let timer = 0;
   let pending: (() => void) | undefined; // what the timer is waiting to do
   const wrongOptions = new Set<number>();
+  // the hand played out after the lesson: the cards so far — the player's own choice for our side, the solver's for the other hands
+  let free: string[] | null = null;
+  let tip = ''; // the card Hint marks there
+  let par = 0; // declarer's tricks when everyone plays as well as can be
+  let robot: typeof import('./robot') | undefined;
+  let closed = false; // the screen has been left
 
   const relabel = (text: string) => renamed(c, order, text);
   /** The player chose `card` where the script has another: the two change places. */
@@ -110,9 +124,7 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
       if (s.i === (lesson.autoFrom ?? 14) * 4 - 4) say('table', 'The rest is routine — watch it play out.');
       if (c.cards[s.i].say) coach(c.cards[s.i].say!);
     } else if (s.t === 'end') {
-      const made = c.made - need;
-      const result = !lesson.play ? '' : made >= 0 ? `made${made ? ' with ' + made + ' extra' : ''} — ${c.made} tricks` : `down ${-made}`;
-      if (result) say('table', `<b>${callText(contract.level + contract.strain)} by ${SEAT_NAME[contract.declarer]}: ${result}.</b>`);
+      if (lesson.play) say('table', outcome(c.made));
       coach(lesson.summary);
       say('table', `<b>Remember:</b> ${fmt(lesson.idea)}`);
     }
@@ -187,9 +199,9 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
     render(); // with the typing dots
     later(() => {
       const chars = log[shown++].html.replace(/<[^>]*>/g, '').length;
-      due = performance.now() + Math.max(1500, 90 * chars) * store.pace(); // about 120 words a minute: a beginner's pace, with the cards to look at as well
+      due = performance.now() + Math.max(1000, 55 * chars) * store.pace(); // about 200 words a minute at Coach's normal speed (the Menu has a slower and a faster one)
       deliver(next);
-    }, 700);
+    }, 500);
   }
   /** Coach answers a tap at once. */
   function reply(text?: string) {
@@ -212,14 +224,100 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
     enter(pos);
     keep();
     deliver(() => {
-      if (s.t !== 'end' && !waiting(s)) later(done, s.t === 'contract' ? 1200 : 900);
+      if (s.t === 'end') later(celebrate, 0); // once the summary has had its reading time
+      else if (!waiting(s)) later(done, s.t === 'contract' ? 1000 : 700);
       render();
     });
+  }
+
+  /** What a dialog's button asked for: an address to go to, or one of the screen's actions. */
+  const choose = (a: string) => (a.startsWith('#') ? void (location.hash = a) : a ? void on(a) : undefined);
+  const NEXT = [{ label: 'Next lesson ▶', value: 'next' }, { label: 'Home', value: '#/', primary: true }];
+
+  /** The lesson is finished: its stars, what to remember and what next, as Spider and Pyramid end (daily.ts). */
+  async function celebrate() {
+    const [mine, today] = [score(), isDaily ? store.stars('bridge', day)! : 0];
+    choose(
+      await modal(
+        `<h2>🎉 Lesson complete</h2><p class="stars big" data-testid="lesson-stars">${stars(mine)}</p>${starRule(RULE, mine)}
+        <p><b>Remember:</b> ${fmt(lesson.idea)}</p>
+        <p>${today > mine ? `Your best today is still ${stars(today)}. ` : isDaily ? 'That is today’s lesson done. ' : ''}Now you can play the hand out yourself: Coach plays the other hands.</p>`,
+        [{ label: 'Play the hand out', value: 'out' }, ...NEXT],
+        'welcome',
+      ),
+    );
+  }
+
+  // ---------- the hand played out after the lesson: every card of our side is the player's own choice (docs/UX.md §3) ----------
+
+  const table = () => simulate(c.hands, free!, after(contract.declarer), contract.strain);
+
+  async function playOut() {
+    stop();
+    try {
+      robot ??= await import('./robot');
+      await robot.ready();
+    } catch {
+      return closed || reply('Sorry — the hand cannot be played out on this device.');
+    }
+    if (closed) return;
+    free = [];
+    tip = '';
+    hold = false;
+    par = 13 - Math.max(...robot.options(c, []).values()); // the defenders lead: what they cannot take is declarer's
+    say('table', `Playing the hand out — <b>${callText(contract.level + contract.strain)}</b> by ${SEAT_NAME[contract.declarer]}: ${need} tricks to make. ${SEAT_NAME[after(contract.declarer)]} leads.`);
+    coach(`The hand is yours: you play ${ours.length > 1 ? 'our two hands' : 'your own cards'}, and I play the other ${ours.length > 1 ? 'two' : 'three'} as well as they can be played. Nothing is marked this time, and **Hint** shows the best card.`);
+    shown = log.length;
+    turn();
+  }
+
+  /** Whoever is on turn plays: the solver after a moment, the player when they tap. */
+  function turn() {
+    render();
+    if (!ours.includes(table().turn)) later(() => play(robot!.best(c, free!)), 700);
+  }
+
+  function play(card: string) {
+    stop();
+    tip = '';
+    free!.push(card);
+    const n = free!.length;
+    if (n % 4) return turn();
+    const t = table();
+    say('table', `Trick ${n / 4}: ${[4, 3, 2, 1].map(k => `${t.seats[n - k]} ${chip(free![n - k])}`).join(' ')} — <b>${SEAT_NAME[t.winners[n / 4 - 1]]} wins</b>`);
+    shown = log.length;
+    hold = true;
+    render();
+    later(() => {
+      hold = false;
+      if (n < 52) turn();
+      else void playedOut();
+    }, 1200);
+  }
+
+  /** All thirteen tricks are played: the result, against what best play by everyone gives. */
+  async function playedOut() {
+    const tricks = table().winners.filter(w => sameSide(w, contract.declarer)).length;
+    const [mine, best] = ours.length > 1 ? [tricks, par] : [13 - tricks, 13 - par];
+    const verdict = `You took **${mine}** trick${mine === 1 ? '' : 's'}${mine < best ? `; best play takes ${best}` : ' — as many as best play can take'}.`;
+    free = null; // back to the lesson's last screen: all four hands, and what to do next
+    say('table', outcome(tricks));
+    coach(verdict);
+    shown = log.length;
+    render();
+    choose(
+      await modal(
+        `<h2>${(tricks >= need) === ours.length > 1 ? '🎉 Well played' : 'Hand played out'}</h2><p data-testid="played-out">${outcome(tricks)}</p><p>${fmt(verdict)}</p>`,
+        [{ label: 'Play it out again', value: 'out' }, ...NEXT],
+        'welcome',
+      ),
+    );
   }
 
   /** The action at steps[pos] has happened. */
   function done() {
     due = 0; // the player has moved on, or the reading time is over
+    if (isDaily) store.played('bridge', day); // from the first step the day counts for the streak
     const s = steps[pos];
     complete(pos);
     pos++;
@@ -230,7 +328,7 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
         later(() => {
           hold = false;
           run();
-        }, 1500);
+        }, 1200);
         render();
       });
     } else run();
@@ -240,6 +338,7 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
     stop();
     log = [];
     hold = false;
+    free = null;
     due = 0;
     const played = order; // the player's swaps are re-made one by one, so each old message names the cards it named then
     order = c.order.slice();
@@ -275,6 +374,7 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
   }
 
   function tapCard(card: string) {
+    if (free) return busy() || !ours.includes(table().turn) ? undefined : play(card);
     const s = steps[pos];
     if (s.t !== 'card' || !waiting(s) || busy()) return;
     if (accepts(c, order, s.i, card)) {
@@ -295,6 +395,12 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
   }
 
   function hint() {
+    if (free) {
+      if (busy() || tip || !ours.includes(table().turn)) return;
+      tip = robot!.best(c, free);
+      log.push({ who: 'coach', html: `The best card here is the <b>${cardText(tip)}</b> — it is highlighted.` });
+      return reply();
+    }
     const s = steps[pos];
     if ((s.t !== 'call' && s.t !== 'card') || !waiting(s) || busy()) return;
     const meta = s.t === 'call' ? c.calls[s.i] : c.cards[s.i];
@@ -326,22 +432,28 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
 
   function render() {
     const s = steps[pos];
-    const played = count('card');
+    const F = free && table(); // the hand played out: who has played what
+    const cards = free ?? order; // the cards played, in order
+    const seats = F ? F.seats : c.seats;
+    const winners = F ? F.winners : c.winners;
+    const played = free ? free.length : count('card');
     const callsDone = count('call');
-    const inPlay = pos > steps.findIndex(x => x.t === 'contract');
-    const ended = s.t === 'end' && !hold; // the last trick stays on the table first, like every other
-    const gone = new Set(order.slice(0, played));
+    const inPlay = !!F || pos > steps.findIndex(x => x.t === 'contract');
+    const ended = !F && s.t === 'end' && !hold; // the last trick stays on the table first, like every other
+    const gone = new Set(cards.slice(0, played));
     const left = (seat: Seat) => c.hands[seat].filter(x => !gone.has(x));
     const typing = shown < log.length;
-    const myTurn = waiting(s) && !busy();
-    const choosing = myTurn && (s.t === 'call' || s.t === 'card'); // a call or a card is wanted, not an answer in the conversation
-    const turnSeat = s.t === 'card' ? c.seats[s.i] : null; // whose cards are live (nobody's during the bidding)
-    const canPlay = s.t === 'card' && myTurn ? playable(c, order, s.i) : [];
-    const answer = revealed && s.t === 'card' ? order[s.i] : revealed && s.t === 'call' ? c.calls[s.i].call : '';
+    const turnSeat = F ? (played < 52 ? F.turn : null) : s.t === 'card' ? c.seats[s.i] : null; // whose cards are live (nobody's during the bidding)
+    const myTurn = (F ? !!turnSeat && ours.includes(turnSeat) : waiting(s)) && !busy();
+    const cardTurn = myTurn && (!!F || s.t === 'card');
+    const choosing = cardTurn || (myTurn && s.t === 'call'); // a call or a card is wanted, not an answer in the conversation
+    const canPlay = !myTurn ? [] : F ? legalCards(left(turnSeat!), played % 4 ? cards[played - (played % 4)] : null) : s.t === 'card' ? playable(c, order, s.i) : [];
+    const answer = F ? tip : revealed && s.t === 'card' ? order[s.i] : revealed && s.t === 'call' ? c.calls[s.i].call : '';
 
     const role = (seat: Seat) =>
       seat === 'S' ? ' (you)' : !inPlay ? (seat === 'N' ? ' (partner)' : '') : seat === dummy ? ' (dummy)' : seat === contract.declarer ? ' (declarer)' : seat === 'N' ? ' (partner)' : '';
-    const visible = (seat: Seat) => seat === 'S' || showAll || (seat === dummy && played > 0);
+    // played out with North as declarer, North's cards are the player's to play as well
+    const visible = (seat: Seat) => seat === 'S' || showAll || (seat === dummy && played > 0) || (!!F && seat === 'N' && ours.includes(seat) && seat !== dummy);
     const cardsRow = (seat: Seat) =>
       `<div class="hand" data-testid="hand-${seat}">${sortHand(left(seat))
         .map(card =>
@@ -349,7 +461,7 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
             rankNumber(card),
             card[0] as SuitLetter,
             `data-act="play" data-card="${card}" ${turnSeat === seat && canPlay.includes(card) ? '' : 'disabled'}`,
-            [myTurn && s.t === 'card' && !(turnSeat === seat && canPlay.includes(card)) ? 'dim' : '', answer === card ? 'hint' : '', shake === card ? 'shake' : ''].join(' '),
+            [cardTurn && !(turnSeat === seat && canPlay.includes(card)) ? 'dim' : '', answer === card ? 'hint' : '', shake === card ? 'shake' : ''].join(' '),
           ),
         )
         .join('')}</div>`;
@@ -380,27 +492,29 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
         </div>`;
     } else {
       const from = hold ? played - 4 : played - (played % 4);
-      const winner = hold ? c.winners[(played >> 2) - 1] : null;
+      const winner = hold ? winners[(played >> 2) - 1] : null;
       centre = `<div class="trick" data-testid="trick">${SEATS.map(seat => {
-        const i = c.seats.findIndex((x, k) => k >= from && k < played && x === seat);
+        const i = seats.findIndex((x, k) => k >= from && k < played && x === seat);
         return `<div class="trick-${seat} ${winner === seat ? 'won' : ''}">${
-          i < 0 ? `<span class="slot"><small>${seat}</small></span>` : cardHtml(rankNumber(order[i]), order[i][0] as SuitLetter, 'disabled')
+          i < 0 ? `<span class="slot"><small>${seat}</small></span>` : cardHtml(rankNumber(cards[i]), cards[i][0] as SuitLetter, 'disabled')
         }</div>`;
       }).join('')}</div>`;
     }
 
-    const tricks = c.winners.slice(0, played >> 2);
-    const ours = tricks.filter(w => sameSide(w, 'S')).length;
+    const tricks = winners.slice(0, played >> 2);
+    const won = tricks.filter(w => sameSide(w, 'S')).length;
     const info = !inPlay
       ? `Dealer: ${SEAT_NAME[lesson.dealer]}`
       : `<span><b>${callText(contract.level + contract.strain)}</b> by ${SEAT_NAME[contract.declarer]}</span>` +
-        (lesson.play ? `<i> · </i><span class="tricks"><span>Tricks — </span><span>we: <b data-testid="ours">${ours}</b></span> <span>they: <b>${tricks.length - ours}</b></span></span>` : '');
+        (lesson.play || F ? `<i> · </i><span class="tricks"><span>Tricks — </span><span>we: <b data-testid="ours">${won}</b></span> <span>they: <b>${tricks.length - won}</b></span></span>` : '');
     const status = ended
       ? `Lesson complete ${stars(score())}`
       : hold
-        ? `${SEAT_NAME[c.winners[(played >> 2) - 1]]} wins the trick.`
+        ? `${SEAT_NAME[winners[(played >> 2) - 1]]} wins the trick.`
         : typing
           ? 'Coach is typing…'
+        : F
+          ? myTurn ? `Your turn: tap a card in ${turnSeat === 'S' ? 'your hand' : turnSeat === dummy ? 'dummy' : 'North’s hand'}.` : `${SEAT_NAME[turnSeat!]} to play…`
         : s.t === 'intro' || s.t === 'ask'
           ? s.t === 'intro' ? 'Tap Continue when you are ready.' : 'Tap your answer to the question.'
           : s.t === 'call'
@@ -409,26 +523,30 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
               ? myTurn ? (c.seats[s.i] === 'N' ? 'Your turn: tap a card in dummy.' : 'Your turn: tap a card in your hand.') : `${SEAT_NAME[c.seats[s.i]]} to play…`
               : 'The bidding is over.';
 
-    const actions = busy()
+    const actions = busy() || F
       ? '' // nothing to tap until the finished trick has cleared and Coach has finished
       : ended
-      ? button('again', 'Play again') + button('next', 'Next lesson ▶', { cls: 'primary' })
+      ? button('again', 'Play again') + button('out', 'Play the hand out') + button('next', 'Next lesson ▶') + '<a class="btn primary" href="#/">Home</a>' // the menu is not needed to leave
       : s.t === 'intro'
         ? button('continue', 'Continue ▶', { cls: 'primary' })
         : '';
     // the answers to a question are part of the conversation, straight under it
-    const options = s.t === 'ask' && !busy()
+    const options = !F && s.t === 'ask' && !busy()
       ? `<div class="options">${s.q.options.map((o, k) => button('option', fmt(relabel(o)), { cls: wrongOptions.has(k) ? 'no' : '', disabled: wrongOptions.has(k), attrs: `data-k="${k}"` })).join('')}</div>`
       : '';
     root.innerHTML = shell({
       title: 'Bridge Coach',
-      sub: (isDaily ? `Daily #${store.dayNumber(day)} · ` : '') + esc(lesson.title),
-      menu: [{ label: '⟲ Restart', value: 'restart', disabled: pos === 0 }, { label: 'All bridge lessons', value: '#/lessons' }],
+      sub: (isDaily ? 'Daily lesson · ' : '') + esc(lesson.title),
+      menu: [
+        { label: '⟲ Restart', value: 'restart', disabled: pos === 0 },
+        { label: 'All bridge lessons', value: '#/lessons' },
+        { label: `Coach’s speed: ${(SPEEDS.find(([, x]) => x === store.pace()) ?? SPEEDS[1])[0]}`, value: 'speed' },
+      ],
       debugTools: button('dbg-next', 'Play next step for me') + button('dbg-end', 'Skip to end') + button('dbg-all', showAll ? 'Hide hands' : 'Show all four hands') + button('dbg-layout', store.stacked() ? 'Layout: one column' : 'Layout: side by side'),
-      body: `<div class="bridge is-${ended ? 'ended' : inPlay ? 'playing' : 'bidding'}">
+      body: `<div class="bridge is-${ended ? 'ended' : inPlay ? 'playing' : 'bidding'}" data-act="hurry">
         <aside class="chat">
           <div class="coach-head"><span class="avatar">♠</span><span><b>Coach</b><small>${esc(lesson.category)} · ${esc(lesson.title)}</small></span></div>
-          <div class="log" data-testid="log" data-act="hurry">
+          <div class="log" data-testid="log">
             ${log.slice(0, shown).map((m, k) => `<div class="msg ${m.who} ${k >= drawn ? 'new' : ''}">${m.html}</div>`).join('')}
             ${typing ? `<div class="msg typing" data-testid="typing"><i></i><i></i><i></i><small>tap to hurry</small></div>` : options}
           </div>
@@ -457,11 +575,21 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
     if (last && !busy() && (ended || s.t === 'ask')) page.scrollTop = Math.min(page.scrollTop, last.offsetTop - page.offsetTop - 8);
   }
 
-  onAction(root, async (a, el) => {
+  const on = async (a: string, el?: HTMLElement) => {
     if (debugAction(a)) return;
-    if (a === 'play') tapCard(el.dataset.card!);
-    else if (a === 'call') tapCall(el.dataset.call!);
-    else if (a === 'option') tapOption(+el.dataset.k!);
+    if (a === 'play') tapCard(el!.dataset.card!);
+    else if (a === 'call') tapCall(el!.dataset.call!);
+    else if (a === 'option') tapOption(+el!.dataset.k!);
+    else if (a === 'out') void playOut();
+    else if (a === 'speed') {
+      const speed = await modal(
+        '<h2>Coach’s speed</h2><p>How long Coach leaves you to read each message, and how fast the cards are played. A tap anywhere always hurries Coach along.</p>',
+        SPEEDS.map(([label, x]) => ({ label, value: String(x), primary: x === store.pace() })),
+        'menu',
+      );
+      if (speed) store.setPace(+speed);
+      render();
+    }
     else if (a === 'continue' && steps[pos].t === 'intro' && !busy()) done();
     else if (a === 'hurry') hurry();
     else if (a === 'hint') hint();
@@ -475,7 +603,8 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
       ]);
       if (yes) restart();
     } else if (a === 'dbg-next') {
-      if (!hold && steps[pos].t !== 'end') {
+      if (free) hold || play(robot!.best(c, free));
+      else if (!hold && steps[pos].t !== 'end') {
         stop();
         shown = log.length;
         done();
@@ -488,7 +617,8 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
       showAll = !showAll;
       render();
     }
-  });
+  };
+  onAction(root, on);
   window.onresize = () => render(); // a phone turned on its side changes what scrolls: the newest is brought back into view
 
   const saved = store.load<Save>('bridge:' + lesson.id, mark);
@@ -503,5 +633,8 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
     }
   } else run();
 
-  return stop;
+  return () => {
+    closed = true;
+    stop();
+  };
 }

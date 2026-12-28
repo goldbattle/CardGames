@@ -1,4 +1,4 @@
-import { expect, goHome, open, test } from './fixtures';
+import { expect, goHome, open, pastResult, test } from './fixtures';
 
 test('a whole lesson by hand: wrong bid, hints, question, wrong card, equivalent card, resume after reload, stars', async ({ page }) => {
   await open(page, '#/bridge/count-winners');
@@ -64,6 +64,12 @@ test('a whole lesson by hand: wrong bid, hints, question, wrong card, equivalent
   await expect(log).toContainText('Remember:');
   await expect(status).toContainText('★☆☆'); // four slips: wrong bid, revealed answer, two wrong cards
   await expect(page.locator('.deal .dg')).toHaveCount(4); // all four hands shown at the end
+  // the result, as Spider and Pyramid give theirs: the stars with the rule they follow, what to remember, and what next
+  await expect(page.locator('dialog')).toContainText('Lesson complete');
+  await expect(page.getByTestId('lesson-stars')).toHaveText('★☆☆');
+  await expect(page.locator('dialog .rule .mine')).toHaveText('★☆☆ more than two ← you');
+  await expect(page.locator('dialog')).toContainText('Remember: In no-trumps, count the tricks you can take right now.');
+  await expect(page.locator('dialog button')).toHaveText(['Play the hand out', 'Next lesson ▶', 'Home']);
 
   await page.goto('/#/lessons');
   await expect(page.getByTestId('lesson-count-winners')).toContainText('★☆☆');
@@ -112,8 +118,9 @@ test('every lesson can be stepped through to its summary without errors', async 
     await page.goto('/#/bridge/' + id);
     const status = page.getByTestId('status');
     for (let i = 0; i < 400 && !(await status.textContent())!.includes('Lesson complete'); i++)
-      await page.getByRole('button', { name: 'Play next step for me' }).click();
+      await page.getByRole('button', { name: 'Play next step for me' }).click({ timeout: 1000 }).catch(() => {}); // the last steps play themselves: the result may be over the button by now
     await expect(status, id).toContainText('Lesson complete ★★★');
+    await pastResult(page);
     // and the shortcut gets to the same place
     await page.getByRole('button', { name: 'Play again' }).click();
     await page.getByRole('button', { name: 'Skip to end' }).click();
@@ -126,10 +133,119 @@ test('today\'s lesson is recorded on the home screen; debug can reveal all four 
   await page.getByRole('button', { name: 'Show all four hands' }).click();
   await page.getByRole('button', { name: 'Skip to end' }).click();
   await expect(page.getByTestId('status')).toContainText('Lesson complete');
-  await goHome(page);
+  await expect(page.locator('dialog')).toContainText('That is today’s lesson done.');
+  await page.locator('dialog').getByRole('button', { name: 'Home' }).click(); // no need for the menu to leave
   await expect(page.getByTestId('tile-bridge')).toContainText('Done today — ★★★');
-  await expect(page.getByTestId('today')).toContainText(/1 of 3 done today\. New deals in (\d+ h )?\d+ min\./);
+  await expect(page.getByTestId('today')).toContainText(/1 of 3 done today\. Next games in (\d+ h )?\d+ min\./);
+
+  // closed without a choice, the dialog leaves the same ways out on the screen itself
+  await page.getByTestId('tile-bridge').click();
+  await page.getByRole('button', { name: 'Skip to end' }).click();
+  await pastResult(page);
+  await expect(page.getByTestId('actions').locator('.btn')).toHaveText(['Play again', 'Play the hand out', 'Next lesson ▶', 'Home']);
+  await page.getByTestId('actions').getByRole('link', { name: 'Home' }).click();
+  await expect(page.getByTestId('title')).toBeVisible();
 });
+
+test('a lesson begun and left counts as played today, for the streak, with no stars until it is finished', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-03-10T10:00:00'));
+  await open(page, '#/bridge', { results: { bridge: { '2027-03-09': 3 } } });
+  await goHome(page);
+  await expect(page.getByTestId('tile-bridge')).toContainText('Not played yet today'); // looking is not playing
+  await page.getByTestId('tile-bridge').click();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await goHome(page);
+  const tile = page.getByTestId('tile-bridge');
+  await expect(tile).toContainText('Played today, not finished — ☆☆☆ · 2 days in a row');
+  await expect(tile).toContainText('Continue');
+  await expect(tile).not.toHaveClass(/done/);
+  await expect(page.getByTestId('today')).toContainText('0 of 3 done today.');
+  await expect(page.getByTestId('stats')).toContainText('2 days in a row · 2 days played');
+});
+
+test('after the lesson the hand can be played out: every card of ours is the player\'s own, the other hands play as well as can be, and the result is weighed against best play', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.clock.setFixedTime(new Date('2026-01-02T12:00:00')); // day 2: this bidding lesson is the day's
+  await open(page, '#/bridge/open-1nt');
+  const status = page.getByTestId('status');
+  const marked = page.locator('.card.hint, .call.hint');
+  /** Plays as Hint says until `done` shows. */
+  const follow = async (done: import('@playwright/test').Locator) => {
+    for (let n = 0; n < 150 && !(await done.count()); n++) {
+      await expect(status.or(done).first()).toContainText(/Your turn|Tap |Lesson complete|played/); // not while a card or a finished trick is pending
+      if (await done.count()) return;
+      const now = (await status.textContent())!;
+      if (now.includes('Continue')) await page.getByRole('button', { name: 'Continue' }).click();
+      else if (now.includes('answer')) await page.locator('[data-act=option]:not([disabled])').first().click();
+      else if (now.includes('Your turn')) {
+        while (!(await marked.count())) await page.getByRole('button', { name: 'Hint' }).click();
+        await marked.click();
+      }
+    }
+  };
+  await follow(page.getByTestId('lesson-stars'));
+  const earned = await page.getByTestId('lesson-stars').textContent(); // the hints asked for on the way cost stars
+  await expect(page.getByTestId('info')).not.toContainText('Tricks'); // a bidding lesson: no card has been played
+  await page.locator('dialog').getByRole('button', { name: 'Play the hand out' }).click();
+  await expect(page.getByTestId('log')).toContainText('Playing the hand out — 3NT by South: 9 tricks to make. West leads.');
+  await expect(status).toContainText('Your turn: tap a card in dummy.'); // West has led, and dummy is down
+  await expect(page.getByTestId('hand-N').locator('.card')).toHaveCount(13);
+  await expect(page.getByTestId('trick').locator('.card')).toHaveCount(1);
+
+  // a card of the player's own choosing is simply played: nothing is refused here, and nothing is marked
+  const own = page.getByTestId('hand-N').locator('.card:not([disabled])').first();
+  const card = await own.getAttribute('data-card');
+  await own.click();
+  await expect(page.getByTestId('trick').locator(`[aria-label]`)).not.toHaveCount(1);
+  await expect(page.getByTestId('hand-N').locator(`[data-card="${card}"]`)).toHaveCount(0);
+
+  await follow(page.getByTestId('played-out'));
+  await expect(page.getByTestId('played-out')).toContainText(/3NT by South: (made|down)/);
+  await expect(page.locator('dialog')).toContainText(/You took \d+ tricks?(; best play takes \d+| — as many as best play can take)\./);
+  await expect(page.locator('dialog button')).toHaveText(['Play it out again', 'Next lesson ▶', 'Home']);
+  await expect(page.getByTestId('log')).toContainText('Trick 13:');
+  await expect(page.getByTestId('ours')).toHaveCount(0); // back on the lesson's last screen, all four hands showing
+  await page.locator('dialog').getByRole('button', { name: 'Home' }).click();
+  await expect(page.getByTestId('tile-bridge')).toContainText(`Done today — ${earned}`); // playing it out changed nothing about the stars
+});
+
+test('Coach\'s speed is the player\'s to choose, in the menu', async ({ page }) => {
+  await open(page, '#/bridge/count-winners', { pace: 1 });
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.waitForTimeout(300);
+  await page.getByRole('button', { name: 'Coach’s speed: Normal' }).click();
+  await expect(page.locator('dialog')).toContainText('A tap anywhere always hurries Coach along.');
+  await page.waitForTimeout(300);
+  await page.getByRole('button', { name: 'Quick' }).click();
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('dailydeal.v1')!).pace)).toBe(0.5);
+  await page.waitForTimeout(300);
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await expect(page.getByRole('button', { name: 'Coach’s speed: Quick' })).toBeVisible();
+});
+
+for (const [size, debug] of [[{ width: 1366, height: 600 }, false], [{ width: 1366, height: 650 }, true], [{ width: 1160, height: 610 }, true]] as const)
+  test(`on a low, wide screen (a Chromebook: ${size.width}×${size.height}${debug ? ', debug bar on' : ''}) the table takes the height there is: your hand is never below the fold`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await open(page, '#/bridge/count-winners', { debug });
+    const status = page.getByTestId('status');
+    const seen = new Set<string>();
+    for (let n = 0; n < 40 && seen.size < 2; n++) {
+      await expect(status).toContainText(/Your turn|Tap /);
+      const now = (await status.textContent())!;
+      if (now.includes('Continue')) await page.getByRole('button', { name: 'Continue' }).click();
+      else if (now.includes('answer')) await page.locator('[data-act=option]:not([disabled])').first().click();
+      else {
+        seen.add(now.includes('bid') ? 'bid' : 'play');
+        for (const el of [page.getByTestId('hand-S'), now.includes('bid') ? page.getByTestId('bidbox') : page.getByTestId('hand-N'), page.getByRole('button', { name: 'Hint' })])
+          await expect(el, now).toBeInViewport({ ratio: 1 });
+        expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), now + ': nothing to scroll').toBeLessThanOrEqual(0);
+        const marked = page.locator('.card.hint, .call.hint');
+        while (!(await marked.count())) await page.getByRole('button', { name: 'Hint' }).click();
+        await marked.click();
+      }
+    }
+    expect([...seen].sort()).toEqual(['bid', 'play']);
+  });
 
 test('debug auto-play plays a bridge lesson by itself to the end, then stops', async ({ page }) => {
   await open(page, '#/bridge/open-1nt', { debug: true });

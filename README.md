@@ -3,7 +3,7 @@
 Three daily card games in one web app for a phone or a computer: **Bridge Coach**, a tutor that walks you through
 one bridge deal a day and teaches one idea with it; **Spider** (one suit); and **Pyramid**. Every day brings a new
 deal of each, the same for everyone, and each can be played again as often as you like. It installs on an iPhone
-or Android home screen and then works offline. Everything is a single tap — no dragging, no typing, no account.
+or Android home screen and then works offline. Everything is a single tap — no dragging needed, no typing, no account.
 This entire app is vibe coded, the bridge lessons included: they were checked by a card-play solver and by AI
 reviewers, not by a bridge teacher, so take the teaching as a friendly beginner's guide.
 
@@ -21,8 +21,9 @@ reviewers, not by a bridge teacher, so take the teaching as a friendly beginner'
 - **Hints everywhere**, for players who do not know the games: a nudge in words first, then the answer.
 - **Made for unhurried fingers**: big cards and buttons, a line that always says what to do next, a question
   before anything is cleared, and a shaky double-tap counts as one tap.
-- **Stars for each daily**: up to three, with streaks and a stats screen. A deal solved without a hint earns
-  all three; there is no clock, Undo is free, and a daily can be tried again — the best try of the day counts.
+- **Stars for each daily game**: up to three, with a playing streak and a stats screen. Solved without a hint
+  earns all three, a game played until it is lost keeps one, and a day counts for the streak from the first
+  move; there is no clock, Undo is free, and a daily game can be played again — the best try of the day counts.
 - **Remembers where you were**, keeps your results and streaks, and stores all of it on the device only.
 - **Debug mode** for testing without being an expert: let a game play itself, play one step, solve it, show all
   four bridge hands, or move to another day.
@@ -70,3 +71,9 @@ say what every tap does on a phone and on a desktop, and there is a spec for eac
 <p align="center"><img src="docs/screenshots/bridge-desktop.png" width="98%" alt="A bridge lesson on a desktop: Coach on the left, the table on the right"></p>
 
 The pictures are re-taken with `node scripts/screens.mjs` while `npm run preview` is running.
+
+## Third-party software
+
+The bridge solver is Bo Haglund and Soren Hein's DDS, through the [bridge-dds](https://www.npmjs.com/package/bridge-dds)
+package (Apache License 2.0). It is shipped inside the app to play the other hands when a lesson's hand is played out;
+its licence travels with the app as `third-party/bridge-dds-LICENSE.txt` (in `public/third-party/`).

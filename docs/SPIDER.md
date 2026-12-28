@@ -38,6 +38,10 @@ All return new states; the view keeps a history stack for Undo and saves it to `
 3. `T` empty → shake, "The 7 needs an 8 or an empty column."
 4. one target → move. Several → selection mode; tapping a marked column moves, anything else cancels.
 
+A card can also be **dragged** (pointer events: mouse, finger, pen). The targets are those of a tap on
+the same card; the column the card is let go over picks one of them, and any other place puts the
+cards back. The drag only moves the cards on screen — the table is drawn again when they are let go.
+
 ## Hint
 
 Score every legal move, suggest the highest; ties → leftmost.
@@ -65,11 +69,12 @@ three by people and nearly always with Undo.
 
 ## Daily deal
 
-`seed = "spider:" + YYYY-MM-DD`. A new game uses a random seed. Results stored per date: the fewest
+`seed = "spider:" + YYYY-MM-DD`. A practice game uses a random seed. Results stored per date: the fewest
 moves taken to win (`results.spider`) and the most stars earned (`results['spider.stars']`) — the
 deal can be tried as often as the player likes, and the best try of the day is kept. Stars come
-from the hints asked for on that try — ★★★ none, ★★☆ one or two, ★☆☆ three to five, ☆☆☆ six or more
-(`src/daily.ts`, which also holds the welcome, solved and no-moves dialogs shared with Pyramid;
+from the hints asked for on that try — ★★★ none, ★★☆ one or two, ★☆☆ more; a game played until no move is left
+keeps ★☆☆ too, and one begun and not finished has ☆☆☆ and counts as played for the streak
+(`src/daily.ts`, which also holds the welcome, solved and lost dialogs shared with Pyramid;
 docs/UX.md §2). The hints used are saved with the game in progress, so closing the app does not
 give a star back; a deal begun again is a new try.
 

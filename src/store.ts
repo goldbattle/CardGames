@@ -55,6 +55,10 @@ export const debug = () => data.debug;
 /** Everything saved, as text (for the test log). */
 export const snapshot = () => JSON.stringify(data);
 export const pace = () => data.pace;
+export function setPace(pace: number) {
+  data.pace = pace;
+  write();
+}
 export const stacked = () => data.stacked;
 export function setStacked(on: boolean) {
   data.stacked = on;
@@ -81,11 +85,20 @@ export function setResult(game: string, key: string, score: number) {
   (data.results[game] ??= {})[key] = score;
   write();
 }
-/** Stars (0–3) for a day's deal, undefined while it is not finished. Bridge keeps its stars as the result; Spider and Pyramid keep
- *  their moves as the result and the stars beside it — a deal solved before stars were kept counts as one. */
+/** Stars (0–3) for a day's game, undefined while it is not played. A game begun and not finished has none (0), and so has one
+ *  solved with too many hints. Bridge keeps its stars as the result; Spider and Pyramid keep their moves as the result and the
+ *  stars beside it — a deal solved before stars were kept counts as one. */
 const starsIn = (results: Data['results'], game: string, date: string): number | undefined =>
-  game === 'bridge' ? results.bridge?.[date] : (results[game + '.stars']?.[date] ?? (results[game]?.[date] ? 1 : undefined));
+  game === 'bridge' ? results.bridge?.[date] : (results[game + '.stars']?.[date] ?? (Number.isFinite(results[game]?.[date]) ? 1 : undefined));
 export const stars = (game: string, date: string) => starsIn(data.results, game, date);
+/** The day's game was begun: the day counts as played, for the streak, with no stars until the game is finished. */
+export function played(game: string, date: string) {
+  if (stars(game, date) === undefined) setResult(game === 'bridge' ? game : game + '.stars', date, 0);
+}
+/** The day's game was played until it could not be won: one star for getting that far, unless the day has more already. */
+export const lost = (game: string, date: string) => setResult(game + '.stars', date, Math.max(1, stars(game, date) ?? 0));
+/** Finished, not only begun: a bridge lesson to its summary (it always earns a star), a solitaire deal solved (it has its moves). */
+export const finished = (game: string, date: string) => !!result(game, date);
 /** A solitaire daily solved: the day keeps its fewest moves and its most stars. */
 export function solved(game: string, date: string, moves: number, earned: number) {
   setResult(game + '.stars', date, Math.max(earned, stars(game, date) ?? 0));
@@ -96,13 +109,13 @@ export function untilTomorrow(now = new Date()) {
   const min = Math.ceil((new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime() - now.getTime()) / 60_000);
   return (min >= 60 ? `${Math.floor(min / 60)} h ` : '') + `${min % 60} min`;
 }
-/** Days in a row with a result, ending today (or yesterday if today is not played yet). */
+/** Days in a row the game was played, finished or not, ending today (or yesterday if today is not played yet). */
 export function streak(game: string): number {
-  const r = data.results[game] ?? {};
   const d = noon(today());
-  if (!(iso(d) in r)) d.setDate(d.getDate() - 1);
+  const on = () => stars(game, iso(d)) !== undefined;
+  if (!on()) d.setDate(d.getDate() - 1);
   let n = 0;
-  for (; iso(d) in r; d.setDate(d.getDate() - 1)) n++;
+  for (; on(); d.setDate(d.getDate() - 1)) n++;
   return n;
 }
 
@@ -118,7 +131,8 @@ function runs(days: number[], now: number) {
   return { streak, longest };
 }
 /**
- * The numbers on the home and stats screens, all worked out from the stored results: a game is done on a day it has a result for.
+ * The numbers on the home and stats screens, all worked out from the stored results: a game is played (`done`) on a day it has
+ * stars for — none, if it was begun and not finished. `scores` are those of the finished ones: stars in bridge, moves in the others.
  * Days after `day` are left out (the debug day buttons can leave some), and so are the stars kept per lesson.
  */
 export function stats(day = today(), results = data.results) {
@@ -126,8 +140,10 @@ export function stats(day = today(), results = data.results) {
   const each = new Map<string, number>(); // date → how many of the games were done
   const games = GAMES.map(game => {
     const of = results[game] ?? {};
-    const dates = Object.keys(of).filter(d => /^\d{4}-\d\d-\d\d$/.test(d) && d <= day && Number.isFinite(of[d])).sort();
-    const scores = dates.map(d => of[d]);
+    const dates = [...new Set([...Object.keys(of), ...Object.keys(results[game + '.stars'] ?? {})])]
+      .filter(d => /^\d{4}-\d\d-\d\d$/.test(d) && d <= day && Number.isFinite(starsIn(results, game, d)))
+      .sort();
+    const scores = dates.map(d => of[d]).filter(n => Number.isFinite(n) && n > 0);
     const days = dates.map(dayNumber);
     for (const d of dates) each.set(d, (each.get(d) ?? 0) + 1);
     return {

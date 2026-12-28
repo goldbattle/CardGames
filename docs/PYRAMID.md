@@ -2,7 +2,8 @@
 
 Rules match the reference site's "Pyramid Easy" panel. What makes it "easy": you only have to clear
 the **pyramid** (leftover stock cards don't matter), the stock card and the waste card can pair with
-each other, and you get three trips through the stock.
+each other, and you get three trips through the stock. The screen — the piles under the pyramid on a
+phone, beside a bigger pyramid on a desktop — is laid out in docs/UX.md §5.
 
 ## Rules
 
@@ -77,7 +78,8 @@ matter: every deal can be won.
 
 ### Rewards and the daily format
 
-- [x] **Stars**: ★★★ solved without a hint, ★★☆ with one or two, ★☆☆ with three to five, ☆☆☆ with six or more — the same rule as Spider (`src/daily.ts`, docs/UX.md §2). The best try of the day is kept; Undo stays free.
+- [x] **Stars**: ★★★ solved without a hint, ★★☆ with one or two, ★☆☆ with more — or lost; ☆☆☆ started and not finished — the same rule as Spider (`src/daily.ts`, docs/UX.md §2).
+- [x] **Lost is said at once**: after every move the solver looks at the game (`hopeless()` in `src/pyramidView.ts`); the move that makes it unwinnable opens the lost dialog, with Undo, Home and Try again. The best try of the day is kept; Undo stays free.
 - [ ] **Stars by stock passes used** instead (first pass ★★★, second ★★, third ★) was the other candidate: it rewards planning, but a deal won entirely on hints would still earn three stars.
 - [ ] **Par**: the solver can find the fewest moves or passes needed. Show "Won in 31 — par 27".
 - [ ] **Perfect week / month**, and a month calendar of crowns, as in Spider.

@@ -1,4 +1,4 @@
-import { expect, open, test } from './fixtures';
+import { expect, open, pastResult, test } from './fixtures';
 
 // A small Android phone with the browser's bars showing — the page area the owner's own phone has.
 test.use({ viewport: { width: 360, height: 635 } });
@@ -29,7 +29,9 @@ test('bridge on a small phone: the screen is one conversation with the table as 
     expect(seen.under, now).toBeGreaterThanOrEqual(-1); // what to do, and Hint, are the last line of the page: under the cards, in the bidding and in the play
     await expect(page.locator('.felt'), now).toBeInViewport({ ratio: 1 });
     if (now.includes('Lesson complete')) {
-      await expect(page.getByRole('button', { name: 'Next lesson' })).toBeInViewport({ ratio: 1 });
+      for (const choice of await page.locator('dialog button').all()) await expect(choice).toBeInViewport({ ratio: 1 }); // the result: all three ways on fit the phone
+      await pastResult(page);
+      for (const choice of await page.getByTestId('actions').locator('.btn').all()) await expect(choice).toBeInViewport({ ratio: 1 });
       for (const hand of await page.locator('.deal .dg').all()) await expect(hand).toBeInViewport({ ratio: 1 });
       // reading back: the same scrolling takes the table along, up to the lesson's first words
       await page.locator('.bridge').evaluate(all => (all.scrollTop = 0));
@@ -57,7 +59,7 @@ test('bridge on a small phone: the screen is one conversation with the table as 
   throw new Error('the lesson did not finish');
 });
 
-test('Coach types one message at a time; nothing can be tapped meanwhile; a tap on the conversation hurries Coach', async ({ page }) => {
+test('Coach types one message at a time; nothing can be tapped meanwhile; a tap on the conversation — or anywhere on the table — hurries Coach', async ({ page }) => {
   await open(page, '#/bridge/count-winners', { pace: 5 }); // so slow that only a tap can have moved things on
   const log = page.getByTestId('log');
   const said = log.locator('.msg.coach');
@@ -85,7 +87,8 @@ test('Coach types one message at a time; nothing can be tapped meanwhile; a tap 
   await expect(page.getByTestId('typing')).toBeVisible(); // Coach is asking for the opening bid
   await expect(page.locator('.call:not([disabled])')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Hint' })).toHaveCount(0);
-  await hurry();
+  await page.waitForTimeout(300);
+  await page.getByTestId('hand-S').click({ position: { x: 20, y: 20 } }); // a card that cannot be played yet: the tap is one on the table
   await expect(page.getByTestId('status')).toContainText('Your turn to bid');
   await expect(page.locator('[data-call="1N"]')).toBeEnabled();
 });
@@ -105,7 +108,7 @@ test('the other players wait while Coach is being read: a tap hurries them too',
   await expect(log.locator('.msg.you')).toHaveText('1NT'); // the player's own reply is there at once
   await hurry(); // Coach on what 1NT shows
   await expect(log).toContainText('shows 15–17 points');
-  await page.waitForTimeout(5500); // West's own thinking time (0.9s at this pace: 4.5s) is long over…
+  await page.waitForTimeout(5500); // West's own thinking time (0.7s at this pace: 3.5s) is long over…
   await expect(page.getByTestId('auction')).not.toContainText('Pass'); // …but West waits: Coach's message is still being read
   await hurry();
   await expect(page.getByTestId('auction')).toContainText('Pass', { timeout: 1000 });

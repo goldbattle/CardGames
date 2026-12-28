@@ -3,47 +3,25 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { Dds, loadDds } from 'bridge-dds';
 import { beforeAll, expect, test } from 'vitest';
-import { accepts, compile, hcp, playable, rankOf, sameSide, SEAT_NAME, SEATS, SUITS, type Compiled } from '../src/bridge/engine';
+import { accepts, after, compile, hcp, playable, sameSide, SEAT_NAME, SEATS, simulate, SUITS, type Compiled } from '../src/bridge/engine';
 import { lessons } from '../src/bridge/lessons';
+import { best, options, ready } from '../src/bridge/robot';
 import type { Lesson } from '../src/bridge/types';
 
 let dds: Dds;
 beforeAll(async () => {
-  dds = new Dds(await loadDds());
+  dds = new Dds(await loadDds()); // for the table of every contract in the fact sheets
+  await ready();
 });
 
-const TRUMP = 'SHDCN';
 const pbn = (hands: Record<string, string[]>) =>
   'N:' + SEATS.map(s => SUITS.map(su => hands[s].filter(c => c[0] === su).map(c => c[1]).join('')).join('.')).join(' ');
 const pretty = (c: string) => '♠♥♦♣'['SHDC'.indexOf(c[0])] + (c[1] === 'T' ? '10' : c[1]);
 
 /** Double-dummy: total tricks the side on turn at play index `i` ends with, for each legal card. */
 function ddOptions(c: Compiled, i: number, order = c.order): Map<string, number> {
-  const t = i >> 2;
-  const gone = new Set(order.slice(0, i));
-  const hands = Object.fromEntries(SEATS.map(s => [s, c.hands[s].filter(x => !gone.has(x))]));
-  const trick = order.slice(t * 4, i);
-  const won = c.winners.slice(0, t).filter(w => sameSide(w, c.seats[i])).length;
-  const pad = (xs: number[]) => [...xs, 0, 0, 0].slice(0, 3);
-  const ft = dds.SolveBoardPBN(
-    {
-      trump: TRUMP.indexOf(c.contract!.strain),
-      first: SEATS.indexOf(c.seats[t * 4]),
-      currentTrickSuit: pad(trick.map(x => SUITS.indexOf(x[0] as (typeof SUITS)[number]))),
-      currentTrickRank: pad(trick.map(rankOf)),
-      remainCards: pbn(hands),
-    },
-    -1,
-    3,
-    1,
-  );
-  const out = new Map<string, number>();
-  for (let k = 0; k < ft.cards; k++) {
-    const suit = SUITS[ft.suit[k]];
-    for (let r = 2; r <= 14; r++)
-      if (r === ft.rank[k] || ft.equals[k] & (1 << r)) out.set(suit + 'AKQJT98765432'[14 - r], won + ft.score[k]);
-  }
-  return out;
+  const won = c.winners.slice(0, i >> 2).filter(w => sameSide(w, c.seats[i])).length;
+  return new Map([...options(c, order.slice(0, i))].map(([card, n]) => [card, won + n]));
 }
 
 function factSheet(c: Compiled, problems: string[]): string {
@@ -164,4 +142,16 @@ test.each(lessons.map(l => [l.id, l] as const))('lesson %s is legal, makes its p
     writeFileSync(`lesson-facts/${lesson.id}.txt`, factSheet(c, problems));
   }
   expect(problems).toEqual([]);
+}, 120_000);
+
+// Playing the hand out after a lesson (view.ts): the solver plays the hands that are not the player's.
+test.each(lessons.map(l => [l.id, l] as const))('lesson %s played out by the solver alone: every card legal, and the tricks that best play by everyone gives', (_id, lesson) => {
+  const c = compile(lesson);
+  const { declarer, strain } = c.contract!;
+  const par = 13 - Math.max(...options(c, []).values()); // the defenders lead: what they cannot take is declarer's
+  const cards: string[] = [];
+  while (cards.length < 52) cards.push(best(c, cards));
+  const sim = simulate(c.hands, cards, after(declarer), strain);
+  expect(sim.errors).toEqual([]);
+  expect(sim.winners.filter(w => sameSide(w, declarer)).length).toBe(par);
 }, 120_000);

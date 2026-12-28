@@ -4,6 +4,7 @@ import { test as base, expect, type Page } from '@playwright/test';
 export async function pastWelcome(page: Page) {
   await page.locator('.bar h1').waitFor();
   if (await page.getByTestId('welcome').count()) await page.keyboard.press('Escape');
+  await expect(page.locator('dialog')).toHaveCount(0); // it closes a moment after the key: gone before the test goes on
 }
 
 /** Open the app at a hash route with automatic delays off (`pace: 1` = as players see it); `debug` turns the debug bar on; `results` are finished dailies from earlier days.
@@ -17,6 +18,13 @@ export async function open(page: Page, hash = '', opts: { debug?: boolean; pace?
   );
   await page.goto('/' + hash);
   if (/#\/(spider|pyramid)/.test(hash) && !opts.welcome) await pastWelcome(page);
+}
+
+/** A finished bridge lesson opens on its result: Escape closes that, leaving the lesson's last screen. */
+export async function pastResult(page: Page) {
+  await page.locator('dialog').waitFor();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('dialog')).toHaveCount(0);
 }
 
 /** From a game back to the home screen: ☰ Menu, then Home. */

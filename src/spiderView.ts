@@ -17,15 +17,15 @@ const GOAL = 'build eight runs from King down to Ace. A finished run is taken aw
 const HELP = `<h2>Spider — how to play</h2>
 <p><b>Goal:</b> ${GOAL}</p>
 <ul>
-<li><b>Tap a card</b> to move it (and any cards in order on top of it) onto a card one higher — a 7 goes on an 8.</li>
+<li><b>Tap a card</b> to move it (and any cards in order on top of it) onto a card one higher — a 7 goes on an 8. Or <b>drag</b> it there yourself.</li>
 <li>If it could go to more than one place, the choices are marked <b>Here</b>: tap the one you want.</li>
 <li>Any card or run may go into an empty column.</li>
 <li><b>Deal</b> puts a new card on every column. Every column must have a card first.</li>
 <li><b>Undo</b> takes back as many moves as you like. <b>Hint</b> suggests a move.</li>
 </ul>
-<p><b>Today’s deal</b> is the same for everyone. Its stars:</p>${daily.rules()}<p>A new game does not count for the day.</p>`;
+<p><b>The daily game</b> is the same for everyone, one a day. Its stars:</p>${daily.rules()}<p>A <b>practice game</b> (in the Menu) is dealt at random and does not count for the day.</p>`;
 
-const SOLVED = 'Solved! Tap Menu to try it again, or for a new game.';
+const SOLVED = 'Solved! Tap Menu to play it again, or for a practice game.';
 
 export function mountSpider(root: HTMLElement) {
   const dailySeed = () => 'spider:' + store.today();
@@ -40,6 +40,8 @@ export function mountSpider(root: HTMLElement) {
   let status = '';
 
   const cur = () => states[states.length - 1];
+  /** No card can move and none can be dealt: the game is lost. */
+  const dead = (s: G.Spider) => !G.won(s) && !G.canDeal(s) && !s.cols.some((col, c) => col.some((_, i) => G.targets(s, c, i).length));
   const isDaily = () => seed.startsWith('spider:');
   const day = () => seed.split(':')[1]; // a daily belongs to the date it was dealt for, even when finished after midnight
   const TAP = 'Tap a card to move it.';
@@ -74,11 +76,12 @@ export function mountSpider(root: HTMLElement) {
     if (G.won(cur())) return;
     const before = cur().done;
     push(st);
+    if (isDaily()) store.played('spider', day()); // from the first move the day counts for the streak
     sel = hinted = null;
     const s = cur();
     status = s.done > before ? `A full run, King down to Ace — taken away. ${s.done} of 8 done.` : st === 'deal' ? 'Ten new cards dealt. ' + TAP : TAP;
     if (G.won(s)) return win();
-    const over = !G.canDeal(s) && !s.cols.some((col, c) => col.some((_, i) => G.targets(s, c, i).length));
+    const over = dead(s);
     if (over) status = 'No moves left — tap Undo to go back, or start again.';
     persist();
     render();
@@ -86,9 +89,10 @@ export function mountSpider(root: HTMLElement) {
   }
 
   async function noMoves() {
-    const choice = await daily.stuck(isDaily());
+    const choice = await daily.lost('spider', isDaily() ? day() : undefined, true);
     if (choice === 'undo') undo();
     else if (choice === 'restart') start(seed);
+    else if (choice === 'home') location.hash = '#/';
   }
   const undo = () => start(seed, steps.slice(0, -1), hints);
   /** Hint, or the debug bar playing for the player: counted once for each position. */
@@ -98,8 +102,10 @@ export function mountSpider(root: HTMLElement) {
     persist(); // at once: closing the app must not give the star back
   }
 
-  /** Arriving at today's deal: the goal and how it is scored first — or, with the solved deal on the table, the day's result. */
+  /** Arriving at the daily game: the goal and how it is scored first — or, with the solved game on the table, the day's
+   *  result; or, where it was left with no move to make, the ways out of that. */
   async function welcome(): Promise<void> {
+    if (dead(cur())) return noMoves();
     const at = G.won(cur()) ? 'solved' : steps.length ? 'begun' : 'fresh';
     const choice = await daily.welcome('spider', GOAL, day(), at, hints);
     if (choice === 'help') {
@@ -107,8 +113,7 @@ export function mountSpider(root: HTMLElement) {
       return welcome(); // back to where How to play was asked for
     }
     if (choice === 'again') start(seed);
-    // one stray tap must not throw away a game in progress
-    else if (choice === 'new' && (at !== 'begun' || (await confirmRestart('Leave this deal?', 'New game')))) start('practice:' + Date.now());
+    else if (choice === 'new') start('practice:' + Date.now());
   }
 
   async function win() {
@@ -204,9 +209,9 @@ export function mountSpider(root: HTMLElement) {
       .join('');
     root.innerHTML = shell({
       title: 'Spider',
-      sub: isDaily() ? `Daily #${store.dayNumber(day())} · ${store.niceDate(day())}` : seed === 'nearwin' ? 'Debug position' : 'Random game',
+      sub: isDaily() ? `Daily game · ${store.niceDate(day())}` : seed === 'nearwin' ? 'Debug position' : 'Practice game · not counted for today',
       tools: square('undo', '↩', 'Undo', { disabled: !steps.length }) + square('hint', '💡', 'Hint'),
-      menu: [{ label: '⟲ Restart', value: 'restart', disabled: !steps.length }, { label: 'New game', value: 'new' }, ...(isDaily() ? [] : [{ label: 'Today’s deal', value: 'daily' }])],
+      menu: [{ label: '⟲ Restart', value: 'restart', disabled: !steps.length }, { label: 'Practice game', value: 'new' }, ...(isDaily() ? [] : [{ label: 'Daily game', value: 'daily' }])],
       debugTools: button('dbg-auto', 'Play the hint') + button('dbg-near', 'Almost solved'),
       body: `<div class="spider-top">
           <button type="button" class="pile ${hinted === 'deal' ? 'hint' : ''}" data-act="deal" data-testid="stock" ${s.stock.length ? '' : 'disabled'}>
@@ -218,6 +223,7 @@ export function mountSpider(root: HTMLElement) {
         <div class="spider" data-act="felt"><div class="cols">${cols}</div></div>`,
     });
     fit();
+    draggable();
   }
 
   /** Squeeze long columns so the whole table fits on screen without scrolling. */
@@ -253,6 +259,54 @@ export function mountSpider(root: HTMLElement) {
     });
   }
 
+  // ---------- dragging: the same moves as a tap, for those who would rather carry the card (docs/UX.md §4) ----------
+  // `to`: destination column → first card moved, as for a tap; `cards`: what is being carried, once the pointer has gone far enough
+  let drag: { id: number; x: number; y: number; c: number; i: number; to: Map<number, number>; cards?: HTMLElement[] } | null = null;
+  /** The column under a point. Anywhere below its top counts, so a short column is as easy to hit as a long one. */
+  const colAt = (x: number, y: number) =>
+    [...root.querySelectorAll<HTMLElement>('.col')].findLast(col => {
+      const r = col.getBoundingClientRect();
+      return x >= r.left && x <= r.right && y >= r.top;
+    });
+  /** The table just drawn listens for a card being carried. Nothing is drawn again until the card is let go. */
+  function draggable() {
+    const area = root.querySelector<HTMLElement>('.spider')!;
+    area.onpointerdown = e => {
+      const card = (e.target as HTMLElement).closest<HTMLElement>('.col .card');
+      const [s, c, i] = [cur(), +(card?.dataset.c ?? -1), +(card?.dataset.i ?? -1)];
+      drag = e.isPrimary && e.button === 0 && G.canPickUp(s, c, i) ? { id: e.pointerId, x: e.clientX, y: e.clientY, c, i, to: G.choices(s, c, i, folded(s, c, i)) } : null;
+    };
+    area.onpointermove = e => {
+      const d = drag;
+      if (!d || e.pointerId !== d.id) return;
+      const [dx, dy] = [e.clientX - d.x, e.clientY - d.y];
+      if (!d.cards) {
+        if (Math.hypot(dx, dy) < 8) return; // less than that is a tap by an unsteady hand
+        area.setPointerCapture(e.pointerId); // the cards keep following outside the table; let go there, they go back
+        sel = null; // a choice of places on offer gives way: where the cards are put down decides
+        area.querySelectorAll('.here').forEach(x => x.remove());
+        area.querySelectorAll('.target, .sel').forEach(x => x.classList.remove('target', 'sel'));
+        d.cards = [...area.querySelectorAll<HTMLElement>(`[data-testid="col${d.c}"] .card`)].slice(Math.min(d.i, ...d.to.values()));
+        for (const x of d.cards) x.classList.add('drag');
+        for (const to of d.to.keys()) area.querySelector(`[data-testid="col${to}"]`)!.classList.add('target');
+      }
+      for (const x of d.cards) x.style.transform = `translate(${dx}px, ${dy}px)`;
+    };
+    area.onpointerup = area.onpointercancel = e => {
+      const d = drag;
+      if (!d || e.pointerId !== d.id) return;
+      drag = null;
+      if (!d.cards) return; // carried nowhere: the click that follows is an ordinary tap
+      // (no click follows a drag: the card the pointer went down on is gone once the table is drawn again, as it is on every path below)
+      const box = d.cards[0].getBoundingClientRect();
+      const to = e.type === 'pointerup' ? +(colAt(box.left + box.width / 2, e.clientY)?.dataset.c ?? -1) : -1;
+      const index = d.to.get(to);
+      if (index !== undefined) act({ from: d.c, index, to });
+      else if (to === d.c && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 30) tapCard(d.c, d.i); // a tap that slipped a little is still a tap
+      else render(); // put down anywhere else, the cards are back where they were: nothing is lost
+    };
+  }
+
   onAction(root, async (a, el) => {
     if (debugAction(a)) return;
     const s = cur();
@@ -277,7 +331,7 @@ export function mountSpider(root: HTMLElement) {
     else if (a === 'restart') (await confirmRestart()) && start(seed);
     else if (a === 'new' || a === 'daily') {
       // one stray tap must not throw away a game in progress
-      if (steps.length && !G.won(s) && !(await confirmRestart('Leave this deal?', a === 'new' ? 'New game' : 'Today’s deal'))) return;
+      if (steps.length && !G.won(s) && !(await confirmRestart('Leave this game?', a === 'new' ? 'Practice game' : 'Daily game', 'It is kept only until you start another.'))) return;
       start(a === 'new' ? 'practice:' + Date.now() : dailySeed());
     }
     else if (a === 'help') modal(HELP, [{ label: 'Got it', value: '', primary: true }]);

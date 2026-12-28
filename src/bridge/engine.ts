@@ -76,10 +76,11 @@ export const legalCards = (hand: string[], led: string | null): string[] => {
 export interface Sim {
   seats: Seat[]; // who plays each card of `order`
   winners: Seat[]; // who wins each complete trick
+  turn: Seat; // who plays the next card
   errors: string[];
 }
 
-/** Play `order` out from the full deal, checking ownership and follow-suit. */
+/** Play `order` — all 52 cards, or the cards so far — out from the full deal, checking ownership and follow-suit. */
 export function simulate(
   hands: Record<Seat, string[]>,
   order: string[],
@@ -87,7 +88,7 @@ export function simulate(
   trump: Strain,
 ): Sim {
   const left: Record<Seat, string[]> = { N: [...hands.N], E: [...hands.E], S: [...hands.S], W: [...hands.W] };
-  const sim: Sim = { seats: [], winners: [], errors: [] };
+  const sim: Sim = { seats: [], winners: [], turn: leader, errors: [] };
   for (let i = 0; i < order.length; i++) {
     const pos = i % 4;
     const seat = after(leader, pos);
@@ -103,6 +104,7 @@ export function simulate(
       sim.winners.push(leader);
     }
   }
+  sim.turn = after(leader, order.length % 4);
   return sim;
 }
 
