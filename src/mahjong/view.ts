@@ -12,10 +12,12 @@ const shade = (t: Tile) => (t.length === 2 ? t[1] : ({ G: 'B', R: 'C', 0: 'D' } 
 /** A tile: the big letter is the one the card prints for it, the word under it says which tile it is. */
 export const tileHtml = (t: Tile) => `<span class="mt mt-${shade(t)}" role="img" aria-label="${name(t)}"><b>${glyph(t)}</b><small>${WORD[t.at(-1)!]}</small></span>`;
 const lineHtml = (h: Hand) => h.groups.map(([t, n]) => `<span class="mt-${shade(t)}">${glyph(t).repeat(n)}</span>`).join(' ');
-const rowHtml = (r: Row) =>
+/** The hand you want as tiles, group by group: on the table where there is room (CSS shows it or the printed line). */
+const handTiles = (h: Hand) => `<div class="mj-hand">${h.groups.map(([t, n]) => `<span class="mj-group">${tileHtml(t).repeat(n)}</span>`).join('')}</div>`;
+const rowHtml = (r: Row, onTable = false) =>
   `<div class="mj-row"><small>${r.label}</small>${
     r.hand
-      ? `<div class="mj-line">${lineHtml(r.hand)}</div><small>${CARD[r.hand.line].family}${r.hand.where ? ' · ' + r.hand.where : ''}</small>`
+      ? `${onTable ? handTiles(r.hand) : ''}<div class="mj-line">${lineHtml(r.hand)}</div><small>${CARD[r.hand.line].family}${r.hand.where ? ' · ' + r.hand.where : ''}</small>`
       : `<div class="mj-tiles">${r.tiles!.map(tileHtml).join('')}</div>`
   }</div>`;
 
@@ -47,7 +49,7 @@ interface Msg {
 /** Where a row of a scene lies on the table of a wide screen: the other players and the card at the top, what is
  *  thrown in the middle, your own tiles at the bottom (as Bridge Coach puts you at the bottom of its table). */
 const zone = (r: Row) => (/^Your rack|must throw/i.test(r.label) ? 'me' : /thrown|throws/i.test(r.label) ? 'mid' : 'them');
-const zoneHtml = (q: Question, z: 'them' | 'mid' | 'me') => `<div class="mj-zone mj-${z}">${q.rows.filter(r => zone(r) === z).map(rowHtml).join('')}</div>`;
+const zoneHtml = (q: Question, z: 'them' | 'mid' | 'me') => `<div class="mj-zone mj-${z}">${q.rows.filter(r => zone(r) === z).map(r => rowHtml(r, true)).join('')}</div>`;
 /** Per question, what happened in order: an answer tapped (its number), or -1 for the hint. A question is done when its right answer is in it. */
 interface Save {
   trail: number[][];
@@ -133,7 +135,7 @@ export function mountMahjong(root: HTMLElement, id?: string) {
     const j = Math.min(now(), open - 1); // the question whose tiles lie on the table
     qs.slice(0, open).forEach((q, i) => {
       coach(q.say);
-      if (i !== j) out.push({ who: 'scene', html: q.rows.map(rowHtml).join('') }); // earlier questions keep their tiles in the conversation
+      if (i !== j) out.push({ who: 'scene', html: q.rows.map(r => rowHtml(r)).join('') }); // earlier questions keep their tiles in the conversation
       coach(`**Question ${i + 1} of ${qs.length}.** ${q.q}`);
       if (i === now()) out[out.length - 1].tid = 'mj-q';
       let misses = 0;

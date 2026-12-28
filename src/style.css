@@ -559,6 +559,13 @@ dialog.menu .dialog-buttons { flex-flow: column; align-items: stretch; }
 .mj-card li { margin: 0 0 8px; }
 .mj-card small { display: block; color: #4b5563; }
 /* side by side: the tiles as big as the cards */
+.mj-hand { display: none; flex-wrap: wrap; gap: 6px 12px; margin: 4px 0 2px; } /* a gap between groups, as the card prints them */
+.mj-group { display: flex; gap: 3px; }
+@media (min-width: 900px) and (min-height: 501px) {
+  body:not(.stacked) .mj-zone .mj-hand { display: flex; }
+  body:not(.stacked) .mj-zone .mj-hand + .mj-line { display: none; }
+  body:not(.stacked) .mj-hand .mt { --tw: clamp(40px, calc((100cqw - 160px) / 15), 60px); } /* all 14 on one row where they fit, a little smaller than your rack */
+}
 @media (min-width: 900px) and (min-height: 501px) { body:not(.stacked) .mj-zone { --tw: clamp(48px, calc((100cqw - 120px) / 9), 84px); } } /* as big as a card: a long row of tiles takes two lines */
 @media (min-width: 500px) and (max-height: 500px) { /* a phone on its side: little height */
   .mj-zone { --tw: 24px; gap: 6px; } /* your rack of 13 on one row */
