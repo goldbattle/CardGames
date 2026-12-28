@@ -1,7 +1,7 @@
 // Mahjong Coach (beta): three questions a day on American mahjong, asked and explained by Coach in one conversation.
 // What it teaches and why: docs/MAHJONG.md. The screen: docs/UX.md §2.
 import * as store from '../store';
-import { button, chooseSpeed, debugAction, fmt, icon, modal, onAction, shell, speedItem, square, starRule, stars } from '../ui';
+import { button, chooseSpeed, debugAction, fmt, icon, modal, onAction, shell, speedItem, starRule, stars } from '../ui';
 import { CARD, glyph, name, type Hand, type Tile } from './engine';
 import { LESSONS, lessonQuestions, questions, type Question, type Row } from './puzzles';
 
@@ -42,13 +42,12 @@ const HELP = `<h2>American mahjong — the basics</h2>
 interface Msg {
   who: 'coach' | 'you' | 'table' | 'scene';
   html: string;
-  q?: number; // a scene: the question it belongs to
+  tid?: string; // data-testid
 }
 /** Where a row of a scene lies on the table of a wide screen: the other players and the card at the top, what is
  *  thrown in the middle, your own tiles at the bottom (as Bridge Coach puts you at the bottom of its table). */
-const zone = (r: Row) => (/rack|must throw/i.test(r.label) ? 'me' : /thrown|throws/i.test(r.label) ? 'mid' : 'them');
-const tableHtml = (q: Question) =>
-  `<div class="mj-table" data-testid="mj-table">${(['them', 'mid', 'me'] as const).map(z => `<div class="mj-zone mj-${z}">${q.rows.filter(r => zone(r) === z).map(rowHtml).join('')}</div>`).join('')}</div>`;
+const zone = (r: Row) => (/^Your rack|must throw/i.test(r.label) ? 'me' : /thrown|throws/i.test(r.label) ? 'mid' : 'them');
+const zoneHtml = (q: Question, z: 'them' | 'mid' | 'me') => `<div class="mj-zone mj-${z}">${q.rows.filter(r => zone(r) === z).map(rowHtml).join('')}</div>`;
 /** Per question, what happened in order: an answer tapped (its number), or -1 for the hint. A question is done when its right answer is in it. */
 interface Save {
   trail: number[][];
@@ -131,18 +130,18 @@ export function mountMahjong(root: HTMLElement, id?: string) {
         ? 'Welcome to **Mahjong Coach**. It is new, a **beta**: three questions a day on American mahjong, each with a short explanation. New to the game? **Menu**, then **How to play**, shows the tiles and the card.'
         : 'Three practice questions. They do not count for the day.',
     );
+    const j = Math.min(now(), open - 1); // the question whose tiles lie on the table
     qs.slice(0, open).forEach((q, i) => {
       coach(q.say);
-      out.push({ who: 'scene', html: q.rows.map(rowHtml).join(''), q: i });
-      let asked = false;
+      if (i !== j) out.push({ who: 'scene', html: q.rows.map(rowHtml).join('') }); // earlier questions keep their tiles in the conversation
+      coach(`**Question ${i + 1} of ${qs.length}.** ${q.q}`);
+      if (i === now()) out[out.length - 1].tid = 'mj-q';
       let misses = 0;
       for (const k of trail[i] ?? []) {
         if (k === HINT) {
           coach('**Hint.** ' + q.hint);
           continue;
         }
-        if (!asked) coach(`**Question ${i + 1} of ${qs.length}.** ${q.q}`); // the question goes into the conversation with the first answer to it
-        asked = true;
         out.push({ who: 'you', html: fmt(q.options[k]) });
         if (k === q.answer) coach(`**Right.** ${q.why}`);
         else coach(++misses > 1 ? '**Not that one either.** Try again.' : `**Not quite.** Have another look and try again${hinted(i) ? '' : ' — or tap **Hint** for a nudge'}.`);
@@ -170,32 +169,28 @@ export function mountMahjong(root: HTMLElement, id?: string) {
     else if (a) on(a);
   }
 
+  /** Laid out as Bridge Coach: Coach's conversation (the question last), and a table with the tiles, the answers to tap, what to
+   *  do with Hint beside it, and your rack at the foot. Side by side on a wide screen, one column on a phone (style.css). */
   function render() {
     const all = log();
     const msgs = all.slice(0, shown);
     const typing = shown < all.length;
     const i = now();
-    const asking = i < open; // question i has been put and waits for its answer
-    const was = root.querySelector('.mj')?.scrollTop ?? 0;
+    const asking = i < open && !typing; // question i has been put, and Coach has finished putting it
     const tried = trail[i] ?? [];
-    const j = Math.min(i, open - 1); // the question whose tiles lie on the table (a wide screen)
-    const table = msgs.some(m => m.q === j) ? tableHtml(qs[j]) : '<div class="mj-table" data-testid="mj-table"></div>';
-    const foot = typing
+    const q = qs[Math.min(i, open - 1)];
+    const actions = typing || i < open
       ? ''
-      : asking
-      ? `<p class="mj-q" data-testid="mj-q">${fmt(`**Question ${i + 1} of ${qs.length}.** ${qs[i].q}`)}</p>
-        <div class="options" data-testid="mj-options">${qs[i].options.map((o, k) => button('option', optionHtml(o), { attrs: `data-k="${k}"`, cls: tried.includes(k) ? 'no' : '', disabled: tried.includes(k) })).join('')}</div>`
-      : `<div class="chat-actions" data-testid="actions">${
-          !over()
-            ? button('next', 'Next question ▶', { cls: 'primary' })
-            : lesson
-            ? button('again', 'Play again') + '<a class="btn" href="#/mahjong/lessons">All lessons</a>' + `<a class="btn primary" href="${nextLesson()}">Next lesson</a>`
-            : button('again', 'Play again') + button('practice', 'Practice questions') + '<a class="btn primary" href="#/">Home</a>'
-        }</div>`;
+      : !over()
+        ? button('next', 'Next question ▶', { cls: 'primary' })
+        : lesson
+          ? button('again', 'Play again') + '<a class="btn" href="#/mahjong/lessons">All lessons</a>' + `<a class="btn primary" href="${nextLesson()}">Next lesson</a>`
+          : button('again', 'Play again') + button('practice', 'Practice questions') + '<a class="btn primary" href="#/">Home</a>';
+    const status = typing ? 'Coach is typing…' : asking ? (tried.some(k => k !== HINT) ? 'Not that one: tap another answer.' : 'Your turn: tap an answer.') : over() ? 'All three done.' : 'Right! Tap Next question.';
+    const sub = lesson ? `Lesson: ${lesson.title}` : daily() ? 'Today’s three questions' : 'Practice questions';
     root.innerHTML = shell({
       title: 'Mahjong Coach <span class="beta">Beta</span>',
-      sub: lesson ? `Lesson: ${lesson.title}` : daily() ? 'Today’s three questions' : 'Practice questions',
-      tools: square('hint', icon('hint'), 'Hint', { disabled: typing || !asking || hinted(i) }),
+      sub,
       menu: [
         { label: `${icon('restart')} Restart`, value: 'restart', disabled: !trail.length },
         lesson ? { label: 'Today’s questions', value: '#/mahjong' } : daily() ? { label: 'Practice questions', value: 'practice' } : { label: 'Today’s questions', value: 'daily' },
@@ -203,19 +198,32 @@ export function mountMahjong(root: HTMLElement, id?: string) {
         speedItem(),
       ],
       debugTools: button('dbg-next', 'Answer it for me'),
-      body: `<div class="mj" data-testid="mj-log" data-act="hurry">${msgs.map((m, k) => `<div class="msg ${m.who} ${k >= drawn ? 'new' : ''} ${m.q === j ? 'now' : ''}">${m.html}</div>`).join('')}${
-        typing ? '<div class="msg typing" data-testid="typing"><i></i><i></i><i></i><small>tap to hurry</small></div>' : ''
-      }</div>
-        ${table}
-        <div class="mj-foot">${foot}</div>`,
+      body: `<div class="bridge mahjong" data-act="hurry">
+        <aside class="chat">
+          <div class="coach-head"><span class="avatar">🀄</span><span><b>Coach</b><small>${sub}</small></span></div>
+          <div class="log" data-testid="mj-log">
+            ${msgs.map((m, k) => `<div class="msg ${m.who} ${k >= drawn ? 'new' : ''}" ${m.tid ? `data-testid="${m.tid}"` : ''}>${m.html}</div>`).join('')}
+            ${typing ? '<div class="msg typing" data-testid="typing"><i></i><i></i><i></i><small>tap to hurry</small></div>' : ''}
+          </div>
+          <div class="chat-actions" data-testid="actions">${actions}</div>
+        </aside>
+        <section class="felt mj-felt" data-testid="mj-table">
+          ${zoneHtml(q, 'them')}${zoneHtml(q, 'mid')}
+          ${asking ? `<div class="options" data-testid="mj-options">${qs[i].options.map((o, k) => button('option', optionHtml(o), { attrs: `data-k="${k}"`, cls: tried.includes(k) ? 'no' : '', disabled: tried.includes(k) })).join('')}</div>` : ''}
+          <div class="prompt"><p class="status" role="status" data-testid="status">${status}</p>${asking && !hinted(i) ? button('hint', `${icon('hint')} Hint`) : ''}</div>
+          ${zoneHtml(q, 'me')}
+        </section>
+      </div>`,
     });
-    // A new question is shown with its tiles in view, and as much of Coach's words over them as there is room for.
-    // Anything else new is shown from its start. (The browser stops at the end, so what is short rests at the bottom.)
-    const page = root.querySelector<HTMLElement>('.mj')!;
-    const news = ([...page.children] as HTMLElement[]).slice(drawn).filter(m => m.offsetParent); // on a wide screen the scene on the table is not in the conversation
-    const scene = asking ? news.filter(m => m.classList.contains('scene')).pop() : undefined;
-    page.scrollTop = scene ? scene.offsetTop - 8 : !news.length ? was : drawn ? news[0].offsetTop - 8 : page.scrollHeight;
-    drawn = msgs.length;
+    drawn = shown;
+    // As Bridge Coach: newest at the bottom. In one column the page scrolls as one and the table is its last item; side by
+    // side the conversation scrolls alone. When the answers wait, Coach's question is kept in view from its start.
+    const page = root.querySelector<HTMLElement>('.bridge')!;
+    page.scrollTop = page.scrollHeight;
+    const box = root.querySelector<HTMLElement>('.log')!;
+    const last = [...box.querySelectorAll<HTMLElement>('.coach')].at(-1);
+    box.scrollTop = last ? last.offsetTop - box.offsetTop - 8 : box.scrollHeight;
+    if (last && asking) page.scrollTop = Math.min(page.scrollTop, last.offsetTop - page.offsetTop - 8);
   }
 
   /** A wrong answer is struck out and Coach asks for another try; the explanation comes with the right one. */
@@ -225,6 +233,7 @@ export function mountMahjong(root: HTMLElement, id?: string) {
     if (daily()) store.played('mahjong', day); // from the first answer the day counts for the streak
     (trail[i] ??= []).push(k);
     keep();
+    due = 0; // a tap says the last message has been read
     deliver(over() ? () => void celebrate() : undefined);
   }
 
@@ -234,9 +243,11 @@ export function mountMahjong(root: HTMLElement, id?: string) {
     else if (a === 'option') answer(+el!.dataset.k!);
     else if (a === 'next' && now() === open && !over()) {
       open++;
+      due = 0;
       deliver();
     } else if (a === 'hint' && now() < open && !hinted(now())) {
       (trail[now()] ??= []).push(HINT);
+      due = 0;
       keep();
       deliver();
     } else if (a === 'again') {

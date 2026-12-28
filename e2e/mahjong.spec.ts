@@ -32,13 +32,13 @@ test('three questions a day: one tap answers, Coach explains, the stars reach th
   await option(page, qs[0].answer).click(); // right at the second try: explained, but no star
   await expect(log.locator('.msg.coach').last()).toContainText('Right.');
   await expect(page.getByTestId('mj-options')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Hint' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Hint' })).toHaveCount(0); // as in Bridge Coach, Hint is there while there is something to answer
   await next(page);
 
   await expect(page.getByTestId('mj-q')).toContainText('Question 2 of 3');
   await page.getByRole('button', { name: 'Hint' }).click(); // a nudge, free
   await expect(log.locator('.msg.coach').last()).toContainText('Hint. ' + qs[1].hint.replace(/\*\*/g, ''));
-  await expect(page.getByRole('button', { name: 'Hint' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Hint' })).toHaveCount(0);
   await option(page, qs[1].answer).click();
   await expect(log.locator('.msg.coach').last()).toContainText('Right.');
   await next(page);
@@ -116,14 +116,13 @@ for (const [name, size] of [['a small phone (360×635)', { width: 360, height: 6
           const out: string[] = [];
           const box = (el: Element) => el.getBoundingClientRect();
           if (document.documentElement.scrollHeight > innerHeight || document.documentElement.scrollWidth > innerWidth) out.push('the page scrolls');
-          const log = document.querySelector('.mj')!;
-          const scene = [...log.querySelectorAll('.msg.scene')].at(-1)!;
-          if (scene.scrollWidth > scene.clientWidth) out.push('tiles reach past their card');
+          // laid out as Bridge Coach: the question is Coach's last message, the tiles and the answers are on the table
+          const rows = [...document.querySelectorAll('.mj-felt .mj-row')];
+          for (const r of rows) if (r.scrollWidth > r.clientWidth) out.push('tiles reach past their card');
           for (const line of document.querySelectorAll('.mj-opt .mj-line')) if (box(line).right > box(line.closest('.btn')!).right - 4) out.push('a line of the card reaches past its button');
-          // the tiles the question is about: all in view where there is room, from their top where there is not
-          const fits = box(scene).height + 16 <= box(log).height;
-          if (upright && !fits) out.push(`the tiles need ${Math.round(box(scene).height)}px, there are ${Math.round(box(log).height)}px`);
-          if (fits ? box(scene).bottom > box(log).bottom + 1 || box(scene).top < box(log).top : Math.abs(box(scene).top - box(log).top - 8) > 2) out.push('the tiles are not in view');
+          const view = box(document.querySelector('.felt')!);
+          const top = Math.max(0, view.top), bottom = Math.min(innerHeight, view.bottom);
+          for (const r of rows) if (box(r).top < top - 1 || box(r).bottom > bottom + 1) out.push(`"${r.querySelector('small')!.textContent}" is not in view${upright ? '' : ' (sideways)'}`);
           return out;
         }, size.height > size.width);
         expect(wrong, `${q.kind}, day ${n}`).toEqual([]);
@@ -170,19 +169,19 @@ test('all Mahjong lessons are listed as the bridge lessons are; a lesson is thre
   await expect(page.locator('.bar small')).toContainText('1 of 9 played');
 });
 
-test('a wide screen splits as Bridge Coach does: the conversation at the left, the tiles on a table at the right, your rack at its foot', async ({ page }) => {
+test('a wide screen splits as Bridge Coach does: the conversation with the question at the left, the tiles and answers on the table at the right, your rack at its foot', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await open(page, '#/mahjong/living');
   const table = page.getByTestId('mj-table');
-  await expect(table).toBeVisible();
   await expect(table.locator('.mj-me')).toContainText('Your rack');
   await expect(table.locator('.mj-mid')).toContainText('Thrown so far');
-  await expect(page.getByTestId('mj-log').locator('.msg.scene.now')).toBeHidden(); // not twice
-  const [chat, felt, q] = await Promise.all([page.getByTestId('mj-log').boundingBox(), table.boundingBox(), page.getByTestId('mj-q').boundingBox()]);
+  await expect(page.getByTestId('mj-log').locator('.msg.coach').last()).toHaveAttribute('data-testid', 'mj-q'); // the question is Coach's last word
+  await expect(page.getByTestId('mj-log').locator('.msg.scene')).toHaveCount(0); // its tiles are on the table, not twice
+  const [chat, felt, menu, rack, prompt] = await Promise.all(
+    [page.locator('.chat'), table, page.getByRole('button', { name: 'Menu' }), table.locator('.mj-me'), table.locator('.prompt')].map(l => l.boundingBox()),
+  );
   expect(chat!.x + chat!.width).toBeLessThanOrEqual(felt!.x);
-  expect(q!.y).toBeGreaterThan(felt!.y + felt!.height - 1); // the question under the table
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.reload();
-  await expect(page.getByTestId('mj-table')).toBeHidden(); // a phone: one conversation, tiles in it
-  await expect(page.getByTestId('mj-log').locator('.msg.scene.now')).toBeVisible();
+  expect(menu!.x + menu!.width).toBeGreaterThan(1200); // top right, as in Bridge Coach
+  expect(prompt!.y + prompt!.height).toBeLessThanOrEqual(rack!.y + 1); // what to do, and Hint, just over the rack
+  expect(await table.locator('.mj-me .mt').first().evaluate(t => t.getBoundingClientRect().width)).toBeGreaterThan(50); // big tiles where there is room
 });

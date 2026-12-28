@@ -281,7 +281,7 @@ dialog.menu .dialog-buttons { flex-flow: column; align-items: stretch; }
 }
 
 /* ---------- bridge ---------- */
-body[data-page='bridge'] #app { height: 100dvh; }
+:is(body[data-page='bridge'], body[data-page='mahjong']) #app { height: 100dvh; }
 .bridge { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(300px, 380px) 1fr; gap: 10px; padding: 0 10px 10px; }
 .chat { display: flex; flex-direction: column; min-height: 0; border-radius: 16px; background: var(--paper); color: var(--ink); overflow: hidden; }
 .coach-head { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid #e5e7eb; }
@@ -382,7 +382,7 @@ body[data-page='bridge'] #app { height: 100dvh; }
 @media (max-width: 599px), (min-width: 500px) and (max-height: 500px) {
   .hand { --per-row: 7; }
   .hand .card { aspect-ratio: 10 / 11; }
-  body[data-page='bridge'] .bar h1 { font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  :is(body[data-page='bridge'], body[data-page='mahjong']) .bar h1 { font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* while cards are played, top to bottom: the hands that are face up (dummy; a dummy to the side, in defence, as one line of text);
      the trick in one row — West, North, East, South, as in the bidding grid — with the contract to its left and the tricks won
      to its right; your hand; what to do, as the last line. `order` puts them in that sequence, whatever is there. */
@@ -492,8 +492,8 @@ body[data-page='bridge'] #app { height: 100dvh; }
 
   /* Bridge: the title and Coach at the left, the table at the right over the whole height. The table is the phone's
      (the block above), with flatter cards: dummy's two rows and your two share the height with the trick. */
-  body[data-page='bridge']:not(.stacked) #app { display: grid; grid-template-columns: minmax(240px, 38%) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); }
-  body[data-page='bridge']:not(.stacked) .bar { grid-area: 2 / 1; }
+  :is(body[data-page='bridge'], body[data-page='mahjong']):not(.stacked) #app { display: grid; grid-template-columns: minmax(240px, 38%) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); }
+  :is(body[data-page='bridge'], body[data-page='mahjong']):not(.stacked) .bar { grid-area: 2 / 1; }
   body:not(.stacked) .bridge { display: contents; }
   body:not(.stacked) .chat { grid-area: 3 / 1; margin: 0 0 6px 8px; }
   body:not(.stacked) .coach-head { display: none; }
@@ -533,13 +533,8 @@ body[data-page='bridge'] #app { height: 100dvh; }
 }
 
 /* ---------- Mahjong Coach (beta): one conversation with the tiles in it, and the question over its answers at the foot ---------- */
-body[data-page='mahjong'] #app { height: 100dvh; }
-.mj { position: relative; flex: 1; min-height: 0; width: 100%; max-width: 720px; margin: 0 auto; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; overscroll-behavior: contain; }
-.mj .msg.coach, .msg.scene, .mj-q { background: var(--paper); color: var(--ink); }
-.mj .msg.you { background: rgba(0, 0, 0, 0.35); }
-.mj .msg.table { color: #fff; font-size: 1rem; }
-.mj .msg.table .stars { color: var(--gold); }
-.msg.scene { align-self: stretch; max-width: none; display: flex; flex-direction: column; gap: 8px; padding: 10px; }
+/* Mahjong Coach is laid out as Bridge Coach (.bridge, .chat, .felt): only its own pieces are here */
+.mahjong .msg.scene { align-self: stretch; max-width: none; display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid #e5e7eb; background: #fff; color: var(--ink); }
 .mj-row > small { display: block; color: #4b5563; font-size: 0.8rem; }
 .mj-tiles { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
 .mj-line { font-size: 1.3rem; font-weight: 800; letter-spacing: 0.06em; word-spacing: 0.25em; line-height: 1.25; }
@@ -551,43 +546,33 @@ body[data-page='mahjong'] #app { height: 100dvh; }
 .mt-C { color: #b91c1c; }
 .mt-D { color: #1d4ed8; }
 .mt.mt-J { border-color: #b45309; background: #fde68a; color: #7c2d12; }
-.mj-foot { flex: none; width: 100%; max-width: 720px; margin: 0 auto; padding: 0 8px 8px; }
-.mj-q { margin: 0 0 8px; padding: 10px 13px; border-radius: 16px 16px 16px 4px; line-height: 1.35; }
-.mj-foot .options .btn { padding: 6px 10px; line-height: 1.25; }
+.mj-felt { gap: 12px; }
+.mj-felt .prompt { margin-top: auto; } /* what to do, and Hint, just over your rack, as in Bridge Coach */
+.mj-zone { --tw: min(56px, calc((100vw - 76px) / 7)); display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 10px; } /* a phone: seven tiles to a row */
+.mj-zone:empty { display: none; }
+.mj-zone .mj-row { padding: 8px 10px; border-radius: 12px; background: var(--paper); color: var(--ink); }
+.mj-felt .options { justify-content: center; align-self: center; width: 100%; max-width: 640px; }
+@media (min-width: 900px) and (min-height: 501px) { body:not(.stacked) .mj-felt .options { margin: auto 0; } } /* in the middle of the table */
+.mj-felt .options .btn { padding: 6px 10px; line-height: 1.25; }
 .mj-opt { display: flex; flex-direction: column; align-items: center; }
 .mj-opt .mj-line { font-size: 1.1rem; white-space: nowrap; }
 .mj-opt small { font-size: 0.8rem; font-weight: 400; }
-.mj-foot .chat-actions { padding: 0; border: 0; }
-.mj-foot .chat-actions .btn.primary { background: var(--gold); border-color: var(--gold); color: #1f2937; }
-.mj-table { display: none; } /* a wide screen only (below): the tiles of the question on a table, as in Bridge Coach */
 .mj-card { margin: 8px 0; padding: 0; list-style: none; }
 .mj-card li { margin: 0 0 8px; }
 .mj-card small { display: block; color: #4b5563; }
-@media (min-width: 700px) and (min-height: 501px) { .mj { --tw: 48px; } }
-/* a wide screen: Coach's conversation at the left, the table at the right with the question and its answers under it,
-   as Bridge Coach (main.ts sets body.stacked below 900px, and for the debug "one column" switch) */
-@media (min-width: 900px) and (min-height: 501px) {
-  body[data-page='mahjong']:not(.stacked) #app { display: grid; grid-template-columns: minmax(300px, 38%) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; }
-  body[data-page='mahjong']:not(.stacked) .debugbar { grid-area: 1 / 1 / 2 / -1; }
-  body[data-page='mahjong']:not(.stacked) .bar { grid-area: 2 / 1; }
-  body[data-page='mahjong']:not(.stacked) .mj { grid-area: 3 / 1 / 5 / 2; max-width: none; margin: 0; }
-  body[data-page='mahjong']:not(.stacked) .mj .msg.scene.now { display: none; } /* it lies on the table */
-  body[data-page='mahjong']:not(.stacked) .mj-table {
-    grid-area: 2 / 2 / 4 / 3; --tw: 52px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; min-height: 0; overflow-y: auto;
-    margin: 8px 8px 8px 0; padding: 16px; border-radius: 16px; background: rgba(0, 0, 0, 0.18);
-  }
-  body[data-page='mahjong']:not(.stacked) .mj-foot { grid-area: 4 / 2; max-width: 760px; padding-left: 0; }
-  .mj-zone { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 12px; }
-  .mj-zone .mj-row { padding: 8px 12px; border-radius: 12px; background: var(--paper); color: var(--ink); }
-  .mj-mid .mj-row { background: rgba(255, 255, 255, 0.85); }
+/* side by side: the tiles as big as the table allows, your rack of 13 on one row */
+@media (min-width: 900px) and (min-height: 501px) { body:not(.stacked) .mj-zone { --tw: clamp(40px, calc((100cqw - 100px) / 13.5), 72px); } }
+@media (min-width: 500px) and (max-height: 500px) { /* a phone on its side: little height */
+  .mj-zone { --tw: 24px; gap: 6px; } /* your rack of 13 on one row */
+  .mj-zone .mj-tiles { flex-wrap: nowrap; gap: 3px; }
+  .felt.mj-felt .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: 4px; } /* short answers on one row, long ones two to a row */
+  .felt.mj-felt .options:has(.mj-opt) { grid-template-columns: 1fr; } /* a line of the card needs the whole width */
+  .felt.mj-felt .options .btn { min-height: 40px; padding: 2px 8px; }
+  .mj-opt { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 0 8px; }
+  .mj-opt .mj-line { font-size: 0.95rem; }
+  .mj-opt small { font-size: 0.7rem; }
+  .mj-zone .mj-row { padding: 4px 8px; }
+  .mj-felt { gap: 4px; }
+  .mj-felt .prompt { min-height: 40px; }
 }
-@media (min-width: 500px) and (max-height: 500px) { /* a phone on its side: the conversation at the left, the question and its answers beside it */
-  body[data-page='mahjong'] #app { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 42%); grid-template-rows: auto auto minmax(0, 1fr); }
-  body[data-page='mahjong'] .debugbar, body[data-page='mahjong'] .bar { grid-column: 1 / -1; }
-  .mj { grid-area: 3 / 1; max-width: none; }
-  .mj-foot { grid-area: 3 / 2; max-width: none; padding-left: 0; overflow-y: auto; }
-  body[data-page='mahjong'] .options { position: static; gap: 4px; margin: 0; padding: 0; border: 0; background: none; }
-  .mj-q { margin-bottom: 6px; padding: 8px 11px; font-size: 0.9rem; }
-  .mj-opt .mj-line { font-size: 1rem; }
-  .mj-opt small { font-size: 0.75rem; }
-}
+.felt.mj-felt .options { position: static; margin: 0; padding: 0; border: 0; background: none; } /* Bridge's answers sit in its chat; these are on the table */

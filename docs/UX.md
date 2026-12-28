@@ -225,10 +225,14 @@ screen; then that part scrolls.
 
 ### Mahjong Coach (beta)
 
-Three questions a day on American mahjong ([MAHJONG.md](MAHJONG.md)). One conversation, as in Bridge
-Coach: Coach says the rule in a sentence or two, then comes a white card with the tiles of the scene
-(`The hand you want`, `Your rack`, `Thrown so far`, `A player shows` …). The question stands at the foot
-of the screen over its answers, so neither ever scrolls away; the conversation above them scrolls.
+Three questions a day on American mahjong ([MAHJONG.md](MAHJONG.md)). **Laid out as Bridge Coach**, with
+the same pieces: the title bar with `☰ Menu` at the top right; Coach's conversation, in which Coach says the
+rule in a sentence or two and then asks the question (its last message); and a table with the question's
+tiles — the other players' groups and the hand you want at the top, what is thrown in the middle — the
+answers to tap, the line saying what to do with `Hint` beside it, and your rack (or the tiles you must choose
+from) at the foot. Side by side from 900px wide and on a phone on its side; one column on a phone, the table
+last, as in Bridge Coach. Tiles are as big as the room allows: up to 72px with the rack of 13 on one row
+side by side, seven to a row on a phone. An earlier question's tiles stay in the conversation.
 
 - **A tile** shows the letter the card prints for it, large (a number, `N` `E` `W` `S`, `D` for a
   dragon, `F`, `J`), and the word for it small underneath (`Bam`, `Crak`, `Dot`, `North`, `Red`, `Soap`,
@@ -240,16 +244,13 @@ of the screen over its answers, so neither ever scrolls away; the conversation a
   arrive one at a time at a reading pace, with typing dots, as in Bridge Coach (`Coach's speed` applies);
   the question and its answers appear once Coach is done, and a tap on the conversation hurries it. A new question is scrolled so that its tiles
   are in view; on a 360×635 phone every scene fits whole above its question.
-- **`Hint`** adds a nudge from Coach to the conversation and costs nothing. `☰ Menu` holds `Restart`
+- **`Hint`**, beside the line saying what to do (while there is something to answer), adds a nudge from
+  Coach to the conversation and costs nothing. `☰ Menu` holds `Restart`
   (asks first), `Practice questions` / `Today's questions`, `Coach's speed` (Relaxed, Normal, Quick: the
   same setting as in Bridge Coach), `How to play` (the tiles, the card's ten lines, the stars) and `Home`.
 - **Stars:** one for each question right at the first try (the hint is free). After the third a dialog shows them with the rule;
   `Play again`, `Practice questions`, `Home`. The day keeps its best try. Practice questions do not
   count for the day.
-- **A wide screen** (900px and more, as Bridge Coach): Coach's conversation at the left; at the right a
-  table holding the current question's tiles — the other players' groups and the hand you want at the
-  top, what is thrown in the middle, your rack (or the tiles you must choose from) at the foot — with the
-  question and its answers under it. That scene is then not repeated in the conversation; earlier ones stay.
 - **Lessons**, as in Bridge Coach: `☰ Menu` → `All Mahjong lessons` (`#/mahjong/lessons`) lists one lesson
   for each kind of question, in three groups (`Your rack`, `The rules of play`, `The other players`), each
   with its title, a one-line idea and the best stars earned. A lesson (`#/mahjong/<kind>`) is three
