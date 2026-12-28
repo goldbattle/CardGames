@@ -27,7 +27,7 @@ reviewers, not by a bridge teacher, so take the teaching as a friendly beginner'
 
 ## Build and run
 
-Needs Node 20.19 or later (or 22.12 and up).
+Needs Node 22.12 or later.
 
 ```sh
 npm install && npx playwright install chromium webkit
