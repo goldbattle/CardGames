@@ -1,0 +1,75 @@
+import { deal, targets, type Spider } from '../src/spider';
+import { expect, open, test } from './fixtures';
+
+/** A practice deal whose first position has a card with several places to go and one with none. */
+function findDeal() {
+  for (let n = Date.now(); ; n++) {
+    const seed = 'practice:' + n; // practice deals carry the time they were started; only today's are resumed
+    const s: Spider = deal(seed);
+    const tops = s.cols.map((col, c) => ({ c, i: col.length - 1, to: targets(s, c, col.length - 1) }));
+    const many = tops.find(t => t.to.length > 1);
+    const none = tops.find(t => t.to.length === 0 && !many?.to.includes(t.c)); // and not itself a place the other card could go
+    if (many && none) return { seed, many, none };
+  }
+}
+
+test('one tap moves a card; a choice of places is offered when there are several; undo and restart work', async ({ page }) => {
+  const { seed, many, none } = findDeal();
+  await open(page, '#/spider', { save: { spider: { key: 'game', state: { seed, steps: [] } } } });
+  await expect(page.locator('.bar h1')).toContainText('Practice deal');
+  await expect(page.locator('.col')).toHaveCount(10);
+  await expect(page.locator('.col .card')).toHaveCount(54);
+
+  // nowhere to go → explanation, nothing moves
+  await page.locator(`[data-c="${none.c}"][data-i="${none.i}"]`).click();
+  await expect(page.getByTestId('status')).toContainText(/needs a|only move to an empty/);
+  await expect(page.getByTestId('moves')).toContainText('0');
+
+  // a face-down card says why it cannot move
+  await page.locator('.col .card.back').first().click({ position: { x: 5, y: 2 } });
+  await expect(page.getByTestId('status')).toContainText('face down');
+
+  // several places → markers; a tap anywhere else just cancels
+  await page.locator(`[data-c="${many.c}"][data-i="${many.i}"]`).click();
+  await expect(page.locator('.here')).toHaveCount(many.to.length);
+  await page.locator(`[data-c="${none.c}"][data-i="${none.i}"]`).click();
+  await expect(page.locator('.here')).toHaveCount(0);
+  await expect(page.getByTestId('moves')).toContainText('0');
+  await page.locator(`[data-c="${many.c}"][data-i="${many.i}"]`).click();
+  await page.getByTestId(`col${many.to[1]}`).locator('.here').click();
+  await expect(page.getByTestId('moves')).toContainText('1');
+  await expect(page.getByTestId(`col${many.to[1]}`).locator('.card')).toHaveCount(many.to[1] < 4 ? 7 : 6);
+
+  // the move survives a reload, and a stray tap on New deal does not throw the game away
+  await page.reload();
+  await expect(page.getByTestId('moves')).toContainText('1');
+  await page.getByRole('button', { name: 'New deal' }).click();
+  await page.getByRole('button', { name: 'Keep playing' }).click();
+  await expect(page.getByTestId('moves')).toContainText('1');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByTestId('moves')).toContainText('0');
+
+  // deal a row, then restart (with confirmation)
+  await page.getByTestId('stock').click();
+  await expect(page.locator('.col .card')).toHaveCount(64);
+  await expect(page.getByTestId('stock')).toContainText('4 deals left');
+  await page.getByRole('button', { name: 'Restart' }).click();
+  await page.getByRole('button', { name: 'Start again' }).click();
+  await expect(page.locator('.col .card')).toHaveCount(54);
+});
+
+test('hint points at a move; debug can play hints and jump to a near-win; winning it leads back to today\'s deal', async ({ page }) => {
+  await open(page, '#/spider', { debug: true });
+  await expect(page.locator('.bar h1')).toContainText('Daily #');
+  await page.locator('[data-act="hint"]').click();
+  await expect(page.getByTestId('status')).toContainText('Hint:');
+  for (let i = 0; i < 5; i++) await page.getByRole('button', { name: 'Play the hint' }).click();
+  await expect(page.getByTestId('moves')).not.toContainText(' 0');
+
+  await page.getByRole('button', { name: 'Almost solved' }).click();
+  await expect(page.getByTestId('runs')).toContainText('7 of 8');
+  await page.getByTestId('col1').locator('.card').click(); // the Ace has exactly one place to go
+  await expect(page.getByTestId('win')).toContainText('1 moves');
+  await page.getByRole('button', { name: 'Play again' }).click(); // back to today's deal
+  await expect(page.locator('.bar h1')).toContainText('Daily #');
+});

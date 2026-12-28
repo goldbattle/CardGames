@@ -1,0 +1,98 @@
+// Everything the app remembers lives in one localStorage entry.
+const KEY = 'dailydeal.v1';
+
+interface Data {
+  debug: boolean;
+  offset: number; // debug: days added to today's date
+  pace: number; // multiplier for automatic delays (tests set 0)
+  stacked: boolean; // debug: bridge as one chat-style column even on a wide screen
+  results: Record<string, Record<string, number>>; // game → date or lesson id → score
+  saves: Record<string, { key: string; state: unknown }>; // one in-progress game per solitaire game and per bridge lesson
+}
+const fresh = (): Data => ({ debug: false, offset: 0, pace: 1, stacked: false, results: {}, saves: {} });
+
+const plain = (x: unknown): x is object => !!x && typeof x === 'object' && !Array.isArray(x);
+const table = (x: unknown) => plain(x) && Object.values(x).every(plain);
+function read(): Data {
+  try {
+    const d: Data = { ...fresh(), ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
+    // a damaged entry must never leave a blank screen: the parts every screen relies on are checked
+    if (!table(d.results)) d.results = {};
+    if (!table(d.saves)) d.saves = {};
+    if (!Number.isInteger(d.offset) || Math.abs(d.offset) > 40_000) d.offset = 0;
+    return d;
+  } catch {
+    return fresh();
+  }
+}
+let data = read();
+function write() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(data));
+  } catch {
+    // storage blocked or full: keep playing, just without saving
+  }
+}
+
+const iso = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const noon = (date: string) => new Date(date + 'T12:00:00');
+
+/** Today's date (local), shifted by the debug day offset. */
+export function today(): string {
+  const d = new Date();
+  d.setDate(d.getDate() + data.offset);
+  return iso(d);
+}
+/** 1 on 1 January 2026, counting up. */
+export const dayNumber = (date: string) => Math.round((noon(date).getTime() - noon('2026-01-01').getTime()) / 86_400_000) + 1;
+export const isToday = (ms: number) => iso(new Date(ms)) === iso(new Date());
+export const niceDate = (date: string, names: 'short' | 'long' = 'short') =>
+  noon(date).toLocaleDateString(undefined, { weekday: names, day: 'numeric', month: names });
+
+export const debug = () => data.debug;
+/** Everything saved, as text (for the test log). */
+export const snapshot = () => JSON.stringify(data);
+export const pace = () => data.pace;
+export const stacked = () => data.stacked;
+export function setStacked(on: boolean) {
+  data.stacked = on;
+  write();
+}
+export function setDebug(on: boolean) {
+  data.debug = on;
+  if (!on) data.offset = 0;
+  write();
+}
+export function shiftDay(by: number) {
+  data.offset += by;
+  write();
+}
+export function resetAll() {
+  data = { ...fresh(), debug: data.debug, pace: data.pace, stacked: data.stacked };
+  write();
+}
+
+export const result = (game: string, key: string): number | undefined => data.results[game]?.[key];
+export function setResult(game: string, key: string, score: number) {
+  (data.results[game] ??= {})[key] = score;
+  write();
+}
+/** Days in a row with a result, ending today (or yesterday if today is not played yet). */
+export function streak(game: string): number {
+  const r = data.results[game] ?? {};
+  const d = noon(today());
+  if (!(iso(d) in r)) d.setDate(d.getDate() - 1);
+  let n = 0;
+  for (; iso(d) in r; d.setDate(d.getDate() - 1)) n++;
+  return n;
+}
+
+export function load<T>(game: string, key: string): T | undefined {
+  const s = data.saves[game];
+  return s?.key === key ? (s.state as T) : undefined;
+}
+export function save(game: string, key: string, state: unknown) {
+  data.saves[game] = { key, state };
+  write();
+}

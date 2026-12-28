@@ -1,0 +1,249 @@
+// Spider screen. Interaction spec: docs/UX.md §4.
+import { backHtml, cardHtml, RANK_LABEL } from './cards';
+import * as G from './spider';
+import { record } from './log';
+import * as store from './store';
+import { button, confirmRestart, debugAction, modal, onAction, shell } from './ui';
+
+type Step = G.SMove | 'deal';
+interface Save {
+  seed: string;
+  steps: Step[];
+}
+
+const HELP = `<h2>Spider — how to play</h2>
+<p><b>Goal:</b> build eight runs from King down to Ace. A finished run is taken away. Clear all eight to win.</p>
+<ul>
+<li><b>Tap a card</b> to move it (and any cards in order on top of it) onto a card one higher — a 7 goes on an 8.</li>
+<li>If it could go to more than one place, the choices are marked <b>Here</b>: tap the one you want.</li>
+<li>Any card or run may go into an empty column.</li>
+<li><b>Deal</b> puts a new card on every column. Every column must have a card first.</li>
+<li><b>Undo</b> takes back as many moves as you like. <b>Hint</b> suggests a move.</li>
+</ul>`;
+
+const SOLVED = 'Solved! Tap Restart to play it again, or New deal.';
+
+export function mountSpider(root: HTMLElement) {
+  const dailySeed = () => 'spider:' + store.today();
+  let seed = '';
+  let steps: Step[] = [];
+  let states: G.Spider[] = []; // states[k] = position after k steps
+  let sel: { c: number; i: number } | null = null;
+  let hinted: Step | null = null;
+  let shake: { c: number; i: number } | null = null;
+  let status = '';
+
+  const cur = () => states[states.length - 1];
+  const isDaily = () => seed.startsWith('spider:');
+  const day = () => seed.split(':')[1]; // a daily belongs to the date it was dealt for, even when finished after midnight
+  const TAP = 'Tap a card to move it.';
+
+  function start(newSeed: string, replay: Step[] = []) {
+    if (newSeed !== seed) record('deal', newSeed); // the seed is all it takes to set the same deal up again
+    seed = newSeed;
+    steps = [];
+    states = [seed === 'nearwin' ? G.nearWin() : G.deal(seed)];
+    for (const st of replay) push(st);
+    sel = hinted = shake = null;
+    status = G.won(cur()) ? SOLVED : TAP;
+    persist();
+    render();
+  }
+  function push(st: Step) {
+    const next = st === 'deal' ? G.dealRow(cur()) : G.move(cur(), st.from, st.index, st.to);
+    if (next === cur()) return;
+    steps.push(st);
+    states.push(next);
+  }
+  const persist = () => store.save('spider', 'game', { seed, steps } satisfies Save);
+
+  function act(st: Step) {
+    if (G.won(cur())) return;
+    const before = cur().done;
+    push(st);
+    sel = hinted = null;
+    const s = cur();
+    status = s.done > before ? `A full run, King down to Ace — taken away. ${s.done} of 8 done.` : st === 'deal' ? 'Ten new cards dealt. ' + TAP : TAP;
+    if (G.won(s)) return win();
+    if (!G.canDeal(s) && !s.cols.some((col, c) => col.some((_, i) => G.targets(s, c, i).length)))
+      status = 'No moves left — tap Undo to go back, or Restart.';
+    persist();
+    render();
+  }
+
+  async function win() {
+    status = SOLVED;
+    persist();
+    render();
+    const moves = cur().moves;
+    if (isDaily()) store.setResult('spider', day(), Math.min(moves, store.result('spider', day()) ?? Infinity));
+    const choice = await modal(
+      `<h2>🎉 Solved!</h2><p data-testid="win">You cleared all eight runs in <b>${moves}</b> moves.</p>` +
+        (isDaily() ? `<p>Daily streak: <b>${store.streak('spider')}</b> day${store.streak('spider') === 1 ? '' : 's'}.</p>` : ''),
+      [
+        { label: 'Home', value: 'home' },
+        { label: 'New deal', value: 'new' },
+        { label: 'Play again', value: 'again', primary: true },
+      ],
+    );
+    if (choice === 'home') location.hash = '#/';
+    else if (choice === 'new') start('practice:' + Date.now());
+    else if (choice === 'again') start(seed === 'nearwin' ? dailySeed() : seed);
+  }
+
+  function nope(c: number, i: number, why: string) {
+    shake = { c, i };
+    status = why;
+    sel = null;
+    render();
+    shake = null;
+  }
+
+  function tapCard(c: number, i: number) {
+    const s = cur();
+    const h = hinted;
+    hinted = null;
+    if (sel) {
+      const from = sel;
+      sel = null;
+      if (G.targets(s, from.c, from.i).includes(c)) return act({ from: from.c, index: from.i, to: c });
+      status = TAP; // a tap anywhere else just puts the cards down again
+      return render();
+    }
+    const r = s.cols[c][i].r;
+    if (!s.cols[c][i].up) return nope(c, i, 'That card is face down. It turns over when the cards on top of it have moved away.');
+    if (!G.canPickUp(s, c, i)) return nope(c, i, 'Only cards in order (like 8-7-6) can move together. Try a card lower down.');
+    if (h && h !== 'deal' && h.from === c && h.index === i) return act(h); // following the hint: no "where to?" question
+    const to = G.targets(s, c, i);
+    if (!to.length) {
+      const higher = r === 13 ? '' : `${r === 7 ? 'an' : 'a'} ${RANK_LABEL[r + 1]}`;
+      // a whole column gains nothing by moving to an empty column, so that is not offered (i === 0)
+      const why = r === 13 ? (i ? 'A King can only move to an empty column.' : 'This King is already at the top of its column — it can stay.') : `The ${RANK_LABEL[r]} needs ${higher}${i ? ' or an empty column' : ''}.`;
+      return nope(c, i, why);
+    }
+    if (to.length === 1) return act({ from: c, index: i, to: to[0] });
+    sel = { c, i };
+    status = 'Where to? Tap a column marked “Here”.';
+    render();
+  }
+
+  function showHint() {
+    if (G.won(cur())) return;
+    sel = null;
+    hinted = G.hint(cur(), new Set(states.map(G.key)));
+    const s = cur();
+    if (hinted === 'deal') status = 'Hint: nothing useful to move — deal new cards.';
+    else if (!hinted) status = 'Hint: no useful move — try Undo.';
+    else {
+      const dest = s.cols[hinted.to];
+      const filling = !dest.length && hinted.index > G.runStart(s.cols[hinted.from]); // a run is split only to make a deal possible
+      status = `Hint: move the ${RANK_LABEL[s.cols[hinted.from][hinted.index].r]} ${dest.length ? 'onto the ' + RANK_LABEL[dest[dest.length - 1].r] : 'to the empty column'}${filling ? ' — every column needs a card before you can deal' : ''}.`;
+    }
+    render();
+  }
+
+  function render() {
+    const s = cur();
+    const selTargets = sel ? G.targets(s, sel.c, sel.i) : [];
+    const h = hinted && hinted !== 'deal' ? hinted : null;
+    const cols = s.cols
+      .map((col, c) => {
+        const target = selTargets.includes(c);
+        const cards = col
+          .map((card, i) => {
+            if (!card.up) return backHtml(shake && shake.c === c && shake.i === i ? 'shake' : '', `data-act="card" data-c="${c}" data-i="${i}"`);
+            const cls = [
+              sel && sel.c === c && i >= sel.i ? 'sel' : '',
+              h && ((h.from === c && i >= h.index) || (h.to === c && i === col.length - 1)) ? 'hint' : '',
+              shake && shake.c === c && shake.i === i ? 'shake' : '',
+            ].join(' ');
+            return cardHtml(card.r, 'S', `data-act="card" data-c="${c}" data-i="${i}"`, cls);
+          })
+          .join('');
+        const slot = col.length ? '' : `<span class="slot ${h?.to === c ? 'hint' : ''}"></span>`;
+        return `<div class="col ${target ? 'target' : ''}" data-act="col" data-c="${c}" data-testid="col${c}">${slot}${cards}${target ? `<button type="button" class="here" data-act="col" data-c="${c}">Here</button>` : ''}</div>`;
+      })
+      .join('');
+    root.innerHTML = shell({
+      title: 'Spider',
+      sub: isDaily() ? `Daily #${store.dayNumber(day())} · ${store.niceDate(day())}` : seed === 'nearwin' ? 'Debug position' : 'Practice deal',
+      tools:
+        button('undo', '↩ Undo', { disabled: !steps.length }) +
+        button('hint', '💡 Hint') +
+        button('restart', '⟲ Restart', { disabled: !steps.length }) +
+        button('new', 'New deal') +
+        (isDaily() ? '' : button('daily', 'Today’s deal')),
+      debugTools: button('dbg-auto', 'Play the hint') + button('dbg-near', 'Almost solved'),
+      body: `<div class="spider-top">
+          <button type="button" class="pile ${hinted === 'deal' ? 'hint' : ''}" data-act="deal" data-testid="stock" ${s.stock.length ? '' : 'disabled'}>
+            ${backHtml()}<span>${s.stock.length ? `Deal 10 cards<small>${s.stock.length / 10} deal${s.stock.length === 10 ? '' : 's'} left</small>` : 'No cards left'}</span>
+          </button>
+          <div class="score"><span data-testid="runs">Runs finished: <b>${s.done}</b> of 8</span><span data-testid="moves">Moves: <b>${s.moves}</b></span></div>
+        </div>
+        <p class="status" role="status" data-testid="status">${status}</p>
+        <div class="spider" data-act="felt"><div class="cols">${cols}</div></div>`,
+    });
+    fit();
+  }
+
+  /** Squeeze long columns so the whole table fits on screen without scrolling. */
+  function fit() {
+    const area = root.querySelector<HTMLElement>('.spider')!;
+    const room = window.innerHeight - area.getBoundingClientRect().top - 12 - (sel ? 48 : 0); // the "Here" markers go under the columns
+    for (const col of area.querySelectorAll<HTMLElement>('.col')) {
+      const cards = [...col.querySelectorAll<HTMLElement>('.card')];
+      if (cards.length < 2) continue;
+      const ch = cards[0].offsetHeight;
+      const [up, dn] = [Math.max(30, ch * 0.3), Math.max(6, ch * 0.1)]; // same numbers as --up/--dn in style.css
+      const downs = cards.filter(x => x.classList.contains('back')).length;
+      const ups = cards.length - downs;
+      const need = downs * dn + (ups - 1) * up + ch;
+      if (need > room && ups > 1) col.style.setProperty('--up', Math.max(20, (room - ch - downs * dn) / (ups - 1)) + 'px');
+    }
+  }
+
+  onAction(root, async (a, el) => {
+    if (debugAction(a)) return;
+    const s = cur();
+    if (a === 'card') tapCard(+el.dataset.c!, +el.dataset.i!);
+    else if (a === 'col' || a === 'felt') {
+      const from = sel;
+      sel = null;
+      if (a === 'col' && from && G.targets(s, from.c, from.i).includes(+el.dataset.c!)) act({ from: from.c, index: from.i, to: +el.dataset.c! });
+      else {
+        if (from) status = TAP;
+        render();
+      }
+    } else if (a === 'deal') {
+      if (G.canDeal(s)) act('deal');
+      else {
+        status = 'Fill the empty column first: every column needs a card before you can deal.';
+        render();
+      }
+    } else if (a === 'undo') start(seed, steps.slice(0, -1));
+    else if (a === 'hint') showHint();
+    else if (a === 'restart') (await confirmRestart()) && start(seed);
+    else if (a === 'new' || a === 'daily') {
+      // one stray tap must not throw away a game in progress
+      if (steps.length && !G.won(s) && !(await confirmRestart('Leave this deal?', a === 'new' ? 'New deal' : 'Today’s deal'))) return;
+      start(a === 'new' ? 'practice:' + Date.now() : dailySeed());
+    }
+    else if (a === 'help') modal(HELP, [{ label: 'Got it', value: '', primary: true }]);
+    else if (a === 'dbg-near') start('nearwin');
+    else if (a === 'dbg-auto') {
+      const h = G.hint(s, new Set(states.map(G.key)));
+      if (h) act(h);
+      else showHint();
+    }
+  });
+  window.onresize = render;
+
+  try {
+    const saved = store.load<Save>('spider', 'game');
+    // only today's games are resumed: the home screen promised today's deal
+    if (saved && (saved.seed === dailySeed() || (saved.seed.startsWith('practice:') && store.isToday(+saved.seed.split(':')[1])))) start(saved.seed, saved.steps);
+    else start(dailySeed());
+  } catch {
+    start(dailySeed()); // a damaged save must never leave a blank screen
+  }
+}
