@@ -65,11 +65,13 @@ three by people and nearly always with Undo.
 
 ## Daily deal
 
-`seed = "spider:" + YYYY-MM-DD`. Practice deals use a random seed. Results stored per date:
-the fewest moves taken to win (`results.spider`) and the most stars earned (`results['spider.stars']`).
-Stars come from the hints asked for on that try — ★★★ none, ★★ one or two, ★ more (`src/daily.ts`,
-which also holds the welcome, solved and no-moves dialogs shared with Pyramid; docs/UX.md §2).
-The hints used are saved with the game in progress, so closing the app does not give a star back.
+`seed = "spider:" + YYYY-MM-DD`. A new game uses a random seed. Results stored per date: the fewest
+moves taken to win (`results.spider`) and the most stars earned (`results['spider.stars']`) — the
+deal can be tried as often as the player likes, and the best try of the day is kept. Stars come
+from the hints asked for on that try — ★★★ none, ★★☆ one or two, ★☆☆ three to five, ☆☆☆ six or more
+(`src/daily.ts`, which also holds the welcome, solved and no-moves dialogs shared with Pyramid;
+docs/UX.md §2). The hints used are saved with the game in progress, so closing the app does not
+give a star back; a deal begun again is a new try.
 
 ## Ideas, to-dos and resources (web research, 2026-12-27)
 

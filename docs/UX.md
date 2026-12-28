@@ -12,7 +12,7 @@ game without being told how.** Everything below follows from that.
    dimmed and ignore taps. (In bridge you cannot even tap a card that would break the follow-suit
    rule.)
 3. **Nothing is lost by a wrong tap.** Solitaire has unlimited Undo. Bridge refuses a wrong card and
-   explains. Anything that would clear moves already made asks first: `Restart`, and `New deal` /
+   explains. Anything that would clear moves already made asks first: `Restart`, and `New game` /
    `Today's deal` once a move has been made. A shaky double-tap counts as one tap: a second tap
    within a quarter of a second is ignored — on cards, buttons, links and dialogs alike — so it cannot land on whatever appeared
    under the finger. (The one exception is the home title, whose five quick taps switch debug mode.)
@@ -52,7 +52,7 @@ game without being told how.** Everything below follows from that.
    being waited for. Coach's replies to a wrong tap or to `Hint` come at once. The tutor chat keeps
    a written record of every trick.
 9. **It remembers.** Closing the app mid-game and coming back the same day resumes where you were.
-   A daily or practice deal left unfinished is replaced by the new daily the next day. A bridge
+   A daily deal or a new game left unfinished is replaced by the new daily the next day. A bridge
    lesson resumes at the same step with the same record of the hand; Coach's replies to wrong taps
    and hints already given are not shown again. If the app is left open over midnight, the home
    screen shows the new day as soon as it is brought back.
@@ -65,7 +65,7 @@ game without being told how.** Everything below follows from that.
 ┌──────────────────────────────┐
 │ ▣ Daily Deal                 │
 │   Sun, Dec 27 · Daily #361   │
-│ ✓ ○ ○  1 of 3 · 3 of 9 stars │   one tick per game, and the day's stars
+│ ✓ ○ ○  1 of 3 done today     │   one tick per game, then how long until the next deals
 │ ┌──────────────────────────┐ │
 │ │ 🂡 Bridge Coach          ▶│ │   three tiles; the whole tile is the button,
 │ │   Today: Count your …    │ │   so there is no "Play" on it, only an arrow
@@ -93,28 +93,32 @@ about installing or working offline (§7). From 700px wide the three tiles stand
 card with its picture on top and a `Play ▶` / `Again ▶` bar at the bottom, and the stats panel sits
 under them.
 
-**The daily score.** Each of the three dailies earns up to three stars, so a day is *X of 9 stars*.
-A bridge lesson: ★★★ without a wrong bid or card and without the answer shown, ★★ with one or two,
-★ with more. A solitaire deal: ★★★ solved without a hint, ★★ with one or two hints, ★ with more —
-a hint asked twice about the same position is one hint, Undo is free, and the debug bar's
-play-for-me buttons count as hints. The best try of the day is the one kept (most stars; for a
-solitaire deal also its fewest moves), so playing again can only improve the day. There is no way to
-lose: a deal or lesson not finished by midnight simply earns nothing, and ends the run of days.
-Practice deals and lessons other than today's do not count. The home screen's line under the title
-reads `1 of 3 done today · 3 of 9 stars` (a phone leaves out "today"), `Three fresh deals are
-waiting — 9 stars to earn.` before the first, and `All three done: 7 of 9 stars. New deals at
-midnight.` after the last; a finished tile shows `✓ Done today — ★★☆`.
+**The daily score.** Each of the three dailies earns up to three stars. There is no total for the
+day: every game is out of three. A bridge lesson: ★★★ without a wrong bid or card and without the
+answer shown, ★★☆ with one or two, ★☆☆ with more. A solitaire deal: ★★★ solved without a hint, ★★☆
+with one or two hints, ★☆☆ with three to five, ☆☆☆ with six or more (solved, and done for the day,
+but for no star) — a hint asked twice at the same move is one hint, Undo is free, and the debug
+bar's play-for-me buttons cost a hint for every move they make. **A daily can be tried as often as
+the player likes, and the best try of the day is the one kept** (most stars; for a solitaire deal
+also its fewest moves), so playing again can only improve the day. A deal begun again is a new try:
+its hints start from none. There is no way to lose: a deal or lesson not finished by midnight
+simply earns nothing, and ends the run of days. New games and lessons other than today's do not
+count. The home screen's line under the title reads `Three fresh deals are waiting.` before the
+first, then `1 of 3 done today. New deals in 5 h 12 min.` (the countdown keeps itself up to date),
+and `All three done today. New deals in …` after the last. A finished tile shows `✓ Done today —
+★★☆` and its second line says what it still leads to: `Try again, or a new game` (bridge: `Play it
+again, or another lesson`).
 
 **Stats** are worked out from the results the app already keeps, so they count from the first deal
 ever finished: a game is *done* on a day once its daily is finished (a bridge lesson to its summary,
 a solitaire deal won). The home panel shows the current run of days with at least one game done,
 the number of days played, and the last seven days as circles holding how many of the three were
-done (gold = all three). `Your stats` opens a screen with, for all games together, days played,
-days in a row now, the longest run and the days all three were done; and for each game, days done,
-*completed* (days done ÷ days since the first one done), its own run and longest run, and its
-score: average stars and ★★★ days, and for Spider and Pyramid also the fewest and the average
-moves (a deal solved before stars were kept counts as one star). The panel for all games also says
-today's stars. A run still counts while today's deal is waiting, and ends when a whole day is missed.
+done (gold = all three). `Your stats` opens a screen of plain rows — what it is on the left, the
+number on the right, all at the size of ordinary text: for all games together, days played, days in
+a row now, the longest run, the days all three were done and the last seven days; and for each
+game, today's stars (or `Not played yet`), days done, days in a row now, average stars out of 3,
+and for Spider and Pyramid the fewest moves (a deal solved before stars were kept counts as one
+star). A run still counts while today's deal is waiting, and ends when a whole day is missed.
 Before anything has been finished both places say so in a sentence instead of showing zeros.
 
 ### Every game screen
@@ -128,35 +132,39 @@ status line (one sentence)
 
 `Undo` and `Hint` are in the top line in Spider and Pyramid, where they are used all the time; in bridge
 `Hint` sits beside the status line. `☰ Menu` holds what is seldom needed, as one big button under the
-other: `← Home`, `How to play`, `Restart`, then `New deal` and `Today's deal` (Spider, Pyramid) or
+other: `← Home`, `How to play`, `Restart`, then `New game` and `Today's deal` (Spider, Pyramid) or
 `All bridge lessons` (Bridge Coach), and `Close`. What is chosen behaves exactly as the button it replaced,
-so `Restart` and `New deal` still ask first. There is no second row of buttons: the room goes to the cards.
+so `Restart` and `New game` still ask first. There is no second row of buttons: the room goes to the cards.
 
 Spider and Pyramid have three dialogs of their own, so that nobody has to guess what the game is
 for, whether it went well, or what to do when it did not:
 
-- **Welcome** — on arriving at today's deal before a move has been made: `Spider: today's deal`, the
-  goal in two sentences, the stars rule, and *You cannot lose: Undo is free, there is no clock, and
-  the deal stays open until midnight.* Buttons: `How to play`, `Practice deal`, `Play today's deal`
-  (also what closing the dialog does). It fits a 360×635 phone without scrolling. A deal under way is
-  resumed without it. If today's deal is already solved the dialog is the day's result instead:
-  `Spider: solved today`, the best stars and moves of the day, the player's numbers (below), and
-  `Home`, `Practice deal`, `Play it again`.
-- **Solved** — `🎉 Solved!` / `🎉 Pyramid cleared!`, the moves and the hints used, this try's stars in
-  large, what three stars take (or that this is the most a deal can earn), the day's best if it is
-  better than this try, and the player's numbers: *X of 9 stars today*, days in a row, longest run,
-  days solved. Buttons: `Home`, `New deal`, `Play again`. After a practice deal it says only that
-  practice does not count.
+- **Welcome** — on every arrival at today's deal, also with a game under way: `Spider: today's
+  deal`, the goal in two sentences, the stars rule as a list (one line for each number of stars;
+  with a game under way the player's own line is marked `← you`), and *Try today's deal as often as
+  you like: your best try is kept. Undo is free, and there is no clock.* Buttons: `How to play` and
+  `New game` side by side and, under them at the full width, `Play today's deal` (`Continue today's
+  deal` with a game under way; also what closing the dialog does). `How to play` → `Got it` comes
+  back to this dialog, not into the game. `New game` asks first if moves have been made. With the
+  solved deal on the table the dialog is the day's result instead: `Spider: solved today`, the best
+  stars and the fewest moves of the day, that it can be tried again, when tomorrow's deal arrives,
+  and `Try again` over `New game`.
+- **Solved** — `🎉 Solved!` / `🎉 Pyramid cleared!`, the moves and the hints used, this try's stars
+  in large, the rule as a list with the player's line marked `← you`, and that the deal can be tried
+  again with the best try kept (or, after a weaker second try, `Your best today is still ★★★.`).
+  Buttons: `Try again` and `New game` side by side and, under them at the full width, `Home`. After
+  a new game it says only that it does not count for today.
 - **No moves left** — when nothing can be moved, dealt or drawn any more: *Better luck on the next
-  try — nothing is lost*, with `Start again` and `↩ Undo` (and, for today's deal while unsolved, that
-  it stays open until midnight and what run of days it would keep going). The status line says the
-  same once the dialog is closed.
+  try — nothing is lost*, with `Start again` and `↩ Undo` (and, for today's deal, that it can be
+  tried as often as the player likes). The status line says the same once the dialog is closed.
+
+The welcome and the solved dialog fit a 360×635 phone without scrolling (tested). Where the screen is too low for a second
+row of buttons — a phone on its side — the main button stands last in the one row.
 
 While today's deal is being played, the stars this try would earn stand beside the move count
-(`Moves: 12 ★★☆`); a practice deal shows none. A bridge lesson has no dialog: it ends with a summary
-in the chat (see §3), and today's lesson adds the day's score as its last line — `Today's lesson:
-★★☆ · 5 of 9 stars today.`, with what three stars take when there are fewer. `How to play` in each
-game's menu ends with the same rules.
+(`Moves: 12 ★★☆`); a new game shows none, and its title line says `Random game`. A bridge lesson has
+no dialog: it ends with a summary in the chat (see §3). `How to play` in each game's menu ends with
+the same rules.
 
 ### A phone on its side
 
@@ -217,9 +225,12 @@ conversation's last item**, so your cards sit under your thumb. Everything under
 together, and after every change the screen shows the end: the table and whatever is to be tapped
 are in view, with Coach's newest message straight above them. Scrolling up is only for reading
 back. The table takes only what the moment calls for. On a small phone with the browser's bars
-showing (360×635, tested in `e2e/bridge-phone.spec.ts`) the whole table is in view at every turn
-of all 20 lessons; at about one turn in sixteen a long message from Coach starts above the top of
-the screen, by three lines at most:
+showing (360×635, tested in `e2e/bridge-phone.spec.ts`; measured with animations off over the 332
+moments of all 20 lessons at which the player acts): whenever a bid or a card is to be tapped the
+whole table is in view, and at 9 of those moments a long message from Coach starts above the top of
+the screen, by one line at most. At a question or the summary nothing on the table is waited for,
+so Coach's words come first: where they would start above the top, the page is shown from their
+start and the last rows of the table lie below the screen instead (14 moments).
 
 - *Reading* (Coach explains, asks, or the others bid): just the auction so far and your hand. The
   bidding box is not on screen until it is your turn to bid.
@@ -293,7 +304,7 @@ the page to scroll.
 | `Undo` | Takes back the last move or deal. Unlimited. |
 | `Hint` | Outlines a recommended card and its destination and says it in words ("Move the 7 onto the 8"). Tap the outlined card and it goes where the hint said, with no `Here` question. Or "Deal new cards", or "No useful move — try Undo". When cards are still to be dealt but a column is empty, the hint fills the columns one card at a time and says why ("every column needs a card before you can deal"). |
 | `☰ Menu` → `Restart` | Same deal from the start (confirm first). |
-| `☰ Menu` → `New deal` | A random practice deal (does not affect the daily result). Asks first if you have made moves. A practice deal is kept until the end of the day; next day the app opens on the new daily. |
+| `☰ Menu` → `New game` | A random deal (does not affect the daily result). Asks first if you have made moves. It is kept until the end of the day; next day the app opens on the new daily. |
 
 A completed King→Ace run is taken off automatically and counted. Eight runs = win.
 
@@ -318,7 +329,7 @@ The stock and waste sit **below** the pyramid at every size (thumb reach on phon
 | A second free card | If the two add up to 13 both are removed. If not, the second card becomes the selected one and the status line shows the sum ("9 + 5 = 14, need 13"). Tapping the selected card again puts it down. |
 | A covered card | Nothing moves; status line: "That card is still covered." (covered cards are slightly dimmed) |
 | `Next card ▶` | Moves the stock card to the waste and shows the next one. When the stock runs out the button reads `Turn pile over (2 left)`. |
-| `Undo` / `Hint` / `Restart` / `New deal` | As in Spider. A hint for a pair outlines both cards, and both stay outlined after you tap the first. The hint comes from a solver, so it is a move that keeps the game winnable — and if you have already made the game unwinnable it tells you to undo. Every deal, daily or practice, can be won. In the rare position too deep for the solver it says so ("Not sure this can still be won. A possible move: …") rather than pass a guess off as advice. |
+| `Undo` / `Hint` / `Restart` / `New game` | As in Spider. A hint for a pair outlines both cards, and both stay outlined after you tap the first. The hint comes from a solver, so it is a move that keeps the game winnable — and if you have already made the game unwinnable it tells you to undo. Every deal, daily or practice, can be won. In the rare position too deep for the solver it says so ("Not sure this can still be won. A possible move: …") rather than pass a guess off as advice. |
 
 "Free" cards are: pyramid cards with nothing overlapping them, the stock card, and the top waste card.
 

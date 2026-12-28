@@ -6,7 +6,7 @@ everything works offline, everything is playable with single taps.
 | Game | What it is | Daily content | Replay |
 |---|---|---|---|
 | **Bridge Coach** | A guided bridge hand. A tutor chats you through the bidding and the play, one decision at a time. | One lesson per day, rotating through the lesson library. Every lesson is also available any time from the library ("presets"). | Any lesson can be restarted or replayed. |
-| **Spider (one suit)** | Classic Spider solitaire, 104 cards, all spades. | One seeded deal per day. | Restart the same deal as often as you like, or play a random practice deal. |
+| **Spider (one suit)** | Classic Spider solitaire, 104 cards, all spades. | One seeded deal per day. | Try the same deal as often as you like (the best try counts), or play a random new game. |
 | **Pyramid (easy)** | Remove pairs that add up to 13 until the pyramid is gone. | One seeded deal per day, **checked by a solver to be winnable**. | Same as Spider. |
 
 Reference material studied (mechanics only — all hands, text, art and names here are our own):

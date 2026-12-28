@@ -14,15 +14,15 @@ reviewers, not by a bridge teacher, so take the teaching as a friendly beginner'
   is accepted. The chat keeps a record of the whole hand.
 - **One lesson a day**, in rotation, with up to three stars for a clean run — and every lesson is also there to
   play at any time.
-- **Spider, one suit**: a daily deal and practice deals. One tap moves a card; if there are several places it
+- **Spider, one suit**: a daily deal, and new games whenever you like. One tap moves a card; if there are several places it
   can go, they light up. Unlimited undo.
 - **Pyramid**: pair cards that add up to 13. Every deal offered can be won — a solver checks it — and the hint
   says so when a position can no longer be won.
 - **Hints everywhere**, for players who do not know the games: a nudge in words first, then the answer.
 - **Made for unhurried fingers**: big cards and buttons, a line that always says what to do next, a question
   before anything is cleared, and a shaky double-tap counts as one tap.
-- **A score for the day**: up to three stars for each daily — nine a day — with streaks and a stats screen. A
-  deal solved without a hint earns all three; there is no clock, Undo is free, and no way to lose.
+- **Stars for each daily**: up to three, with streaks and a stats screen. A deal solved without a hint earns
+  all three; there is no clock, Undo is free, and a daily can be tried again — the best try of the day counts.
 - **Remembers where you were**, keeps your results and streaks, and stores all of it on the device only.
 - **Debug mode** for testing without being an expert: let a game play itself, play one step, solve it, show all
   four bridge hands, or move to another day.

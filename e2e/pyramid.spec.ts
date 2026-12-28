@@ -81,26 +81,34 @@ test('following the hints wins today\'s deal (it is guaranteed winnable), and th
   await page.getByRole('button', { name: 'Play the hint' }).click();
   await expect(page.getByTestId('stars')).toHaveText('★★☆'); // two
   await page.getByRole('button', { name: 'Play the hint' }).click();
-  await expect(page.getByTestId('stars')).toHaveText('★☆☆'); // three or more
+  await expect(page.getByTestId('stars')).toHaveText('★☆☆'); // three to five
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Play the hint' }).click();
+  await expect(page.getByTestId('stars')).toHaveText('☆☆☆'); // six or more: solving it still counts as done, for no star
   for (let i = 0; i < 150 && !(await page.getByTestId('win').count()); i++) await page.getByRole('button', { name: 'Play the hint' }).click();
-  await expect(page.getByTestId('win')).toContainText(/You cleared the pyramid in \d+ moves, with \d+ hints/);
-  await expect(page.getByTestId('win-stars')).toHaveText('★☆☆');
-  await expect(page.locator('dialog .figures b').first()).toHaveText('1'); // of 9 stars today
+  await expect(page.getByTestId('win')).toContainText(/You cleared the pyramid in \d+ moves, with \d+ hints\./);
+  await expect(page.getByTestId('win-stars')).toHaveText('☆☆☆');
+  await expect(page.locator('dialog .rule .mine')).toHaveText('☆☆☆ 6 or more hints ← you'); // the rule, with the player's line marked
+  await expect(page.locator('dialog')).toContainText('as often as you like: your best try is kept');
+  await expect(page.locator('dialog button')).toHaveText(['Try again', 'New game', 'Home']);
   await page.getByRole('button', { name: 'Home' }).click();
-  await expect(page.getByTestId('tile-pyramid')).toContainText('Done today — ★☆☆');
+  await expect(page.getByTestId('tile-pyramid')).toContainText('Done today — ☆☆☆');
+  await expect(page.getByTestId('tile-pyramid')).toContainText('Try again, or a new game');
   await expect(page.getByTestId('tile-spider')).toContainText('Not played yet today');
-  await expect(page.getByTestId('today')).toContainText(/1 of 3 done( today)? · 1 of 9 stars/); // a phone leaves "today" out
+  await expect(page.getByTestId('today')).toContainText(/1 of 3 done today\. New deals in (\d+ h )?\d+ min\./);
 
-  // coming back to a deal already solved: the day's result, and the choice to play it again
+  // coming back to a deal already solved: the day's result, with another try or a new game on offer
   await page.getByTestId('tile-pyramid').click();
   await expect(page.locator('dialog')).toContainText('Pyramid: solved today');
-  await expect(page.getByTestId('welcome')).toContainText(/Your best today: ★☆☆ in \d+ moves/);
-  await page.getByRole('button', { name: 'Play it again' }).click();
+  await expect(page.getByTestId('welcome')).toContainText(/Your best today, in \d+ moves\./);
+  await expect(page.locator('dialog')).toContainText(/Tomorrow’s deal arrives in (\d+ h )?\d+ min\./);
+  await expect(page.locator('dialog button')).toHaveText(['Try again', 'New game']);
+  await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByTestId('pyramid').locator('.card')).toHaveCount(28);
   await expect(page.getByTestId('stars')).toHaveText('★★★'); // a new try starts without hints
 });
 
 test('today\'s deal solved without a hint earns three stars, and the best try of the day is the one kept', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 635 }); // a small phone with the browser's bars showing
   await open(page, '#/pyramid', { debug: true });
   const seed = await page.evaluate(() => JSON.parse(localStorage.getItem('dailydeal.v1')!).saves.pyramid.state.seed as string);
   for (const m of G.solve(G.deal(seed))!) {
@@ -109,15 +117,16 @@ test('today\'s deal solved without a hint earns three stars, and the best try of
   }
   await expect(page.getByTestId('win')).toContainText('without a hint');
   await expect(page.getByTestId('win-stars')).toHaveText('★★★');
-  await expect(page.locator('dialog')).toContainText('Three stars — the most a deal can earn.');
-  await expect(page.locator('dialog .figures')).toContainText('3of 9 stars today');
-  const moves = (await page.getByTestId('win').locator('b').textContent())!;
+  await expect(page.locator('dialog .rule .mine')).toHaveText('★★★ no hints ← you');
+  // all of it fits a small phone without scrolling
+  for (const choice of await page.locator('dialog button').all()) await expect(choice).toBeInViewport({ ratio: 1 });
+  expect(await page.locator('dialog .dialog-body').evaluate(el => el.scrollHeight - el.clientHeight), 'nothing to scroll').toBeLessThanOrEqual(0);
 
   // a second try with help earns fewer stars: the day keeps the three
-  await page.getByRole('button', { name: 'Play again' }).click();
+  await page.getByRole('button', { name: 'Try again' }).click();
   await page.getByRole('button', { name: 'Solve it' }).click();
   await expect(page.getByTestId('win-stars')).toHaveText('★★☆');
-  await expect(page.locator('dialog')).toContainText(`Your best today: ★★★ in ${moves} moves.`);
+  await expect(page.locator('dialog')).toContainText('Your best today is still ★★★.');
   await page.getByRole('button', { name: 'Home' }).click();
   await expect(page.getByTestId('tile-pyramid')).toContainText('Done today — ★★★');
 });
@@ -157,11 +166,11 @@ test('after a hint for a pair, tapping one of the two cards leaves its partner m
   await expect(page.getByTestId('moves')).not.toHaveText(moves!);
 });
 
-test('debug "Solve it" clears the pyramid in one go; play again restarts the same deal', async ({ page }) => {
+test('debug "Solve it" clears the pyramid in one go; Try again restarts the same deal', async ({ page }) => {
   await open(page, '#/pyramid', { debug: true });
   await page.getByRole('button', { name: 'Solve it' }).click();
   await expect(page.getByTestId('win')).toBeVisible();
-  await page.getByRole('button', { name: 'Play again' }).click();
+  await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByTestId('pyramid').locator('.card')).toHaveCount(28);
 });
 

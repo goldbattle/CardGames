@@ -16,7 +16,7 @@ function findDeal() {
 test('one tap moves a card; a choice of places is offered when there are several; undo and restart work', async ({ page }) => {
   const { seed, many, none } = findDeal();
   await open(page, '#/spider', { save: { spider: { key: 'game', state: { seed, steps: [] } } } });
-  await expect(page.locator('.bar h1')).toContainText('Practice deal');
+  await expect(page.locator('.bar h1')).toContainText('Random game');
   await expect(page.locator('.col')).toHaveCount(10);
   await expect(page.locator('.col .card')).toHaveCount(54);
 
@@ -40,11 +40,11 @@ test('one tap moves a card; a choice of places is offered when there are several
   await expect(page.getByTestId('moves')).toContainText('1');
   await expect(page.getByTestId(`col${many.to[1]}`).locator('.card')).toHaveCount(many.to[1] < 4 ? 7 : 6);
 
-  // the move survives a reload, and a stray tap on New deal does not throw the game away
+  // the move survives a reload, and a stray tap on New game does not throw the game away
   await page.reload();
   await expect(page.getByTestId('moves')).toContainText('1');
   await page.getByRole('button', { name: 'Menu' }).click();
-  await page.getByRole('button', { name: 'New deal' }).click();
+  await page.getByRole('button', { name: 'New game' }).click();
   await page.getByRole('button', { name: 'Keep playing' }).click();
   await expect(page.getByTestId('moves')).toContainText('1');
   await page.getByRole('button', { name: 'Undo' }).click();
@@ -72,7 +72,8 @@ test('hint points at a move; debug can play hints and jump to a near-win; winnin
   await expect(page.getByTestId('runs')).toContainText('7 of 8');
   await page.getByTestId('col1').locator('.card').click(); // the Ace has exactly one place to go
   await expect(page.getByTestId('win')).toContainText('1 moves');
-  await page.getByRole('button', { name: 'Play again' }).click(); // back to today's deal
+  await expect(page.locator('dialog button')).toHaveText(['Try again', 'New game', 'Home']);
+  await page.getByRole('button', { name: 'Try again' }).click(); // back to today's deal
   await expect(page.locator('.bar h1')).toContainText('Daily #');
 });
 
@@ -100,17 +101,31 @@ test('tapping the card a hint points at makes the hinted move at once, with no "
   await expect(page.locator('.here')).not.toHaveCount(0);
 });
 
-test('today\'s deal opens on a welcome: the goal, how the day is scored, today\'s or a practice deal; a hint costs a star', async ({ page }) => {
+test('today\'s deal opens on a welcome: the goal, how it is scored, today\'s deal or a new game; a hint costs a star until the deal is begun again', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 635 }); // a small phone with the browser's bars showing
   await open(page, '#/spider', { welcome: true });
   const welcome = page.locator('dialog');
   await expect(welcome).toContainText('Spider: today’s deal');
   await expect(welcome).toContainText('Goal: build eight runs from King down to Ace');
-  await expect(welcome).toContainText('★★★ for solving it without a hint, ★★ with one or two hints, ★ with more');
-  await expect(welcome).toContainText('You cannot lose');
+  await expect(welcome.locator('.rule li')).toHaveText(['★★★ no hints', '★★☆ 1 or 2 hints', '★☆☆ 3 to 5 hints', '☆☆☆ 6 or more hints']);
+  await expect(welcome).toContainText('as often as you like: your best try is kept');
   for (const choice of await welcome.locator('button').all()) await expect(choice).toBeInViewport({ ratio: 1 });
-  await page.getByRole('button', { name: 'Practice deal' }).click();
-  await expect(page.locator('.bar h1')).toContainText('Practice deal');
-  await expect(page.getByTestId('stars')).toHaveCount(0); // a practice deal earns no stars
+  expect(await welcome.locator('.dialog-body').evaluate(el => el.scrollHeight - el.clientHeight), 'nothing to scroll').toBeLessThanOrEqual(0);
+  // today's deal is the wide button, under the other two
+  const box = async (name: string) => (await page.getByRole('button', { name }).boundingBox())!;
+  const [help, fresh, today] = [await box('How to play'), await box('New game'), await box('Play today’s deal')];
+  expect(today.y).toBeGreaterThan(help.y + help.height - 1);
+  expect(today.width).toBeGreaterThan(1.5 * Math.max(help.width, fresh.width));
+
+  // How to play leads back to the welcome, not into the game
+  await page.getByRole('button', { name: 'How to play' }).click();
+  await expect(page.locator('dialog')).toContainText('Spider — how to play');
+  await page.getByRole('button', { name: 'Got it' }).click();
+  await expect(page.locator('dialog')).toContainText('Spider: today’s deal');
+
+  await page.getByRole('button', { name: 'New game' }).click();
+  await expect(page.locator('.bar h1')).toContainText('Random game');
+  await expect(page.getByTestId('stars')).toHaveCount(0); // a new game earns no stars
 
   await page.getByRole('button', { name: 'Menu' }).click();
   await page.getByRole('button', { name: 'Today’s deal' }).click();
@@ -121,9 +136,17 @@ test('today\'s deal opens on a welcome: the goal, how the day is scored, today\'
   await expect(page.getByTestId('stars')).toHaveText('★★☆');
   await page.getByTestId('stock').click();
 
-  // a deal under way is resumed without the welcome, and the hint is remembered
+  // coming back to a deal under way: the welcome again, with the player's line of the rule marked
   await page.reload();
+  await expect(page.locator('dialog .rule .mine')).toHaveText('★★☆ 1 or 2 hints ← you');
+  await page.getByRole('button', { name: 'Continue today’s deal' }).click();
   await expect(page.locator('.col .card')).toHaveCount(64);
-  await expect(page.locator('dialog')).toHaveCount(0);
   await expect(page.getByTestId('stars')).toHaveText('★★☆');
+
+  // the deal begun again is a new try: its hints start from none
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('button', { name: 'Restart' }).click();
+  await page.getByRole('button', { name: 'Start again' }).click();
+  await expect(page.locator('.col .card')).toHaveCount(54);
+  await expect(page.getByTestId('stars')).toHaveText('★★★');
 });

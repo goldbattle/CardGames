@@ -115,7 +115,6 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
       if (result) say('table', `<b>${callText(contract.level + contract.strain)} by ${SEAT_NAME[contract.declarer]}: ${result}.</b>`);
       coach(lesson.summary);
       say('table', `<b>Remember:</b> ${fmt(lesson.idea)}`);
-      if (isDaily) say('table', `<b>Today’s lesson: ${stars(score())}</b> · ${store.stats(day).stars} of 9 stars today.${score() < 3 ? ' Three stars are for no wrong bid or card and no answer shown — Play again to try.' : ''}`);
     }
   }
 
@@ -453,6 +452,9 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
     const box = root.querySelector<HTMLElement>('.log')!;
     const last = [...box.querySelectorAll<HTMLElement>('.coach')].at(-1);
     box.scrollTop = last ? last.offsetTop - box.offsetTop - 8 : box.scrollHeight;
+    // A question, or the summary: nothing on the table is waited for, so Coach's words come first. Where they would start above
+    // the top of the one-column page, it is shown from their start, and the last rows of the table lie below the screen instead.
+    if (last && !busy() && (ended || s.t === 'ask')) page.scrollTop = Math.min(page.scrollTop, last.offsetTop - page.offsetTop - 8);
   }
 
   onAction(root, async (a, el) => {

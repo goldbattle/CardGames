@@ -53,15 +53,15 @@ test.describe('on a small phone (360×635: an Android phone with the browser\'s 
     await expect(stats.locator('.tick')).toHaveText(['3', '', '', '', '1', '2', '']); // the 4th … the 10th
     await stats.click();
 
-    const figures = (id: string) => page.getByTestId(id).locator('.figures b');
-    await expect(figures('stats-all')).toHaveText(['4', '2', '2', '1']); // days played, in a row, longest run, all three done
-    await expect(figures('stats-bridge')).toHaveText(['4', '50%', '2', '2']); // 4 of the 8 days since the 3rd
-    await expect(page.getByTestId('stats-bridge')).toContainText('2.5');
-    await expect(page.getByTestId('stats-bridge')).toContainText('★★★ on 2 days');
-    await expect(figures('stats-spider')).toHaveText(['2', '29%', '1', '1']); // 2 of the 7 days since the 4th
-    await expect(page.getByTestId('stats-spider')).toContainText('Average 2.0 stars out of 3 · ★★★ on 1 day · fewest moves 100, average 110');
-    await expect(page.getByTestId('stats-all')).toContainText('Today: 0 of 9 stars');
-    await expect(figures('stats-pyramid')).toHaveText(['1', '14%', '0', '1']);
+    // one fact to a line: what it is, and the number
+    const rows = (id: string) => page.getByTestId(id).locator('.rows dd');
+    await expect(page.getByTestId('stats-all').locator('.rows dt')).toHaveText(['Days played', 'Days in a row now', 'Longest run of days', 'Days with all three done']);
+    await expect(rows('stats-all')).toHaveText(['4', '2', '2', '1']);
+    await expect(page.getByTestId('stats-spider').locator('.rows dt')).toHaveText(['Today', 'Days done', 'Days in a row now', 'Average stars', 'Fewest moves']);
+    await expect(rows('stats-bridge')).toHaveText(['Not played yet', '4', '2', '2.5 of 3']);
+    await expect(rows('stats-spider')).toHaveText(['Not played yet', '2', '1', '2.0 of 3', '100']);
+    await expect(rows('stats-pyramid')).toHaveText(['Not played yet', '1', '0', '1.0 of 3', '40']);
+    await expect(page.locator('.lessons .panel small:not(.week small)')).toHaveCount(0); // no small print on this screen
     await page.getByTestId('home').click();
     await expect(page.getByTestId('title')).toBeVisible();
   });

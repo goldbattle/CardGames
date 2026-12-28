@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { stats } from '../src/store';
+import { result, solved, stars, stats, untilTomorrow } from '../src/store';
 
 const TODAY = '2027-03-10';
 const game = (s: ReturnType<typeof stats>, name: string) => s.games.find(g => g.game === name)!;
@@ -52,16 +52,30 @@ test('lesson stars (kept by lesson, not by day), days still to come and damaged 
   expect(s.games.map(g => g.done)).toEqual([0, 0, 0]);
 });
 
-test('stars: bridge keeps them as its result, Spider and Pyramid beside their moves; the day is out of nine', () => {
+test('stars: bridge keeps them as its result, Spider and Pyramid beside their moves', () => {
   const s = stats(TODAY, {
     bridge: { [TODAY]: 2 },
     spider: { '2027-03-09': 100, [TODAY]: 120 },
     'spider.stars': { [TODAY]: 3 }, // the 9th was solved before stars were kept: it counts as one
     pyramid: { '2027-03-09': 40 },
   });
-  expect(s.stars).toBe(2 + 3 + 0); // pyramid is still to play today
   expect(game(s, 'spider')).toMatchObject({ done: 2, stars: [1, 3], scores: [100, 120] });
   expect(game(s, 'bridge').stars).toEqual([2]);
-  expect(s.played).toBe(2); // the stars' own entries are not a fourth game
-  expect(stats('2027-03-09', { pyramid: { '2027-03-09': 40 } }).stars).toBe(1);
+  expect(s.played).toBe(2); // the stars' own entries are not more games
+});
+
+test('a solitaire daily keeps the best try of the day', () => {
+  solved('spider', '2027-03-10', 120, 0);
+  expect(stars('pyramid', '2027-03-10')).toBeUndefined(); // not played is not the same as no star
+  expect(stars('spider', '2027-03-10')).toBe(0); // solved for no star is a result all the same
+  solved('spider', '2027-03-10', 90, 2);
+  solved('spider', '2027-03-10', 130, 1);
+  expect(result('spider', '2027-03-10')).toBe(90);
+  expect(stars('spider', '2027-03-10')).toBe(2);
+});
+
+test('the countdown to the next deals is in hours and minutes', () => {
+  expect(untilTomorrow(new Date('2027-03-10T18:48:00'))).toBe('5 h 12 min');
+  expect(untilTomorrow(new Date('2027-03-10T23:59:20'))).toBe('1 min');
+  expect(untilTomorrow(new Date('2027-03-10T00:00:00'))).toBe('24 h 0 min');
 });

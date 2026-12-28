@@ -77,7 +77,7 @@ matter: every deal can be won.
 
 ### Rewards and the daily format
 
-- [x] **Stars**: ★★★ solved without a hint, ★★ with one or two, ★ with more — the same rule as Spider and, in spirit, bridge, so one sentence explains all three (`src/daily.ts`, docs/UX.md §2). Undo stays free.
+- [x] **Stars**: ★★★ solved without a hint, ★★☆ with one or two, ★☆☆ with three to five, ☆☆☆ with six or more — the same rule as Spider (`src/daily.ts`, docs/UX.md §2). The best try of the day is kept; Undo stays free.
 - [ ] **Stars by stock passes used** instead (first pass ★★★, second ★★, third ★) was the other candidate: it rewards planning, but a deal won entirely on hints would still earn three stars.
 - [ ] **Par**: the solver can find the fewest moves or passes needed. Show "Won in 31 — par 27".
 - [ ] **Perfect week / month**, and a month calendar of crowns, as in Spider.

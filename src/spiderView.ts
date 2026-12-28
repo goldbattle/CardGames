@@ -23,9 +23,9 @@ const HELP = `<h2>Spider — how to play</h2>
 <li><b>Deal</b> puts a new card on every column. Every column must have a card first.</li>
 <li><b>Undo</b> takes back as many moves as you like. <b>Hint</b> suggests a move.</li>
 </ul>
-${daily.RULES}`;
+<p><b>Today’s deal</b> is the same for everyone. Its stars:</p>${daily.rules()}<p>A new game does not count for the day.</p>`;
 
-const SOLVED = 'Solved! Tap Restart to play it again, or New deal.';
+const SOLVED = 'Solved! Tap Menu to try it again, or for a new game.';
 
 export function mountSpider(root: HTMLElement) {
   const dailySeed = () => 'spider:' + store.today();
@@ -86,7 +86,7 @@ export function mountSpider(root: HTMLElement) {
   }
 
   async function noMoves() {
-    const choice = await daily.stuck('spider', isDaily() ? day() : undefined);
+    const choice = await daily.stuck(isDaily());
     if (choice === 'undo') undo();
     else if (choice === 'restart') start(seed);
   }
@@ -98,13 +98,17 @@ export function mountSpider(root: HTMLElement) {
     persist(); // at once: closing the app must not give the star back
   }
 
-  /** Opening on today's deal, fresh or already solved: the goal and the day's score first, with a practice deal on offer. */
-  async function welcome() {
-    const choice = await daily.welcome('spider', GOAL, day());
-    if (choice === 'new') start('practice:' + Date.now());
-    else if (choice === 'again') start(seed);
-    else if (choice === 'home') location.hash = '#/';
-    else if (choice === 'help') modal(HELP, [{ label: 'Got it', value: '', primary: true }]);
+  /** Arriving at today's deal: the goal and how it is scored first — or, with the solved deal on the table, the day's result. */
+  async function welcome(): Promise<void> {
+    const at = G.won(cur()) ? 'solved' : steps.length ? 'begun' : 'fresh';
+    const choice = await daily.welcome('spider', GOAL, day(), at, hints);
+    if (choice === 'help') {
+      await modal(HELP, [{ label: 'Got it', value: '', primary: true }]);
+      return welcome(); // back to where How to play was asked for
+    }
+    if (choice === 'again') start(seed);
+    // one stray tap must not throw away a game in progress
+    else if (choice === 'new' && (at !== 'begun' || (await confirmRestart('Leave this deal?', 'New game')))) start('practice:' + Date.now());
   }
 
   async function win() {
@@ -200,9 +204,9 @@ export function mountSpider(root: HTMLElement) {
       .join('');
     root.innerHTML = shell({
       title: 'Spider',
-      sub: isDaily() ? `Daily #${store.dayNumber(day())} · ${store.niceDate(day())}` : seed === 'nearwin' ? 'Debug position' : 'Practice deal',
+      sub: isDaily() ? `Daily #${store.dayNumber(day())} · ${store.niceDate(day())}` : seed === 'nearwin' ? 'Debug position' : 'Random game',
       tools: square('undo', '↩', 'Undo', { disabled: !steps.length }) + square('hint', '💡', 'Hint'),
-      menu: [{ label: '⟲ Restart', value: 'restart', disabled: !steps.length }, { label: 'New deal', value: 'new' }, ...(isDaily() ? [] : [{ label: 'Today’s deal', value: 'daily' }])],
+      menu: [{ label: '⟲ Restart', value: 'restart', disabled: !steps.length }, { label: 'New game', value: 'new' }, ...(isDaily() ? [] : [{ label: 'Today’s deal', value: 'daily' }])],
       debugTools: button('dbg-auto', 'Play the hint') + button('dbg-near', 'Almost solved'),
       body: `<div class="spider-top">
           <button type="button" class="pile ${hinted === 'deal' ? 'hint' : ''}" data-act="deal" data-testid="stock" ${s.stock.length ? '' : 'disabled'}>
@@ -273,7 +277,7 @@ export function mountSpider(root: HTMLElement) {
     else if (a === 'restart') (await confirmRestart()) && start(seed);
     else if (a === 'new' || a === 'daily') {
       // one stray tap must not throw away a game in progress
-      if (steps.length && !G.won(s) && !(await confirmRestart('Leave this deal?', a === 'new' ? 'New deal' : 'Today’s deal'))) return;
+      if (steps.length && !G.won(s) && !(await confirmRestart('Leave this deal?', a === 'new' ? 'New game' : 'Today’s deal'))) return;
       start(a === 'new' ? 'practice:' + Date.now() : dailySeed());
     }
     else if (a === 'help') modal(HELP, [{ label: 'Got it', value: '', primary: true }]);
@@ -295,5 +299,5 @@ export function mountSpider(root: HTMLElement) {
   } catch {
     start(dailySeed()); // a damaged save must never leave a blank screen
   }
-  if (!redrawing && isDaily() && (!steps.length || G.won(cur()))) void welcome(); // a game under way is simply resumed
+  if (!redrawing && isDaily()) void welcome();
 }
