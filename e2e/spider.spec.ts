@@ -1,5 +1,5 @@
 import { deal, dealRow, hint, key, move, targets, won, type SMove, type Spider } from '../src/spider';
-import { expect, open, test } from './fixtures';
+import { expect, goHome, open, pastWelcome, test } from './fixtures';
 
 /** A practice deal whose first position has a card with several places to go and one with none. */
 function findDeal() {
@@ -40,11 +40,14 @@ test('one tap moves a card; a choice of places is offered when there are several
   await expect(page.getByTestId('moves')).toContainText('1');
   await expect(page.getByTestId(`col${many.to[1]}`).locator('.card')).toHaveCount(many.to[1] < 4 ? 7 : 6);
 
-  // the move survives a reload, and a stray tap on Practice game does not throw the game away
+  // the move survives a reload (which arrives at today's game: the practice game is one tap from its welcome),
+  // and a stray tap on New practice game does not throw the game away
   await page.reload();
+  await pastWelcome(page, true);
   await expect(page.getByTestId('moves')).toContainText('1');
   await page.getByRole('button', { name: 'Menu' }).click();
-  await page.getByRole('button', { name: 'Practice game' }).click();
+  await page.getByRole('button', { name: 'New practice game' }).click();
+  await expect(page.locator('dialog')).toContainText('Start another practice game?');
   await page.getByRole('button', { name: 'Keep playing' }).click();
   await expect(page.getByTestId('moves')).toContainText('1');
   await page.getByRole('button', { name: 'Undo' }).click();
@@ -172,16 +175,49 @@ function lostDay() {
   }
 }
 
-test('coming back to a practice game that is solved: its result again, with the ways on — play again, a practice game, or home', async ({ page }) => {
-  let [seed, steps, solved] = ['', [] as (SMove | 'deal')[], false];
-  for (let n = Date.now(); !solved; n++) ({ steps, solved } = byHints((seed = 'practice:' + n)));
-  await open(page, '#/spider', { welcome: true, save: { spider: { key: 'game', state: { seed, steps, hints: 0 } } } });
-  await expect(page.locator('dialog')).toContainText('Solved!');
-  await expect(page.getByTestId('win')).toContainText('You cleared all eight runs');
-  await expect(page.locator('dialog')).toContainText('A practice game does not count for the day. Today’s game is in the Menu: Daily game.');
-  await expect(page.locator('dialog button')).toHaveText(['Play again', 'Practice game', 'Home']);
-  await page.locator('dialog').getByRole('button', { name: 'Home' }).click();
-  await expect(page.getByTestId('tile-spider')).toContainText('Not played yet today'); // a practice game: the day is as it was
+test('today\'s game and a practice game are kept side by side: arriving is always at today\'s game, with its dialog — and Practice game goes back into the one left under way', async ({ page }) => {
+  const seed = 'practice:' + Date.now();
+  await open(page, '#/spider', { welcome: true, save: { spider: { key: 'game', state: { seed, steps: byHints(seed).steps.slice(0, 6), hints: 0 } } } });
+  const [title, moves, menu] = [page.locator('.bar h1'), page.getByTestId('moves'), (name: string) => page.getByRole('button', { name: 'Menu' }).click().then(() => page.getByRole('button', { name, exact: true }).click())];
+  // not dropped into the practice game: today's game, and the way back to the other
+  await expect(page.locator('dialog')).toContainText('Spider: today’s game');
+  await expect(page.locator('dialog button')).toHaveText(['How to play', 'Practice game', 'Play today’s game']);
+  await expect(title).toContainText('Daily game');
+  await page.locator('dialog').getByRole('button', { name: 'Practice game' }).click();
+  await expect(title).toContainText('Practice game · not counted for today');
+  await expect(moves).not.toHaveText('Moves: 0');
+  const left = (await moves.textContent())!;
+
+  // on to today's game and a move in it: neither game costs the other its moves
+  await menu('Daily game');
+  await expect(title).toContainText('Daily game');
+  await expect(page.locator('dialog')).toHaveCount(0); // it is under way, not over: nothing to announce
+  await expect(moves).toHaveText('Moves: 0');
+  await page.getByTestId('stock').click();
+  await expect(moves).toHaveText('Moves: 1');
+  await goHome(page);
+  await page.getByTestId('tile-spider').click();
+  await expect(page.locator('dialog button')).toHaveText(['How to play', 'Practice game', 'Continue today’s game']);
+  await page.locator('dialog').getByRole('button', { name: 'Practice game' }).click();
+  await expect(moves).toHaveText(left);
+  await menu('Daily game');
+  await expect(moves).toHaveText('Moves: 1');
+  await menu('Practice game'); // from the menu too: back into it, with no question asked — nothing is being thrown away
+  await expect(moves).toHaveText(left);
+
+  // another practice game is a choice of its own, and asks first
+  await menu('New practice game');
+  await page.getByRole('button', { name: 'New practice game' }).click();
+  await expect(moves).toHaveText('Moves: 0');
+  await expect(title).toContainText('Practice game');
+});
+
+test('a practice game saved by the earlier version, in the daily game\'s place, is not lost: it is the practice game to go back into', async ({ page }) => {
+  await page.addInitScript(state => void (localStorage.getItem('dailydeal.v1') || localStorage.setItem('dailydeal.v1', JSON.stringify({ pace: 0, debug: false, results: {}, saves: { spider: { key: 'game', state } } }))), { seed: 'practice:' + Date.now(), steps: ['deal'] });
+  await page.goto('/#/spider');
+  await pastWelcome(page, true);
+  await expect(page.locator('.bar h1')).toContainText('Practice game');
+  await expect(page.getByTestId('moves')).toHaveText('Moves: 1');
 });
 
 test('today\'s game played until no useful move is left: the lost dialog opens at that very move, and for a hint asked then; the home screen shows the day as lost', async ({ page }) => {
@@ -225,6 +261,7 @@ const middle = async (of: import('@playwright/test').Locator) => {
 test('a card can be dragged as well as tapped: put down on a column it fits it moves, anywhere else it goes back; a tap that slips is still a tap', async ({ page }) => {
   const { seed, many, none } = findDeal();
   await open(page, '#/spider', { pace: 1, save: { spider: { key: 'game', state: { seed, steps: [] } } } }); // as players have it: the double-tap guard is on
+  await page.waitForTimeout(300); // the tap on the welcome's Practice game was a tap too: the next one within a quarter second would be ignored
   const card = page.locator(`[data-c="${many.c}"][data-i="${many.i}"]`);
   const col = (c: number) => page.getByTestId('col' + c);
   const moves = page.getByTestId('moves');

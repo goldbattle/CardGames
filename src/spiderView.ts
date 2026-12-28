@@ -23,9 +23,11 @@ const HELP = `<h2>Spider — how to play</h2>
 <li><b>Deal</b> puts a new card on every column. Every column must have a card first.</li>
 <li><b>Undo</b> takes back as many moves as you like. <b>Hint</b> suggests a move.</li>
 </ul>
-<p><b>The daily game</b> is the same for everyone, one a day. Its stars:</p>${daily.rules()}<p>A <b>practice game</b> (in the Menu) is dealt at random and does not count for the day.</p>`;
+<p><b>The daily game</b> is the same for everyone, one a day. Its stars:</p>${daily.rules()}<p>A <b>practice game</b> (in the Menu) is dealt at random and does not count for the day. It waits beside the daily game until the day is over: going to one never loses the other.</p>`;
 
 const SOLVED = 'Solved! Tap Menu to play it again, or for a practice game.';
+const PRACTICE = 'spider.practice'; // a practice game has its own save: going to the daily game and back loses neither
+let practising = false; // which of the two was on the screen: the debug bar, drawing the screen again, comes back to it
 
 export function mountSpider(root: HTMLElement) {
   const dailySeed = () => 'spider:' + store.today();
@@ -78,7 +80,37 @@ export function mountSpider(root: HTMLElement) {
     steps.push(st);
     states.push(next);
   }
-  const persist = () => store.save('spider', 'game', { seed, steps, hints } satisfies Save);
+  /** A practice game solved needs no save: there is nothing to come back to. (A debug position is never kept.) */
+  function persist() {
+    practising = !isDaily();
+    if (isDaily()) store.save('spider', 'game', { seed, steps, hints } satisfies Save);
+    else if (seed.startsWith('practice:')) store.save(PRACTICE, 'game', G.won(cur()) ? undefined : ({ seed, steps, hints } satisfies Save));
+  }
+  /** Today's practice game as it was left, if there is one. */
+  const left = () => {
+    const p = store.load<Save>(PRACTICE, 'game');
+    return p && typeof p.seed === 'string' && p.seed.startsWith('practice:') && store.isToday(+p.seed.split(':')[1]) ? p : undefined;
+  };
+  /** A practice game: back into the one left under way, or else a new one. */
+  function practice() {
+    const p = left();
+    try {
+      start(p?.seed ?? 'practice:' + Date.now(), p?.steps, p?.hints);
+    } catch {
+      start('practice:' + Date.now()); // a damaged save must never leave a blank screen
+    }
+    if (lost) void noMoves();
+  }
+  /** Today's game, as it was left. */
+  function today() {
+    const d = store.load<Save>('spider', 'game');
+    if (d?.seed?.startsWith?.('practice:') && !left()) store.save(PRACTICE, 'game', d); // saved by the earlier version, which kept one game: it is not lost
+    try {
+      start(dailySeed(), d?.seed === dailySeed() ? d.steps : [], d?.seed === dailySeed() ? d.hints : 0);
+    } catch {
+      start(dailySeed());
+    }
+  }
 
   function act(st: Step) {
     if (G.won(cur())) return;
@@ -116,14 +148,14 @@ export function mountSpider(root: HTMLElement) {
   async function welcome(): Promise<void> {
     if (lost) return noMoves();
     const at = G.won(cur()) ? 'solved' : steps.length ? 'begun' : 'fresh';
-    const choice = await daily.welcome('spider', GOAL, day(), at, hints);
+    const choice = await daily.welcome('spider', GOAL, day(), at, hints, !!left());
     if (choice === 'help') {
       await modal(HELP, [{ label: 'Got it', value: '', primary: true }]);
       return welcome(); // back to where How to play was asked for
     }
     if (choice === 'again') start(seed);
     else if (choice === 'home') location.hash = '#/';
-    else if (choice === 'new') start('practice:' + Date.now());
+    else if (choice === 'new') practice();
   }
 
   async function win() {
@@ -132,7 +164,7 @@ export function mountSpider(root: HTMLElement) {
     render();
     const choice = await daily.won('spider', 'Solved!', 'You cleared all eight runs', isDaily() ? day() : undefined, cur().moves, hints);
     if (choice === 'home') location.hash = '#/';
-    else if (choice === 'new') start('practice:' + Date.now());
+    else if (choice === 'new') practice();
     else if (choice === 'again') start(seed === 'nearwin' ? dailySeed() : seed);
   }
 
@@ -222,7 +254,7 @@ export function mountSpider(root: HTMLElement) {
       title: 'Spider',
       sub: isDaily() ? `Daily game · ${store.niceDate(day())}` : seed === 'nearwin' ? 'Debug position' : 'Practice game · not counted for today',
       tools: square('undo', icon('undo'), 'Undo', { disabled: !steps.length }) + square('hint', icon('hint'), 'Hint'),
-      menu: [{ label: `${icon('restart')} Restart`, value: 'restart', disabled: !steps.length }, { label: 'Practice game', value: 'new' }, ...(isDaily() ? [] : [{ label: 'Daily game', value: 'daily' }])],
+      menu: [{ label: `${icon('restart')} Restart`, value: 'restart', disabled: !steps.length }, ...(isDaily() ? [{ label: 'Practice game', value: 'new' }] : [{ label: 'New practice game', value: 'fresh' }, { label: 'Daily game', value: 'daily' }])],
       debugTools: button('dbg-auto', 'Play the hint') + button('dbg-near', 'Almost solved'),
       body: `<div class="spider-top">
           <button type="button" class="pile ${hinted === 'deal' ? 'hint' : ''}" data-act="deal" data-testid="stock" ${s.stock.length ? '' : 'disabled'}>
@@ -340,10 +372,13 @@ export function mountSpider(root: HTMLElement) {
     } else if (a === 'undo') undo();
     else if (a === 'hint') showHint();
     else if (a === 'restart') (await confirmRestart()) && start(seed);
-    else if (a === 'new' || a === 'daily') {
+    else if (a === 'new') practice(); // the daily game stays as it is, in its own save
+    else if (a === 'daily') {
+      today();
+      if (G.won(cur()) || lost) void welcome(); // a game that is over is never just a table to look at
+    } else if (a === 'fresh') {
       // one stray tap must not throw away a game in progress
-      if (steps.length && !G.won(s) && !(await confirmRestart('Leave this game?', a === 'new' ? 'Practice game' : 'Daily game', 'It is kept only until you start another.'))) return;
-      start(a === 'new' ? 'practice:' + Date.now() : dailySeed());
+      if (!steps.length || G.won(s) || (await confirmRestart('Start another practice game?', 'New practice game', 'The moves of this one will be cleared.'))) start('practice:' + Date.now());
     }
     else if (a === 'help') modal(HELP, [{ label: 'Got it', value: '', primary: true }]);
     else if (a === 'dbg-near') start('nearwin');
@@ -356,14 +391,9 @@ export function mountSpider(root: HTMLElement) {
   });
   window.onresize = render;
 
-  try {
-    const saved = store.load<Save>('spider', 'game');
-    // only today's games are resumed: the home screen promised today's deal
-    if (saved && (saved.seed === dailySeed() || (saved.seed.startsWith('practice:') && store.isToday(+saved.seed.split(':')[1])))) start(saved.seed, saved.steps, saved.hints);
-    else start(dailySeed());
-  } catch {
-    start(dailySeed()); // a damaged save must never leave a blank screen
-  }
-  // arriving: a game that is over — the daily game or a practice game, solved or lost — says so, with the ways on
-  if (!redrawing) void (isDaily() ? welcome() : G.won(cur()) ? win() : lost && noMoves());
+  // Arriving is arriving at today's game, with its dialog: the home screen promised it. A practice game left under way is one
+  // tap from there. (Only the debug bar, drawing the screen again, comes back to whichever game was on it.)
+  if (redrawing && practising && left()) practice();
+  else today();
+  if (!redrawing) void welcome();
 }

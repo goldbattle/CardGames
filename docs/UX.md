@@ -13,8 +13,8 @@ game without being told how.** Everything below follows from that.
    dimmed and ignore taps. (In bridge you cannot even tap a card that would break the follow-suit
    rule.)
 3. **Nothing is lost by a wrong tap.** Solitaire has unlimited Undo. Bridge refuses a wrong card and
-   explains. Anything that would clear moves already made asks first: `Restart`, and `Practice game` /
-   `Daily game` once a move has been made. A shaky double-tap counts as one tap: a second tap
+   explains. Anything that would clear moves already made asks first: `Restart`, and `New practice game` once a move has
+   been made (going between the daily game and a practice game clears nothing: each has its own save). A shaky double-tap counts as one tap: a second tap
    within a quarter of a second is ignored — on cards, buttons, links and dialogs alike — so it cannot land on whatever appeared
    under the finger. (The one exception is the home title, whose five quick taps switch debug mode.)
 4. **Words, not icons alone.** Every button has a text label (`Undo`, `Hint`, `Next card`); the small
@@ -53,7 +53,7 @@ game without being told how.** Everything below follows from that.
    for good: `Relaxed` (everything 1.6 times as long), `Normal`, or `Quick` (half as long). Coach's replies to a wrong tap or to `Hint` come at once. The tutor chat keeps
    a written record of every trick.
 9. **It remembers.** Closing the app mid-game and coming back the same day resumes where you were.
-   A daily game or a practice game left unfinished is replaced by the new daily game the next day. A bridge
+   Spider and Pyramid keep the daily game and one practice game side by side; either, left unfinished, is gone the next day, when the new daily game arrives. A bridge
    lesson resumes at the same step with the same record of the hand; Coach's replies to wrong taps
    and hints already given are not shown again. If the app is left open over midnight, the home
    screen shows the new day as soon as it is brought back.
@@ -151,9 +151,9 @@ status line (one sentence)
 
 `Undo` and `Hint` are in the top line in Spider and Pyramid, where they are used all the time; in Bridge
 Coach and Mahjong Coach `Hint` is there too, next to `Menu`, greyed out when there is nothing to hint. `☰ Menu` holds what is seldom needed, as one big button under the
-other: `← Home`, `How to play`, `Restart`, then `Practice game` and `Daily game` (Spider, Pyramid) or
+other: `← Home`, `How to play`, `Restart`, then `Practice game` (in a practice game: `New practice game` and `Daily game`; Spider, Pyramid) or
 `All bridge lessons` and `Coach's speed` (Bridge Coach), or `Practice questions`, `All Mahjong lessons` and `Coach's speed` (Mahjong Coach: the same setting, kept for both), and `Close`. What is chosen behaves exactly as the button it replaced,
-so `Restart` and `Practice game` still ask first. There is no second row of buttons: the room goes to the cards.
+so `Restart` and `New practice game` still ask first. There is no second row of buttons: the room goes to the cards.
 
 Spider and Pyramid have three dialogs of their own, so that nobody has to guess what the game is
 for, whether it went well, or what to do when it did not. The words are the same everywhere: the
@@ -166,8 +166,9 @@ the title says which: `Daily game · Sun, Dec 27`, or `Practice game · not coun
   heading for is marked `← so far`), and *Play today's game as often as
   you like: your best try is kept. Undo is free, and there is no clock.* Buttons: `How to play` and,
   under it at the full width, `Play today's game` (`Continue today's game` with a game under way;
-  also what closing the dialog does). No other game can be started here by mistake: `Practice game`
-  is in the menu. `How to play` → `Got it` comes back to this dialog, not into the game. With the
+  also what closing the dialog does). No other game is started here by mistake: `Practice game`
+  is in the menu, and stands in this dialog only when a practice game was left under way — as the way
+  back into it. `How to play` → `Got it` comes back to this dialog, not into the game. With the
   solved game on the table the dialog is the day's result instead: `Spider: today's game is solved`,
   the best stars and the fewest moves of the day, that it can be played again, when tomorrow's game
   arrives, with `Play again` and `Home` side by side over `Practice game`.
@@ -176,8 +177,13 @@ the title says which: `Daily game · Sun, Dec 27`, or `Practice game · not coun
   played again with the best try kept (or, after a weaker second try, `Your best today is still
   ★★★.`). Buttons: `Play again` and `Practice game` side by side and, under them at the full width,
   `Home`. After a practice game it says only that it does not count for the day, and that the daily game is
-  in the menu. Nobody is left looking at a finished table: coming back to a practice game that is
-  over, solved or lost, opens its dialog again.
+  in the menu. **Arriving at Spider or Pyramid is always arriving at today's game, with its
+  dialog** — the welcome, the day's result, or the lost dialog — never at a bare table, and never
+  in a practice game. A practice game left under way is kept beside the daily game for the day:
+  `Practice game`, in these dialogs and in the menu, goes back into it, and deals a new one only when
+  there is none (a solved one is not kept). Going from one game to the other asks nothing, because
+  nothing is cleared; in a practice game the menu has `New practice game`, which asks first, and
+  `Daily game`.
 - **Lost** — `No moves left` when nothing can be moved, dealt or drawn any more; and in Pyramid
   `This game can't be won any more`, at the very move that makes it so (the solver looks at the game after every
   move). Spider has no solver: it says `No useful moves left` when its hint has nothing left to suggest
@@ -396,7 +402,7 @@ the page to scroll.
 | `Undo` | Takes back the last move or deal. Unlimited. |
 | `Hint` | Outlines a recommended card and its destination and says it in words ("Move the 7 onto the 8"). Tap the outlined card and it goes where the hint said, with no `Here` question. Or "Deal new cards", or "No useful move — try Undo". When cards are still to be dealt but a column is empty, the hint fills the columns one card at a time and says why ("every column needs a card before you can deal"). |
 | `☰ Menu` → `Restart` | Same deal from the start (confirm first). |
-| `☰ Menu` → `Practice game` | A random deal (does not affect the daily result). Asks first if you have made moves. It is kept until the end of the day; next day the app opens on the new daily. |
+| `☰ Menu` → `Practice game` | Back into the practice game left under way, or a random deal if there is none (it does not affect the daily result). It is kept beside the daily game until the end of the day. In a practice game the menu has `New practice game` (asks first if you have made moves) and `Daily game`. |
 
 A completed King→Ace run is taken off automatically and counted. Eight runs = win.
 

@@ -17,8 +17,9 @@ export const rules = (soFar?: number) => `${rule(soFar, 'so far')}<p>${AGAIN} Un
 const best = (game: Game, date: string, mine: number) => (store.stars(game, date)! > mine ? `Your best today is still ${stars(store.stars(game, date))}.` : AGAIN);
 
 /** Arriving at the daily game. Before it is solved: the goal and how it is scored — gives 'help', or '' to play.
- *  With the solved game on the table: the day's result — gives 'again', 'home', 'new' (a practice game), or '' when just closed. */
-export const welcome = (game: Game, goal: string, date: string, at: 'fresh' | 'begun' | 'solved', used: number) =>
+ *  With the solved game on the table: the day's result — gives 'again', 'home', 'new' (a practice game), or '' when just closed.
+ *  `practice`: a practice game was left under way, so the way back to it ('new') is offered beside today's game. */
+export const welcome = (game: Game, goal: string, date: string, at: 'fresh' | 'begun' | 'solved', used: number, practice = false) =>
   at === 'solved'
     ? modal(
         `<h2>${NAME[game]}: today’s game is solved</h2><p class="stars big">${stars(store.stars(game, date))}</p>
@@ -29,7 +30,7 @@ export const welcome = (game: Game, goal: string, date: string, at: 'fresh' | 'b
       )
     : modal(
         `<h2>${NAME[game]}: today’s game</h2><p data-testid="welcome"><b>Goal:</b> ${goal}</p>${rules(at === 'begun' ? starsFor(used) : undefined)}`,
-        [{ label: 'How to play', value: 'help' }, { label: at === 'begun' ? 'Continue today’s game' : 'Play today’s game', value: '', primary: true }],
+        [{ label: 'How to play', value: 'help' }, ...(practice ? [{ label: 'Practice game', value: 'new' }] : []), { label: at === 'begun' ? 'Continue today’s game' : 'Play today’s game', value: '', primary: true }],
         'welcome',
       );
 

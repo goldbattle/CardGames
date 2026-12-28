@@ -1,5 +1,5 @@
 import * as G from '../src/pyramid';
-import { expect, goHome, open, test } from './fixtures';
+import { expect, goHome, open, pastWelcome, test } from './fixtures';
 
 test('tap two cards that make 13; covered cards and wrong sums are explained; next card, undo, restart', async ({ page }) => {
   await open(page, '#/pyramid');
@@ -203,7 +203,8 @@ test('no moves left opens a dialog — nothing is lost: undo, or start the game 
   let [seed, draws] = ['', -1];
   for (let n = Date.now(); draws < 0; n++) draws = through(G.deal((seed = `practice:${n}:0`)));
   await open(page, '#/pyramid', { welcome: true, save: { pyramid: { key: 'game', state: { seed, steps: Array(draws - 1).fill('draw') } } } });
-  // coming back to a practice game that is already past winning: it says so on arrival, with the ways on
+  // back into a practice game that is already past winning: it says so at once, with the ways on
+  await page.locator('dialog').getByRole('button', { name: 'Practice game' }).click();
   await expect(page.locator('dialog h2')).toHaveText('This game can’t be won any more');
   await expect(page.locator('dialog button')).toHaveText(['Undo', 'Home', 'Try again']);
   await page.keyboard.press('Escape'); // played on all the same
@@ -221,24 +222,57 @@ test('no moves left opens a dialog — nothing is lost: undo, or start the game 
   await expect(page.getByTestId('stock')).toContainText('Pile (24)');
 });
 
-test('coming back to a practice game that is over: its result again, with the ways on — play again, a practice game, or home', async ({ page }) => {
+test('today\'s game and a practice game are kept side by side: arriving is always at today\'s game, with its dialog — and Practice game goes back into the one left under way', async ({ page }) => {
   await open(page, '#/pyramid', { debug: true });
-  await page.getByRole('button', { name: 'Menu' }).click();
-  await page.getByRole('button', { name: 'Practice game' }).click();
-  await expect(page.locator('.bar h1')).toContainText('Practice game');
-  await page.getByRole('button', { name: 'Solve it' }).click();
-  await expect(page.getByTestId('win')).toBeVisible();
-  await page.locator('dialog').getByRole('button', { name: 'Home' }).click();
-  await expect(page.getByTestId('tile-pyramid')).toContainText('Not played yet today'); // a practice game: the day is as it was
+  const [title, moves, menu] = [page.locator('.bar h1'), page.getByTestId('moves'), (name: string) => page.getByRole('button', { name: 'Menu' }).click().then(() => page.getByRole('button', { name, exact: true }).click())];
+  await page.locator('[data-act="draw"]').click(); // a move in today's game
+  await menu('Practice game');
+  await expect(title).toContainText('Practice game · not counted for today');
+  await expect(moves).toHaveText('Moves: 0');
+  for (let n = 0; n < 2; n++) await page.locator('[data-act="draw"]').click();
 
-  await page.getByTestId('tile-pyramid').click(); // the cleared table is not all there is to see
-  await expect(page.locator('dialog')).toContainText('Pyramid cleared!');
+  // home and back in: today's game and its dialog, not the practice game — which is one tap from there
+  await goHome(page);
+  await page.getByTestId('tile-pyramid').click();
+  await expect(page.locator('dialog')).toContainText('Pyramid: today’s game');
+  await expect(page.locator('dialog button')).toHaveText(['How to play', 'Practice game', 'Continue today’s game']);
+  await expect(title).toContainText('Daily game');
+  await expect(moves).toHaveText('Moves: 1'); // as it was left
+  await page.locator('dialog').getByRole('button', { name: 'Practice game' }).click();
+  await expect(title).toContainText('Practice game');
+  await expect(moves).toHaveText('Moves: 2'); // and so is the practice game
+
+  // today's game solved: its result offers the practice game too, and that is still the one under way
+  await menu('Daily game');
+  await page.getByRole('button', { name: 'Solve it' }).click();
+  await expect(page.locator('dialog button')).toHaveText(['Play again', 'Practice game', 'Home']);
+  await page.locator('dialog').getByRole('button', { name: 'Practice game' }).click();
+  await expect(moves).toHaveText('Moves: 2');
+  await menu('Daily game'); // back at a game that is over: its dialog, not just a cleared table
+  await expect(page.locator('dialog')).toContainText('Pyramid: today’s game is solved');
+  await page.locator('dialog').getByRole('button', { name: 'Practice game' }).click();
+  await expect(moves).toHaveText('Moves: 2');
+
+  // another practice game is a choice of its own, and asks first
+  await menu('New practice game');
+  await expect(page.locator('dialog')).toContainText('Start another practice game?');
+  await page.getByRole('button', { name: 'New practice game' }).click();
+  await expect(moves).toHaveText('Moves: 0');
+
+  // a practice game that is solved is not come back to: there is nothing left of it to play
+  await page.getByRole('button', { name: 'Solve it' }).click();
   await expect(page.locator('dialog')).toContainText('A practice game does not count for the day. Today’s game is in the Menu: Daily game.');
-  await expect(page.locator('dialog button')).toHaveText(['Play again', 'Practice game', 'Home']);
-  await page.reload(); // and the same after a reload
-  await expect(page.locator('dialog button')).toHaveText(['Play again', 'Practice game', 'Home']);
-  await page.getByRole('button', { name: 'Play again' }).click();
-  await expect(page.getByTestId('pyramid').locator('.card')).toHaveCount(28);
+  await page.locator('dialog').getByRole('button', { name: 'Home' }).click();
+  await page.getByTestId('tile-pyramid').click();
+  await expect(page.locator('dialog button')).toHaveText(['Play again', 'Home', 'Practice game']); // today's result: its Practice game would be a new one
+});
+
+test('a practice game saved by the earlier version, in the daily game\'s place, is not lost: it is the practice game to go back into', async ({ page }) => {
+  await page.addInitScript(state => void (localStorage.getItem('dailydeal.v1') || localStorage.setItem('dailydeal.v1', JSON.stringify({ pace: 0, debug: false, results: {}, saves: { pyramid: { key: 'game', state } } }))), { seed: 'practice:' + Date.now() + ':0', steps: ['draw'] });
+  await page.goto('/#/pyramid');
+  await pastWelcome(page, true);
+  await expect(page.locator('.bar h1')).toContainText('Practice game');
+  await expect(page.getByTestId('moves')).toHaveText('Moves: 1');
 });
 
 test('after a hint for a pair, tapping one of the two cards leaves its partner marked', async ({ page }) => {
