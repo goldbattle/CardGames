@@ -9,6 +9,7 @@ test('installable: manifest, icons and iOS tags are served', async ({ page }) =>
   for (const icon of [...manifest.icons.map((i: { src: string }) => i.src), 'apple-touch-icon.png'])
     expect((await page.request.get('/' + icon)).ok()).toBe(true);
   await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveCount(1);
+  for (const href of await page.locator('link[rel="icon"]').evaluateAll(ls => ls.map(l => (l as HTMLLinkElement).href))) expect((await page.request.get(href)).ok()).toBe(true); // the tab icon: SVG, and PNG for browsers without SVG favicons
 });
 
 test('works offline after the first visit — all three games', async ({ page, context }) => {
@@ -18,6 +19,7 @@ test('works offline after the first visit — all three games', async ({ page, c
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByTestId('title')).toHaveText('Daily Deal');
+  await expect.poll(() => page.locator('.logo').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
   await page.getByTestId('tile-pyramid').click();
   await expect(page.getByTestId('pyramid').locator('.card')).toHaveCount(28);
   await page.goto('/#/spider');

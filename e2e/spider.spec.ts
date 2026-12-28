@@ -1,4 +1,4 @@
-import { deal, targets, type Spider } from '../src/spider';
+import { deal, hint, targets, type Spider } from '../src/spider';
 import { expect, open, test } from './fixtures';
 
 /** A practice deal whose first position has a card with several places to go and one with none. */
@@ -43,6 +43,7 @@ test('one tap moves a card; a choice of places is offered when there are several
   // the move survives a reload, and a stray tap on New deal does not throw the game away
   await page.reload();
   await expect(page.getByTestId('moves')).toContainText('1');
+  await page.getByRole('button', { name: 'Menu' }).click();
   await page.getByRole('button', { name: 'New deal' }).click();
   await page.getByRole('button', { name: 'Keep playing' }).click();
   await expect(page.getByTestId('moves')).toContainText('1');
@@ -53,6 +54,7 @@ test('one tap moves a card; a choice of places is offered when there are several
   await page.getByTestId('stock').click();
   await expect(page.locator('.col .card')).toHaveCount(64);
   await expect(page.getByTestId('stock')).toContainText('4 deals left');
+  await page.getByRole('button', { name: 'Menu' }).click();
   await page.getByRole('button', { name: 'Restart' }).click();
   await page.getByRole('button', { name: 'Start again' }).click();
   await expect(page.locator('.col .card')).toHaveCount(54);
@@ -72,4 +74,28 @@ test('hint points at a move; debug can play hints and jump to a near-win; winnin
   await expect(page.getByTestId('win')).toContainText('1 moves');
   await page.getByRole('button', { name: 'Play again' }).click(); // back to today's deal
   await expect(page.locator('.bar h1')).toContainText('Daily #');
+});
+
+test('tapping the card a hint points at makes the hinted move at once, with no "where to?" question', async ({ page }) => {
+  const { seed, h } = (() => {
+    // a deal whose first hint moves a card that could go to more than one place
+    for (let n = Date.now(); ; n++) {
+      const seed = 'practice:' + n;
+      const h = hint(deal(seed));
+      if (h && h !== 'deal' && targets(deal(seed), h.from, h.index).length > 1) return { seed, h };
+    }
+  })();
+  await open(page, '#/spider', { save: { spider: { key: 'game', state: { seed, steps: [] } } } });
+  const there = page.getByTestId('col' + h.to).locator('.card');
+  const before = await there.count();
+  await page.locator('[data-act="hint"]').click();
+  await page.locator(`[data-c="${h.from}"][data-i="${h.index}"]`).click();
+  await expect(page.locator('.here')).toHaveCount(0);
+  await expect(there).toHaveCount(before + 1);
+  await expect(page.getByTestId('moves')).toHaveText('Moves: 1');
+
+  // without a hint the same card asks where to go
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.locator(`[data-c="${h.from}"][data-i="${h.index}"]`).click();
+  await expect(page.locator('.here')).not.toHaveCount(0);
 });

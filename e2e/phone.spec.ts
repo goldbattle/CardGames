@@ -1,5 +1,5 @@
 import { deal, dealRow, hint, key, move, targets, type SCard, type SMove, type Spider } from '../src/spider';
-import { expect, open, test } from './fixtures';
+import { expect, goHome, open, test } from './fixtures';
 
 // A short phone: an older iPhone, or any phone with the browser's bars showing. The suite's other sizes are taller.
 test.use({ viewport: { width: 375, height: 667 } });
@@ -12,9 +12,11 @@ test('bridge: every time the player has to act, the start of Coach\'s latest mes
     const now = (await status.textContent())!;
     if (now.includes('Lesson complete')) return;
     const starts = await page.evaluate(() => {
-      const box = document.querySelector('.log')!.getBoundingClientRect();
+      // in one column everything under the title scrolls together: what shows of the conversation is between the title and the table
+      const top = document.querySelector('.bridge')!.getBoundingClientRect().top;
+      const table = document.querySelector('.felt')!.getBoundingClientRect().top;
       const last = [...document.querySelectorAll('.log .coach')].at(-1)!.getBoundingClientRect();
-      return last.top >= box.top - 1 && last.top < box.bottom - 40;
+      return last.top >= top - 1 && last.top < table - 40;
     });
     expect(starts, now).toBe(true);
     if (now.includes('Continue')) await page.getByRole('button', { name: 'Continue' }).click();
@@ -31,9 +33,12 @@ test('bridge: every time the player has to act, the start of Coach\'s latest mes
   throw new Error('the lesson did not finish');
 });
 
-test('"How to play" opens at its top, with its button in view', async ({ page }) => {
+test('the menu fits the screen, and "How to play" opens at its top, with its button in view', async ({ page }) => {
   for (const route of ['#/bridge', '#/spider', '#/pyramid']) {
     await open(page, route);
+    await page.getByRole('button', { name: 'Menu' }).click();
+    await expect(page.locator('dialog h2')).toBeInViewport();
+    await expect(page.getByRole('button', { name: 'Close' })).toBeInViewport({ ratio: 1 });
     await page.getByRole('button', { name: 'How to play' }).click();
     await expect(page.locator('dialog h2').first()).toBeInViewport();
     await expect(page.getByRole('button', { name: 'Got it' })).toBeInViewport();
@@ -58,8 +63,8 @@ test('spider: a long column and the "Here" marker under it fit the screen, also 
         if (!h) break;
         steps.push(h);
         s = h === 'deal' ? dealRow(s) : move(s, h.from, h.index, h.to);
-        if (!s.cols.every(col => need(col, 20) + 48 < 375)) continue;
-        const pick = s.cols.map((col, c) => ({ c, i: col.length - 1, to: targets(s, c, col.length - 1) })).find(t => t.to.length > 1 && t.to.some(c => need(s.cols[c], 30) > 381));
+        if (!s.cols.every(col => need(col, 20) + 48 < 475)) continue;
+        const pick = s.cols.map((col, c) => ({ c, i: col.length - 1, to: targets(s, c, col.length - 1) })).find(t => t.to.length > 1 && t.to.some(c => need(s.cols[c], 30) > 481));
         if (pick) return { seed, steps, pick };
       }
     }
@@ -79,7 +84,7 @@ test('spider: a long column and the "Here" marker under it fit the screen, also 
 test('a shaky double-tap on a home tile opens the game and does nothing in it', async ({ page }) => {
   await open(page, '#/pyramid', { pace: 1 });
   const fresh = await page.getByTestId('status').textContent();
-  await page.getByTestId('home').click();
+  await goHome(page);
   const go = (await page.getByTestId('tile-pyramid').locator('.tile-go').boundingBox())!;
   await page.waitForTimeout(300); // the tap on Home is over
   for (const wait of [120, 0]) {

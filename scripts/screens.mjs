@@ -36,5 +36,6 @@ await take('bridge-desktop', { width: 1280, height: 800 }, '#/bridge/count-winne
 await take('home', phone, '#/pyramid', async page => {
   await press(page, 'Solve it', 1); // so one tile shows a finished daily
   await press(page, 'Home', 1);
+  await page.getByTestId('title').waitFor(); // the dialog closes a moment after the tap: without this the reload can still be on Pyramid
 });
 await browser.close();

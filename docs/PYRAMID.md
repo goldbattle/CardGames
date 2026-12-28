@@ -61,3 +61,30 @@ Used for three things:
 Practice deals are chosen the same way (`winnableSeed('practice:<time>')`), so every deal the app
 offers can be won. An unfiltered practice deal defeated the hint too often: 43% of them were beyond
 the solver's budget at the first move.
+
+## Ideas, to-dos and resources (web research, 2026-12-27)
+
+Nothing here is built yet. Strategy sites put classic Pyramid (no redeals, stock must be cleared too)
+at roughly 0.5–5% winnable, uncited. That is why our "easy" rules plus a solver-checked daily deal
+matter: every deal can be won.
+
+### Things to teach (status-line tips, or the hint saying *why*)
+
+- [ ] **Work from the bottom up, and keep both sides even.** Clearing one side can leave cards trapped on the other.
+- [ ] **Before taking a pair, ask which cards it uncovers.** Two pairs can look equal while only one frees a card you need. The solver can tell: compare the two moves and explain the one that keeps the game winnable.
+- [ ] **Remember what's in the stock.** On the second and third passes you know what's coming, so you can wait for it.
+- [ ] **Hint with a reason**: "This frees the 6 that the 7 in the stock needs" rather than just outlining two cards.
+
+### Rewards and the daily format
+
+- [ ] **Stars by stock passes used**: won on the first pass ★★★, second ★★, third ★. This rewards planning, and undo stays free.
+- [ ] **Par**: the solver can find the fewest moves or passes needed. Show "Won in 31 — par 27".
+- [ ] **Perfect week / month**, and a month calendar of crowns, as in Spider.
+- [ ] **Hard mode** (classic rules: also clear the stock, one pass) as a later option, with the daily deal still solver-checked.
+- [ ] **Shareable result line**: `Pyramid #361 ✅ pass 1 ★★★`.
+
+### Resources
+
+- Blake & Gent, *The winnability of Klondike Solitaire and many other patience games* (JAIR 2026; arXiv 1906.12314): solver method and winnability tables for many games — <https://arxiv.org/abs/1906.12314>, <https://sites.cs.st-andrews.ac.uk/people/ipg1/Klondike/WinnabilityArxivVersion5-August2024.pdf>
+- Strategy guides: Solitaire.com, solitairex — <https://solitaire.com/blog/pyramid-solitaire-tips-strategies/>, <https://solitairex.io/guides/how-to-play-pyramid-solitaire>
+- Daily solitaire formats (same seed for everyone, guaranteed winnable, moves and time, replay) — <https://solitaire.com/daily-challenge/>, <https://solitaired.com/daily-solitaire>

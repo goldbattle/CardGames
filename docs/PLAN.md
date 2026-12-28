@@ -53,14 +53,14 @@ src/
     view.ts        tutor chat + table
 public/            icons (icon.svg is the source, scripts/icons.mjs renders the PNGs)
 tests/             vitest: rules, solver, every lesson validated + double-dummy checked
-e2e/               Playwright: full flows per game, phone + desktop sizes, offline
+e2e/               Playwright: full flows per game, phone (upright and on its side) + desktop sizes, offline
 scripts/           screens.mjs (README screenshots), shot.mjs (headless look at any page), icons.mjs
 .github/workflows/ pages.yml: build and publish to GitHub Pages
 ```
 
 ## Help for non-experts
 
-- **How to play** button in every game (short rules in plain words).
+- **How to play** in every game's `☰ Menu` (short rules in plain words).
 - **Hint** button in every game: Bridge — a nudge, then the answer; Spider — highlights a sensible
   move; Pyramid — the solver's next move (or tells you the position is lost and to undo).
 - **Undo** without limit in both solitaire games. Bridge never lets a wrong card stand.
@@ -85,7 +85,9 @@ guard ignored it) and for every reply (Coach's messages, dialogs, the status lin
 of each page load records the build time, screen size, browser and whether it runs as an installed app. The
 log stays on the device (at most 3000 lines) until the tester presses **Send log**, which opens the phone's
 share sheet or downloads a text file. **📝 Note** adds the tester's own remark. Opening the app with
-`?test=1` turns on a tester's version of debug mode: recording on, and only Note, Send log and Tools shown.
+`?test=1` turns on a tester's version of debug mode: recording on, and only Rec on, Note, Send log and Tools
+shown. **● Rec on / ○ Rec off** switches the recording off and on (remembered on the device; the log notes
+where it was switched), and **Clear log** in the full bar empties it after asking.
 Nothing is recorded outside debug mode.
 
 ## Quality gates

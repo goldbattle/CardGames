@@ -23,8 +23,11 @@ body {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
 }
+/* Room for the bar at the bottom of an iPhone: only the installed app needs it. In a browser tab the page already ends above the
+   system's bar — and Firefox for Android reports that bar as an inset all the same (bugzilla 2057232), which cost 48px of the screen. */
+@media (display-mode: standalone) { #app { padding-bottom: env(safe-area-inset-bottom); } }
 .red { color: var(--red); }
 .black { color: #111; }
 
@@ -38,6 +41,7 @@ body {
 }
 .btn.primary { background: var(--gold); border-color: var(--gold); color: #1f2937; }
 .btn:disabled { opacity: 0.4; cursor: default; }
+button:disabled { pointer-events: none; } /* a tap on something switched off reaches the page, where the test log can note it (log.ts) */
 :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
 /* ---------- the card ---------- */
@@ -72,14 +76,15 @@ body {
 @keyframes pulse { 50% { box-shadow: 0 0 0 7px rgba(34, 197, 94, 0.55); } }
 @keyframes shake { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
 @keyframes pop { from { opacity: 0; transform: translateY(8px); } }
+@keyframes typing { 0%, 60%, 100% { opacity: 0.35; } 30% { opacity: 1; transform: translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
 /* ---------- shell ---------- */
-.bar { display: flex; align-items: center; gap: 10px; padding: 8px 10px; }
+.bar { display: flex; align-items: center; gap: 8px; padding: 8px 10px; }
 .bar h1 { flex: 1; min-width: 0; margin: 0; font-size: 1.15rem; line-height: 1.15; }
 .bar h1 small { display: block; font-size: 0.8rem; font-weight: 400; opacity: 0.9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tools { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 10px 8px; }
-.tools .btn { flex: 1 1 auto; }
+.btn.square { flex: none; flex-direction: column; gap: 2px; width: 50px; padding: 0; font-size: 1.3rem; line-height: 1; } /* a picture with its word under it */
+.btn.square small { font-size: 0.65rem; }
 .status { margin: 4px 10px; min-height: 1.4em; text-align: center; font-weight: 600; color: #fef3c7; }
 .score { display: flex; flex-direction: column; align-items: flex-end; font-size: 0.85rem; }
 .debugbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 10px; background: var(--gold); color: #111; font-size: 0.8rem; }
@@ -95,6 +100,9 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
 dialog textarea { width: 100%; padding: 8px; border: 1px solid #9ca3af; border-radius: 8px; font: inherit; }
 dialog .btn { background: #e5e7eb; border-color: #9ca3af; color: var(--ink); }
 dialog .btn.primary { background: var(--felt); border-color: var(--felt); color: #fff; }
+dialog.menu { width: min(320px, 92vw); } /* ☰ Menu: one big button under the other */
+dialog.menu h2 { margin-bottom: 0; }
+dialog.menu .dialog-buttons { flex-flow: column; align-items: stretch; }
 
 /* ---------- home + lesson list ---------- */
 .home { width: 100%; max-width: 1000px; margin: 0 auto; padding: 16px; }
@@ -103,9 +111,11 @@ dialog .btn.primary { background: var(--felt); border-color: var(--felt); color:
 .home header h1 { margin: 0; font-size: 2.2rem; line-height: 1.1; }
 .home header p { margin: 4px 0 0; opacity: 0.9; }
 .today { display: flex; align-items: center; gap: 6px; margin: 18px 0 0; font-size: 1.1rem; }
-.today span:last-child { margin-left: 6px; }
+.today > span:last-child { margin-left: 6px; }
 .tick { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.6); font-size: 0.9rem; font-weight: 800; }
 .tick.on { border-color: var(--gold); background: var(--gold); color: #1f2937; }
+.tick.some { border-color: var(--gold); background: #fef3c7; color: #1f2937; } /* some of the day's three games */
+.panel .tick:not(.on, .some) { border-color: #9ca3af; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin: 14px 0; }
 .tile, .panel {
   display: flex; align-items: center; gap: 10px; padding: 12px;
@@ -133,10 +143,31 @@ dialog .btn.primary { background: var(--felt); border-color: var(--felt); color:
 .tile.done .tile-state { color: #166534; font-weight: 700; }
 .tile-go { padding: 12px; border-radius: 12px; background: var(--felt); color: #fff; font-weight: 700; text-align: center; white-space: nowrap; }
 .tile.done .tile-go { background: #e5e7eb; color: var(--ink); } /* the deals still to play stand out */
-.meter { height: 10px; margin-top: 5px; border-radius: 5px; background: #e5e7eb; overflow: hidden; }
-.meter i { display: block; height: 100%; border-radius: 5px; background: var(--felt); }
-.links { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 16px 0 0; }
-.links small { opacity: 0.85; }
+/* stats: the last seven days as a row of ticks, and Wordle-style big numbers */
+.week { display: flex; gap: 8px; margin-top: 4px; }
+.week > span { display: flex; flex-direction: column; align-items: center; }
+.week small { font-size: 0.75rem; }
+.panel.stat { flex-direction: column; align-items: stretch; gap: 4px; margin: 10px 0; }
+.panel.stat > b { font-size: 1.2rem; }
+.figures { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 4px 0; text-align: center; }
+.figures b { display: block; font-size: 1.7rem; line-height: 1.1; }
+.figures small { display: block; font-size: 0.75rem; line-height: 1.2; }
+@media (max-width: 699px) { /* a phone: the title, today's line and all three games on the first screen */
+  .home { padding: 10px 12px 16px; }
+  .home header { gap: 10px; margin-top: 0; }
+  .logo { width: 48px; height: 48px; border-radius: 12px; }
+  .home header h1 { font-size: 1.7rem; }
+  .home header p { margin-top: 0; }
+  .today { margin-top: 10px; font-size: 1rem; }
+  .hello { display: none; }
+  .tiles { gap: 8px; margin: 10px 0; }
+  .tile { padding: 8px 10px; }
+  .tile-art { --cw: 30px; width: 72px; height: 72px; }
+  /* the whole tile is the button: an arrow says so, without a word that costs a line of text */
+  .tile-go, .tile.done .tile-go { padding: 0 2px; background: none; color: var(--felt); font-size: 1.1rem; }
+  .tile.done .tile-go { color: #9ca3af; }
+  .tile-go span { display: none; }
+}
 @media (min-width: 700px) { /* room for the three games side by side: each a tall card, picture on top */
   .tile { flex-direction: column; align-items: stretch; gap: 12px; padding: 14px; text-align: center; }
   .tile-art { --cw: 62px; width: auto; height: 170px; }
@@ -189,6 +220,7 @@ dialog .btn.primary { background: var(--felt); border-color: var(--felt); color:
   height: calc(var(--ch) * 4);
 }
 .pyr-grid .card { width: var(--cw); height: var(--ch); aspect-ratio: auto; }
+.cleared { grid-area: 2 / 1 / span 6 / -1; align-self: center; margin: 0; text-align: center; font-size: 1.6rem; font-weight: 700; line-height: 1.4; color: #fef3c7; }
 .pyr-side { width: 100%; max-width: 640px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .piles { --cw: 72px; display: flex; align-items: flex-end; justify-content: center; gap: 14px; }
 .pilebox { display: flex; flex-direction: column; align-items: center; gap: 4px; }
@@ -211,30 +243,41 @@ body[data-page='bridge'] #app { height: 100dvh; }
 .msg.you .red { color: #fca5a5; }
 .msg.you .black { color: #fff; }
 .msg.table { align-self: center; padding: 2px 8px; color: #4b5563; font-size: 0.85rem; text-align: center; }
+/* Coach is writing the next message: three dots, as in any chat. A tap on the conversation hurries Coach along. */
+.msg.typing { align-self: flex-start; display: flex; align-items: center; gap: 5px; background: #e4efe7; border-bottom-left-radius: 4px; color: #4b5563; }
+.msg.typing i { width: 8px; height: 8px; border-radius: 50%; background: #6b7280; animation: typing 1.2s infinite; }
+.msg.typing i:nth-child(2) { animation-delay: 0.2s; }
+.msg.typing i:nth-child(3) { animation-delay: 0.4s; }
+.msg.typing small { margin-left: 6px; font-size: 0.8rem; }
+.log:has(.typing) { cursor: pointer; }
 .msg .dg { margin-top: 3px; border: 1px solid #d1d5db; background: #fff; font-size: 1rem; }
 .chip { display: inline-block; padding: 0 5px; border: 1px solid #9ca3af; border-radius: 6px; background: #fff; color: #111; font-weight: 700; white-space: nowrap; }
 .msg .chip .red { color: var(--red); }
 .msg .chip .black { color: #111; }
 .chat-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 12px; border-top: 1px solid #e5e7eb; }
 .chat-actions:empty { display: none; }
-.chat-actions .btn { flex: 1 1 40%; white-space: normal; background: #e5e7eb; border-color: #9ca3af; color: var(--ink); }
+.options { display: flex; flex-wrap: wrap; gap: 8px; } /* the answers to Coach's question, in the conversation: short ones share a row */
+.chat-actions .btn, .options .btn { flex: 1 1 auto; min-width: 64px; white-space: normal; background: #e5e7eb; border-color: #9ca3af; color: var(--ink); }
 .chat-actions .btn.primary { background: var(--felt); border-color: var(--felt); color: #fff; }
-.chat-actions .btn.no { text-decoration: line-through; }
+.options .btn.no { text-decoration: line-through; }
 
 .felt { --cw: 72px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .info { padding: 5px 10px; border-radius: 10px; background: rgba(0, 0, 0, 0.28); text-align: center; font-size: 0.95rem; }
 .info .black { color: #fff; }
+.info i { font-style: normal; }
 .info .red { color: #fca5a5; }
 .seat-name { margin-bottom: 3px; text-align: center; font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.9; }
 .seat.turn .seat-name { color: var(--gold); font-weight: 800; opacity: 1; }
 .seat.turn .hand { filter: drop-shadow(0 0 7px var(--gold)); }
+.prompt { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; } /* as tall without the Hint button as with it, so the cards never shift */
+.prompt .status { margin: 0; line-height: 1.2; }
 .hand { --per-row: 13; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--gap); }
 .hand .card { flex: 0 1 calc((100% - (var(--per-row) - 1) * var(--gap)) / var(--per-row)); width: auto; min-width: 0; max-width: var(--cw); }
 .mid { flex: 1; display: grid; grid-template-columns: minmax(90px, 1fr) auto minmax(90px, 1fr); align-items: center; gap: 6px; }
 .felt.bidding .mid, .felt.ended .mid { display: block; }
 .seat-W, .seat-E { text-align: center; }
 .dg { display: inline-block; padding: 6px 10px; border-radius: 10px; background: var(--paper); color: var(--ink); text-align: left; line-height: 1.3; white-space: nowrap; }
-.hidden-hand { font-size: 0.85rem; opacity: 0.8; }
+.hidden-hand { font-size: 0.85rem; opacity: 0.8; text-align: center; }
 .trick { --cw: 60px; display: grid; grid-template-columns: repeat(3, var(--cw)); grid-auto-rows: calc(var(--cw) * 0.7); gap: 0 8px; justify-content: center; }
 .trick-N { grid-area: 1 / 2 / span 2; }
 .trick-W { grid-area: 2 / 1 / span 2; }
@@ -260,42 +303,92 @@ body[data-page='bridge'] #app { height: 100dvh; }
 /* ---------- narrow screens: smaller chrome ---------- */
 @media (max-width: 899px) {
   .bar { padding: 6px 8px; }
-  .bar .btn, .tools .btn { min-height: 44px; padding: 0 10px; font-size: 0.9rem; }
-  .tools { gap: 6px; padding: 0 8px 6px; }
+  .bar .btn { min-height: 44px; } /* the top line is 56px high, squares and all */
+  .bar a.btn { padding: 0 10px; font-size: 0.9rem; }
 }
-/* ---------- bridge in one column: coach above, table below, like a conversation.
+/* ---------- bridge in one column: the whole screen is one conversation, like a messaging app. Coach's messages are bubbles on
+   the page itself, the table is the conversation's last item, and everything under the title scrolls together. view.ts scrolls
+   to the end after every change, so the table and what to tap are in view; scrolling is only for reading back.
    main.ts sets body.stacked on narrow screens (and when the debug layout switch is on). ---------- */
-.stacked[data-page='bridge'] #app { height: auto; }
-.stacked[data-page='bridge'] .tools { order: 9; padding-top: 8px; } /* Restart / All lessons sit just below the screen */
-.stacked .bridge { flex: none; width: 100%; max-width: 860px; min-height: calc(100dvh - 60px); margin: 0 auto; display: flex; flex-direction: column; gap: 6px; padding: 0 8px 4px; }
-.stacked .chat { flex: 1 0 auto; } /* never squeezed below the log's minimum: a short phone scrolls the page instead */
-.stacked .log { flex: 1 1 0; min-height: 110px; padding: 8px; } /* while cards are played the chat takes the room that is left, so both hands stay on screen */
-.stacked .is-bidding .log { flex: 1 0 30dvh; } /* bidding questions are long: room for a whole Coach bubble (a length, so the box does not grow with its history) */
+.stacked .bridge { width: 100%; max-width: 860px; margin: 0 auto; display: flex; flex-direction: column; gap: 6px; padding: 0 8px 6px; overflow-y: auto; overscroll-behavior: contain; }
+.stacked .chat, .stacked .log { flex: 1 0 auto; overflow: visible; } /* as tall as what was said, or as the room above the table: a tap there hurries Coach too */
+.stacked .chat { border-radius: 0; background: none; }
+.stacked .log { justify-content: flex-end; padding: 0; } /* a short conversation rests on the table */
 .stacked .coach-head { display: none; }
+.stacked .msg.coach, .stacked .msg.typing, .stacked .msg.table { background: var(--paper); }
+.stacked .msg.you { background: rgba(0, 0, 0, 0.35); }
+.stacked .chat-actions { padding: 6px 0 0; border: 0; }
+.stacked .chat-actions .btn.primary { background: var(--gold); border-color: var(--gold); color: #1f2937; }
 .stacked .felt { flex: none; --cw: 64px; }
 .stacked .info { padding: 3px 10px; font-size: 0.9rem; }
+.stacked .prompt { order: 1; } /* what to do, and Hint, are the last line of the page: the same place in the bidding and in the play */
 @media (max-width: 899px) {
   .calls { grid-template-columns: repeat(4, 1fr); width: 100%; min-height: 0; font-size: 0.85rem; }
   .bidbox { width: 100%; max-width: 420px; }
 }
-/* ---------- phones ---------- */
-@media (max-width: 599px) {
+/* ---------- phones: upright, and — for bridge's table — on their side too ---------- */
+@media (max-width: 599px), (min-width: 500px) and (max-height: 500px) {
   .hand { --per-row: 7; }
   .hand .card { aspect-ratio: 10 / 11; }
-  .trick { --cw: 46px; }
-  .mid { grid-template-columns: minmax(84px, 1fr) auto minmax(84px, 1fr); }
+  body[data-page='bridge'] .bar h1 { font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* while cards are played, top to bottom: the hands that are face up (dummy; a dummy to the side, in defence, as one line of text);
+     the trick in one row — West, North, East, South, as in the bidding grid — with the contract to its left and the tricks won
+     to its right; your hand; what to do, as the last line. `order` puts them in that sequence, whatever is there. */
+  .felt.playing { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+  .felt.playing > *, .felt.playing .seat { grid-column: 1 / -1; }
+  .felt.playing .mid, .felt.playing .info { display: contents; }
+  .felt.playing .seat:not(.open) { display: none; } /* how many cards a hidden hand holds is no help on a small screen */
+  .felt.playing .seat-N { order: -3; }
+  .felt.playing .seat-W { order: -2; }
+  .felt.playing .seat-E { order: -1; }
+  .felt.playing .seat-W .dg, .felt.playing .seat-E .dg { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 12px; }
+  .felt.playing .info > * { text-align: center; font-size: 0.8rem; line-height: 1.25; }
+  .felt.playing .info > :first-child { grid-column: 1; }
+  .felt.playing .info > i { display: none; }
+  .felt.playing .info > span > b:first-child { display: block; font-size: 1.1rem; }
+  .felt.playing .trick { grid-column: 2; order: 1; }
+  .felt.playing .info > .tricks { grid-column: 3; order: 2; display: flex; flex-direction: column; }
+  .felt.playing .seat-S { order: 3; }
+  .felt.playing .prompt { order: 4; }
+  .trick { --cw: 44px; grid-template-columns: repeat(4, var(--cw)); grid-auto-rows: auto; gap: 0 6px; }
+  .trick > div { display: flex; flex-direction: column; align-items: center; font-size: 0.7rem; }
+  .trick-W { grid-area: 1 / 1; }
+  .trick-N { grid-area: 1 / 2; }
+  .trick-E { grid-area: 1 / 3; }
+  .trick-S { grid-area: 1 / 4; }
+  .trick-W::before { content: 'West'; }
+  .trick-N::before { content: 'North'; }
+  .trick-E::before { content: 'East'; }
+  .trick-S::before { content: 'South'; }
+  .trick .slot small { display: none; } /* named above the slot instead */
   .dg { padding: 4px 6px; font-size: 0.85rem; }
   /* during the bidding the hand is only for looking at, so it can overlap in one row */
   .felt.bidding .hand { flex-wrap: nowrap; gap: 0; }
   .felt.bidding .hand .card { flex: 0 0 46px; margin-right: -21px; aspect-ratio: 5 / 7; }
   .felt.bidding .hand .card:last-child { margin-right: 0; }
-  .call { min-height: clamp(34px, 4.5dvh, 44px); } /* as tall as the screen allows */
-  .felt.bidding .info { display: none; } /* the auction grid already shows who dealt; the space is needed for your hand */
+  /* the bidding box: seven levels across and clubs up to no-trumps down — six rows, not eight — and only there when it is your turn to bid */
+  .bidbox { grid-auto-flow: column; grid-template-columns: repeat(7, 1fr); grid-template-rows: repeat(6, auto); max-width: none; }
+  .call[data-call='P'] { grid-area: 1 / 1 / auto / span 3; }
+  .call[data-call='X'] { grid-area: 1 / 4 / auto / span 2; }
+  .call[data-call='XX'] { grid-area: 1 / 6 / auto / span 2; }
+  .call { min-height: clamp(34px, 5.5dvh, 44px); } /* as tall as the screen allows */
+  .felt.bidding:not(.mine) .bidbox { display: none; }
+  .prompt { min-height: 44px; }
+  .prompt .status { font-size: 0.9rem; }
+  .prompt .btn { min-height: 44px; padding: 0 10px; font-size: 0.9rem; }
+  .felt.bidding .info, .felt.bidding .seat-name { display: none; } /* the auction grid already shows who dealt, and the only cards on screen are yours: the room is for reading */
+  /* at the end the four hands close up — North and South between West and East — and the result is the conversation's last line */
+  .felt.ended .info { display: none; }
+  .deal { grid-template-areas: none; gap: 0 8px; }
+  .deal-N { grid-area: 1 / 2 / span 2; }
+  .deal-W { grid-area: 2 / 1 / span 2; }
+  .deal-E { grid-area: 2 / 3 / span 2; }
+  .deal-S { grid-area: 3 / 2 / span 2; }
   /* your hand sits between the auction and the bidding box, so it is in view while you choose a call */
   .felt.bidding .mid, .felt.bidding .auction { display: contents; }
   .felt.bidding .seat-S { order: 1; }
   .felt.bidding .bidbox { order: 2; align-self: center; }
-  .felt.bidding .status { order: 3; }
+  .felt.bidding .prompt { order: 3; }
   .chat-actions { padding: 6px 8px; }
   .chat-actions .btn { min-height: 44px; }
   .piles { --cw: 62px; }
@@ -303,7 +396,78 @@ body[data-page='bridge'] #app { height: 100dvh; }
 }
 /* ---------- phones in a browser tab (an iPhone in Safari leaves about 660px): the table a little flatter, so your hand is not cut off ---------- */
 @media (max-width: 599px) and (max-height: 700px) {
-  .trick { --cw: 40px; }
-  .hand .card { aspect-ratio: 1; }
-  .stacked .log { min-height: 100px; }
+  .hand .card, .felt.bidding .hand .card, .trick .card, .trick .slot { aspect-ratio: 1; }
+}
+/* ---------- a phone on its side: little height, plenty of width (docs/UX.md §2). The buttons and the words go into a strip
+   at one side and the cards get the whole height. This block is last, so that it has the final say; main.ts uses the same
+   two numbers to give bridge its two columns here. ---------- */
+@media (min-width: 500px) and (max-height: 500px) {
+  body[data-page='spider'] #app, body[data-page='pyramid'] #app { display: grid; grid-template-rows: auto auto auto 1fr; }
+  .debugbar { grid-area: 1 / 1 / 2 / -1; } /* its row is empty, and so has no height, outside debug mode */
+  .bar { padding: 6px 8px; }
+  .status { margin: 2px 8px; font-size: 0.95rem; line-height: 1.25; }
+
+  /* Spider: title, buttons, pile and status in a strip at the right */
+  body[data-page='spider'] #app { grid-template-columns: minmax(0, 1fr) 190px; }
+  body[data-page='spider'] .bar { grid-area: 2 / 2; flex-wrap: wrap; }
+  body[data-page='spider'] .bar h1 { flex-basis: 100%; }
+  body[data-page='spider'] .bar .square { flex: 1; }
+  .spider-top { grid-area: 3 / 2; flex-direction: column; align-items: stretch; gap: 4px; padding: 0 8px; }
+  .spider-top .score { align-items: center; }
+  .spider-top .pile { --cw: 28px; gap: 8px; padding-right: 6px; }
+  body[data-page='spider'] .status { grid-area: 4 / 2; align-self: start; min-height: 0; }
+  .spider { grid-area: 2 / 1 / -1 / 2; padding: 6px 0 6px 5px; }
+
+  /* Pyramid: the title lies over the empty corner beside the top of the pyramid; the piles are under the buttons */
+  body[data-page='pyramid'] #app { grid-template-columns: minmax(0, 125dvh) minmax(270px, 1fr); }
+  .pyramid-wrap { display: contents; }
+  body[data-page='pyramid'] .bar { grid-area: 2 / 1 / 3 / -1; pointer-events: none; }
+  body[data-page='pyramid'] .bar .btn { pointer-events: auto; }
+  body[data-page='pyramid'] .bar h1 { flex: 0 1 auto; max-width: calc(53dvh - 8px); margin-right: auto; } /* it ends before the top card */
+  .pyramid { grid-area: 2 / 1 / -1 / 2; align-self: center; width: auto; max-width: none; margin-left: 8px; }
+  .pyr-side { grid-area: 3 / 2 / -1 / -1; align-self: start; max-width: none; padding: 0 8px 6px; }
+  .piles { --cw: 56px; flex-wrap: wrap; gap: 6px 12px; }
+  .piles .btn { flex: 1 1 auto; min-height: 48px; }
+  .pyr-side .score { flex-wrap: wrap; justify-content: center; gap: 0 14px; }
+
+  /* Bridge: the title and Coach at the left, the table at the right over the whole height. The table is the phone's
+     (the block above), with flatter cards: dummy's two rows and your two share the height with the trick. */
+  body[data-page='bridge']:not(.stacked) #app { display: grid; grid-template-columns: minmax(240px, 38%) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); }
+  body[data-page='bridge']:not(.stacked) .bar { grid-area: 2 / 1; }
+  body:not(.stacked) .bridge { display: contents; }
+  body:not(.stacked) .chat { grid-area: 3 / 1; margin: 0 0 6px 8px; }
+  body:not(.stacked) .coach-head { display: none; }
+  body:not(.stacked) .felt { grid-area: 2 / 2 / -1 / -1; --cw: 56px; padding: 6px 8px; overflow-y: auto; }
+  .hand .card { aspect-ratio: auto; height: clamp(30px, calc((100dvh - 178px) / 4), 56px); }
+  .felt.bidding .hand .card { aspect-ratio: auto; height: 46px; }
+  .trick { --cw: clamp(36px, 12dvh, 44px); }
+  .trick .card, .trick .slot { aspect-ratio: 1; }
+  /* the bidding: the auction beside the bidding box, then your hand, then what to do — the last line, as during the play */
+  body:not(.stacked) .felt.bidding { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; }
+  body:not(.stacked) .felt.bidding .calls { grid-area: 1 / 1; width: auto; grid-template-columns: repeat(4, 2.1em); font-size: 0.8rem; }
+  body:not(.stacked) .felt.bidding .bidbox { grid-area: 1 / 2; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  body:not(.stacked) .felt.bidding .seat-S { grid-area: 2 / 1 / 3 / -1; }
+  body:not(.stacked) .felt.bidding .prompt { grid-area: 3 / 1 / 4 / -1; }
+  .call { min-height: clamp(30px, calc((100dvh - 150px) / 6), 44px); }
+  .call[data-call='XX'] { font-size: 0.7rem; letter-spacing: -0.02em; }
+  .call[data-call$='N'] { font-size: clamp(0.72rem, 2.1vw, 1rem); letter-spacing: -0.03em; } /* "1NT" in a narrow column */
+  .msg { padding: 8px 11px; font-size: 0.9rem; }
+  /* the answers to Coach's question stay at the foot of the conversation, in view, while a long question scrolls behind them */
+  body:not(.stacked) .options { position: sticky; bottom: 0; margin: 0 -12px -12px; padding: 8px 12px 10px; border-top: 1px solid #e5e7eb; background: var(--paper); }
+  body:not(.stacked) .options .btn { min-height: 44px; padding: 0 10px; font-size: 0.9rem; }
+
+  /* home: the three games side by side on the first screen, each a small card with its picture on top */
+  .home { padding: 8px 12px 12px; }
+  .today { margin-top: 8px; }
+  .tiles { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin: 8px 0; }
+  .tile { flex-direction: column; align-items: stretch; gap: 4px; padding: 8px; text-align: center; }
+  .tile-art { --cw: 30px; width: auto; height: 64px; }
+  .tile-text b { font-size: 1.2rem; }
+  .tile .tile-go { display: none; } /* the whole tile is the button */
+
+  /* dialogs: the menu's buttons two abreast, and long help scrolls inside what is left of the height */
+  dialog.menu { width: min(520px, 92vw); }
+  dialog.menu .dialog-buttons { display: grid; grid-template-columns: 1fr 1fr; }
+  dialog.menu .btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .dialog-body { max-height: calc(100dvh - 150px); }
 }

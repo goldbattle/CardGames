@@ -16,10 +16,11 @@ game without being told how.** Everything below follows from that.
    `Today's deal` once a move has been made. A shaky double-tap counts as one tap: a second tap
    within a quarter of a second is ignored — on cards, buttons, links and dialogs alike — so it cannot land on whatever appeared
    under the finger. (The one exception is the home title, whose five quick taps switch debug mode.)
-4. **Words, not icons alone.** Every button has a text label (`Undo`, `Hint`, `Next card`). No
-   hamburger menus, no hidden gestures, no settings screen.
-5. **A status line always says what to do next**, in a fixed place just above the player's cards,
-   in plain language: "Your turn — tap a card in your hand", "A 7 can only go on an 8 or an empty
+4. **Words, not icons alone.** Every button has a text label (`Undo`, `Hint`, `Next card`); the small
+   square buttons in a game's top line carry their word under the picture. No hidden gestures, no
+   settings screen, and one menu only: `☰ Menu`, for what is seldom needed (§2).
+5. **A status line always says what to do next**, in a fixed place (in bridge: the last line of the
+   page on a phone or in one column, just above your cards on a desktop), in plain language: "Your turn — tap a card in your hand", "A 7 can only go on an 8 or an empty
    column", "9 selected — tap a 4 to make 13".
 6. **No clock, no pressure.** No timers are shown or kept. Solitaire counts moves only.
 7. **Big and legible.** Base text 18px, tutor text 18px, buttons at least 48px high (44px on screens
@@ -28,17 +29,26 @@ game without being told how.** Everything below follows from that.
    on phones, where the alternative would be scrolling: Spider cards are about 35px wide (ten
    columns must fit) and overlap to show a 30px strip, squeezed to no less than 20px in very long
    columns (after that the page scrolls), and the `Here` markers are as narrow as a column but 44px
-   high (the whole outlined column is the real target); bidding-box buttons are 70px wide and 34–44px high
-   depending on the height of the screen. On short phones only the top of your hand (rank and
-   suit) shows during the bidding; the whole hand is in view once play starts. Phones are meant
-   to be held upright — landscape works but the cards are small.
+   high (the whole outlined column is the real target); on a phone the bidding box has seven
+   buttons across, each about 45px wide and 34–44px high depending on the height of the screen. On
+   short phones only the top of your hand (rank and suit) shows during the bidding; the whole hand
+   is in view once play starts. A phone can be held
+   upright or on its side (§2, *A phone on its side*); on its side bridge's cards are flatter (30–56px
+   high, as the height allows) and the bidding box's buttons are 30–44px high and, on a small phone,
+   about 33px wide.
    Dark-green table, white cards, red ♥♦ / black ♠♣, WCAG-AA contrast. Pinch-zoom is not disabled.
-8. **Gentle motion.** Cards do not fly about: a move simply appears. The only motion is a new chat
-   message popping in, the pulse on a hinted card and the shake of a refused one;
-   `prefers-reduced-motion` turns all three off.
-   Automatic plays by the other bridge players arrive ~0.9s apart, and a finished trick stays on
-   the table ~1.5s before it is cleared, so nobody has to rush to see what happened. The tutor chat
-   keeps a written record of every trick.
+8. **Gentle motion, and time to read.** Cards do not fly about: a move simply appears. The only
+   motion is a new chat message popping in, the three dots while Coach is typing, the pulse on a
+   hinted card and the shake of a refused one; `prefers-reduced-motion` turns them all off.
+   Coach's messages arrive **one at a time**, as in any chat: three dots ("Coach is typing…"), then
+   the message, then time to read it — about 200 words a minute, so a long message gets
+   proportionally longer — before the dots start again. Nothing automatic happens while a message
+   is still being read: the other players' bids and cards (0.9s apart otherwise) and the clearing
+   of a finished trick (1.5s on the table otherwise) all wait for it. Nothing can be tapped until
+   Coach has finished; then it is the player's turn and nothing is timed. A quick reader **taps the
+   conversation** to hurry Coach along (the dots say "tap to hurry"): each tap brings whatever was
+   being waited for. Coach's replies to a wrong tap or to `Hint` come at once. The tutor chat keeps
+   a written record of every trick.
 9. **It remembers.** Closing the app mid-game and coming back the same day resumes where you were.
    A daily or practice deal left unfinished is replaced by the new daily the next day. A bridge
    lesson resumes at the same step with the same record of the hand; Coach's replies to wrong taps
@@ -51,37 +61,87 @@ game without being told how.** Everything below follows from that.
 
 ```
 ┌──────────────────────────────┐
-│  Daily Deal        Sun 27 Dec│
-│                              │
+│ ▣ Daily Deal                 │
+│   Sun, Dec 27 · Daily #361   │
+│ ○ ○ ○  1 of 3 done today.    │   one tick per game
 │ ┌──────────────────────────┐ │
-│ │ ♠ Bridge Coach           │ │   three big tiles, whole tile is the button
-│ │ Today: Count your winners│ │   shows today's status: "Not played" / "Done ★★★"
-│ │ ▶ Play          ★★★      │ │   and the current streak
+│ │ 🂡 Bridge Coach          ▶│ │   three tiles; the whole tile is the button,
+│ │   Today: Count your …    │ │   so there is no "Play" on it, only an arrow
+│ │   ✓ Done today — ★★★     │ │   today's state, and the run of days in a row
 │ └──────────────────────────┘ │
 │ ┌──────────────────────────┐ │
-│ │ 🕷 Spider (one suit)      │ │
+│ │ 🂮 Spider                ▶│ │
 │ └──────────────────────────┘ │
 │ ┌──────────────────────────┐ │
-│ │ △ Pyramid                │ │
+│ │ 🂦 Pyramid               ▶│ │
 │ └──────────────────────────┘ │
-│  All bridge lessons ▸        │   the lesson library, grouped by topic
-│  Put this on your phone ▸    │   install instructions (iPhone / Android)
+│ ┌──────────────────────────┐ │
+│ │ Your stats              ▶│ │   streak, days played, the last 7 days
+│ │ 5 days in a row · 15 …   │ │   → the stats screen
+│ │ M T W T F S S            │ │
+│ │ 1 ○ 2 2 ③ ③ ③            │ │
+│ └──────────────────────────┘ │
 └──────────────────────────────┘
 ```
 
-Desktop shows the same tiles in a row, centred, max width 1000px.
+On a phone the title, today's line and all three games fit on the first screen without scrolling,
+down to a page area of 360×635 (an Android phone with the browser's bars showing); the stats panel follows.
+There is nothing else to tap: the list of bridge lessons is in Bridge Coach's menu, and the page says nothing
+about installing or working offline (§7). From 700px wide the three tiles stand side by side, centred, max width 1000px, each a tall
+card with its picture on top and a `Play ▶` / `Again ▶` bar at the bottom, and the stats panel sits
+under them.
+
+**Stats** are worked out from the results the app already keeps, so they count from the first deal
+ever finished: a game is *done* on a day once its daily is finished (a bridge lesson to its summary,
+a solitaire deal won). The home panel shows the current run of days with at least one game done,
+the number of days played, and the last seven days as circles holding how many of the three were
+done (gold = all three). `Your stats` opens a screen with, for all games together, days played,
+days in a row now, the longest run and the days all three were done; and for each game, days done,
+*completed* (days done ÷ days since the first one done), its own run and longest run, and its
+score: average stars and ★★★ days for bridge, best (fewest) and average moves for Spider and
+Pyramid. A run still counts while today's deal is waiting, and ends when a whole day is missed.
+Before anything has been finished both places say so in a sentence instead of showing zeros.
 
 ### Every game screen
 
 ```
-[← Home]   Game title · Daily #361            [How to play]
-[ Undo ] [ Hint ] [ Restart ] [ game-specific button ]      ← labelled buttons, 48px high
+Game title                              [ ↩ ]  [ 💡 ]  [ ☰ ]    ← one line; each square is 50px wide and
+Daily #361 · Sun, Dec 27                 Undo   Hint    Menu       48px high (44px on a phone): a picture, its word under it
 … table …
 status line (one sentence)
 ```
 
+`Undo` and `Hint` are in the top line in Spider and Pyramid, where they are used all the time; in bridge
+`Hint` sits beside the status line. `☰ Menu` holds what is seldom needed, as one big button under the
+other: `← Home`, `How to play`, `Restart`, then `New deal` and `Today's deal` (Spider, Pyramid) or
+`All bridge lessons` (Bridge Coach), and `Close`. What is chosen behaves exactly as the button it replaced,
+so `Restart` and `New deal` still ask first. There is no second row of buttons: the room goes to the cards.
+
 Winning a solitaire game opens a dialog: the number of moves and three buttons — `Home`, `New deal`,
 `Play again`. A bridge lesson has no dialog: it ends with a summary in the chat (see §3).
+
+### A phone on its side
+
+A screen at least 500px wide and at most 500px high is a phone on its side: little height, plenty of
+width. There the words and the buttons go into a strip at one side and the cards get the whole height.
+`e2e/landscape.spec.ts` tests it at 667×330 — a small phone with the browser's bar showing — where
+none of these screens needs scrolling:
+
+- **Home:** the three games side by side, each a small card with its picture on top; the stats panel
+  follows under them.
+- **Spider:** the ten columns at the left over the whole height (cards about 45px wide — wider than
+  on the same phone held upright); the title, `Undo` `Hint` `Menu`, the pile, the score and the status
+  line in a strip 190px wide at the right.
+- **Pyramid:** the pyramid at the left over the whole height, with the title in the empty corner
+  beside its top; at the right the three squares and under them the two piles, `Next card`, the score
+  and the status line.
+- **Bridge Coach:** two columns, as on a desktop: the title and Coach's conversation at the left, the
+  table at the right over the whole height (§3).
+- **Menu and dialogs:** the menu's buttons stand two abreast; long help scrolls inside its dialog, with
+  the button in view.
+
+On a screen less than about 320px high the strip, or bridge's table, can be a little longer than the
+screen; then that part scrolls.
 
 ## 3. Bridge Coach
 
@@ -90,7 +150,7 @@ cards (North, top). The tutor ("Coach") talks in a chat panel; you never type �
 
 ### Layout
 
-Desktop / tablet landscape (≥ 900px wide): **chat on the left**, table on the right.
+Desktop / tablet landscape (≥ 900px wide), and a phone on its side: **chat on the left**, table on the right.
 
 ```
 ┌──────────────┬───────────────────────────────────────────┐
@@ -104,18 +164,41 @@ Desktop / tablet landscape (≥ 900px wide): **chat on the left**, table on the 
 │ ┌──────────┐ │  Your turn — tap a card in your hand      │
 │ │ answers  │ │                 SOUTH (you)               │
 │ └──────────┘ │        ♠A97 ♥K103 ♦AKQJ ♣632 (cards)      │
-│ [Hint] [Restart] [How to play]                           │
 └──────────────┴───────────────────────────────────────────┘
 ```
 
-Phone / upright tablet (< 900px): the same two blocks stacked — **coach on top**, **table below** so
-your cards sit under your thumb. The chat always gets at least 30% of the screen's height, enough
-for a whole message from Coach; it shows the newest message, and never scrolls past the start of
-Coach's last one. On a tall phone header + coach + table fill one screen; on a short one (or with
-the browser's bars showing) the page is a little taller than the screen and scrolls — reading is
-never squeezed to make the table fit. `Restart` and `All lessons` sit below the table. On a phone, hands of 13 cards wrap onto two rows so every card is a
-full-width tap target (7 + 6 across); during the bidding, when the hand is only for looking at, it
-is one overlapped row so the bidding box and the hand both fit.
+A phone on its side has the same two columns with the phone's compact table (described below): hands
+in two rows of flatter cards and the trick in one row; during the bidding the auction stands beside the
+bidding box, with your hand and then the status line under them. The title is above Coach, so the table has
+the whole height. The answers to Coach's question stay at the foot of the conversation, in view, while a
+long question scrolls behind them. Turning the phone redraws the screen with the newest message in view.
+
+Upright phone / upright tablet (< 900px wide): **the whole screen is one conversation**, like a messaging app.
+Coach's messages are bubbles on the page itself, with no box around them, and **the table is the
+conversation's last item**, so your cards sit under your thumb. Everything under the title scrolls
+together, and after every change the screen shows the end: the table and whatever is to be tapped
+are in view, with Coach's newest message straight above them. Scrolling up is only for reading
+back. The table takes only what the moment calls for. On a small phone with the browser's bars
+showing (360×635, tested in `e2e/bridge-phone.spec.ts`) the whole table is in view at every turn
+of all 20 lessons; at about one turn in sixteen a long message from Coach starts above the top of
+the screen, by three lines at most:
+
+- *Reading* (Coach explains, asks, or the others bid): just the auction so far and your hand. The
+  bidding box is not on screen until it is your turn to bid.
+- *Your turn to bid*: auction, your hand in one overlapped row (it is only for looking at), the
+  bidding box — on a phone seven levels across and clubs up to no-trumps down, six rows instead
+  of eight — and the status line with `Hint`.
+- *Play*: dummy; the trick as one row of four named places (West, North, East, South — the order
+  of the auction grid) with the contract to its left and the tricks won to its right; your hand;
+  the status line with `Hint` as the last line, where it is during the bidding. Hands of 13 cards wrap onto two rows so every card is a full-width
+  tap target (7 + 6 across). How many cards the opponents hold is not shown on a phone.
+- *End*: the four hands closed up into a small compass, under the summary.
+
+`Restart`, `All bridge lessons` and `Home` are under `☰ Menu` in the header.
+
+The page leaves room for the bar at the bottom of an iPhone only when it runs as the installed
+app. In a browser tab the page already ends above the system's bar, and Firefox for Android
+reports that bar as an inset all the same, which took 48px from every screen.
 
 During the auction the centre of the table shows the **bidding box** and the **auction so far**
 (a W N E S grid). After the auction it is replaced by the trick area.
@@ -134,19 +217,19 @@ between the two so they can be compared on a real desktop; the loser will be rem
 | Moment | What you see | What you tap |
 |---|---|---|
 | Coach explains something | A message and a big `Continue ▶` button under it | `Continue ▶` |
-| Coach asks a question | The question with 2–4 big answer buttons in the chat | An answer. Wrong → it is marked, Coach explains, try again. |
+| Coach asks a question | The question with 2–4 big answer buttons straight under it, inside the conversation | An answer. Wrong → it is marked, Coach explains, try again. |
 | Your turn to bid | Bidding box: 7 rows × 5 strains, plus Pass / Double / Redouble. Calls that are not legal are greyed out. | One call. Wrong → "Not that one" + why (if the lesson has a specific note) and you try again. |
 | Your turn to play | The hand to play from glows; cards you may not play (must follow suit) are dimmed | One card — it is played immediately. Wrong → the card stays, Coach says why, try again. Any card that makes no difference to the result (e.g. the 3 instead of the 2) is accepted. |
 | Others play | Cards appear in the trick area one at a time; Coach narrates | nothing |
-| Stuck | A `💡 Hint` button under Coach's last message whenever it is your turn to bid or play | First tap = a nudge in words. Second tap = the answer, and the right card / call pulses. |
-| End | Summary: result, the key idea, all four hands shown, this run's stars | `Play again` / `Next lesson` (`Home` stays in the header) |
+| Stuck | A `💡 Hint` button beside the status line (the last line of the page on a phone or in one column; just above your cards on a desktop), whenever it is your turn to bid or play | First tap = a nudge in words. Second tap = the answer, and the right card / call pulses. |
+| End | Summary: result, the key idea, all four hands shown, this run's stars | `Play again` / `Next lesson` (`Home` is in `☰ Menu`) |
 
 Stars: ★★★ no wrong bids or cards and no revealed answers; ★★ up to two; ★ finished. Nudges are
 free, and so are wrong answers to Coach's questions — those are for thinking aloud. The end of a
 lesson shows the stars for that run; the lesson list and home screen keep your best.
 
-`Restart` starts the lesson over (after confirmation). Once the instructive part is over, Coach says
-"the rest is routine" and the remaining tricks play themselves. The status line above your hand is
+`Restart` (in the menu) starts the lesson over (after confirmation). Once the instructive part is over, Coach says
+"the rest is routine" and the remaining tricks play themselves. The status line is
 always one short sentence ("Your turn: tap a card in dummy.") so the cards never shift.
 
 ## 4. Spider
@@ -161,9 +244,9 @@ strip per card.
 | A face-up card | That card **and everything on top of it** tries to move. If there is exactly **one** place it can go, it goes there. If there are **several**, the cards lift, every possible destination column shows a glowing `Here` marker, and you tap the one you want (a tap anywhere else on the table puts the cards down again and moves nothing). If there is **nowhere**, the card shakes and the status line says why. A face-down card shakes too, and says it will turn over when the cards on it have moved. |
 | The stock (`Deal 10 cards` button — it is also drawn as a pile) | One new card on every column. Disabled with an explanation while any column is empty. |
 | `Undo` | Takes back the last move or deal. Unlimited. |
-| `Hint` | Outlines a recommended card and its destination and says it in words ("Move the 7 onto the 8"). Or "Deal new cards", or "No moves — try Undo". |
-| `Restart` | Same deal from the start (confirm first). |
-| `New deal` | A random practice deal (does not affect the daily result). Asks first if you have made moves. A practice deal is kept until the end of the day; next day the app opens on the new daily. |
+| `Hint` | Outlines a recommended card and its destination and says it in words ("Move the 7 onto the 8"). Tap the outlined card and it goes where the hint said, with no `Here` question. Or "Deal new cards", or "No useful move — try Undo". When cards are still to be dealt but a column is empty, the hint fills the columns one card at a time and says why ("every column needs a card before you can deal"). |
+| `☰ Menu` → `Restart` | Same deal from the start (confirm first). |
+| `☰ Menu` → `New deal` | A random practice deal (does not affect the daily result). Asks first if you have made moves. A practice deal is kept until the end of the day; next day the app opens on the new daily. |
 
 A completed King→Ace run is taken off automatically and counted. Eight runs = win.
 
@@ -188,7 +271,7 @@ The stock and waste sit **below** the pyramid at every size (thumb reach on phon
 | A second free card | If the two add up to 13 both are removed. If not, the second card becomes the selected one and the status line shows the sum ("9 + 5 = 14, need 13"). Tapping the selected card again puts it down. |
 | A covered card | Nothing moves; status line: "That card is still covered." (covered cards are slightly dimmed) |
 | `Next card ▶` | Moves the stock card to the waste and shows the next one. When the stock runs out the button reads `Turn pile over (2 left)`. |
-| `Undo` / `Hint` / `Restart` / `New deal` | As in Spider. The hint comes from a solver, so it is a move that keeps the game winnable — and if you have already made the game unwinnable it tells you to undo. Every deal, daily or practice, can be won. In the rare position too deep for the solver it says so ("Not sure this can still be won. A possible move: …") rather than pass a guess off as advice. |
+| `Undo` / `Hint` / `Restart` / `New deal` | As in Spider. A hint for a pair outlines both cards, and both stay outlined after you tap the first. The hint comes from a solver, so it is a move that keeps the game winnable — and if you have already made the game unwinnable it tells you to undo. Every deal, daily or practice, can be won. In the rare position too deep for the solver it says so ("Not sure this can still be won. A possible move: …") rather than pass a guess off as advice. |
 
 "Free" cards are: pyramid cards with nothing overlapping them, the stock card, and the top waste card.
 
@@ -200,12 +283,54 @@ The stock and waste sit **below** the pyramid at every size (thumb reach on phon
 | Green pulsing outline | suggested by a hint / legal destination |
 | Short sideways shake | "can't do that" — always paired with a sentence in the status line |
 | Dimmed | not available right now |
-| Yellow bar at top | debug mode is on |
+| Yellow bar at top | debug mode is on (one slim row for a tester, §8) |
 
-## 7. Installing (shown under "Put this on your phone")
+## 7. Installing
+
+The app itself does not show these steps (the home-screen button for them was taken out, 2026-12-27); they are
+for whoever sets up the phone.
 
 - **iPhone / iPad (Safari):** Share button → *Add to Home Screen* → Add.
 - **Android (Chrome):** ⋮ menu → *Install app* (or *Add to Home screen*).
 - **Desktop Chrome / Edge:** install icon at the right of the address bar.
 
 After that it opens full-screen like an app and works with no connection.
+
+## 8. The test log
+
+For asking someone who knows the games to try the app and say what is wrong. Give them the address with
+`?test=1` on the end. That is debug mode with one slim yellow row, so the screen they judge is the one players
+get: `● Rec on`, `📝 Note`, `Send log`, and `Tools` (the full debug bar). The full bar (`?debug=1`, the `` ` `` key,
+five taps on the home title) has the same buttons, plus `Clear log`, and records in the same way.
+
+- **`● Rec on` / `○ Rec off`** switches the recording off and on. The choice is remembered on the device, the
+  log gets a line where it was switched, and while it is off `Note` is dimmed. Switched on again, the log
+  starts with the screen the tester is on.
+- **`Clear log`** (full bar) empties the log after asking. Results and saved games are not touched.
+
+- **What is written down, one line each:** every tap or click (what it landed on, where on the screen, and
+  whether the double-tap guard threw it away — taps on switched-off buttons and on empty table too), every
+  screen opened, every deal's seed, and everything the app answered: the status and score lines, Coach's
+  messages, dialogs. Page errors as well. Typing is not recorded, only a saved note.
+- **`📝 Note`** opens a box; what the tester writes goes into the log at that moment, between the taps around it.
+- **`Send log`** hands over `daily-deal-log-<date>.txt`: the share sheet on a phone (Mail, Messages, AirDrop…),
+  a download to the Downloads folder on a computer (no touch screen, even where the browser has a share sheet, as
+  Mac Safari does: its "Save to Files" lands in a hidden temporary folder) or where the page is not on https.
+- The log lives in the browser's storage (`dailydeal.log`), survives reloads, keeps the last 3000 lines, and
+  goes nowhere until Send log is pressed. Outside debug mode nothing is recorded.
+
+Reading one — the first word after the time says what the line is:
+
+| Line | Meaning |
+|---|---|
+| `session` | once per page load: date, build time, screen size and pixel ratio, browser tab or installed app, browser |
+| `screen` | a screen was opened: address, its title, window size |
+| `deal` | Spider or Pyramid dealt this seed. Seed a save with it to get the same deal (`.claude/skills/test-headless`) |
+| `tap` | the action name (`data-act`) and its details (`card=HA`, `c=2 i=5`, `p=stock`), the label, `at x,y` |
+| `status` | the status line and scores after that tap |
+| `coach` / `you` / `table` | new lines in the bridge conversation |
+| `dialog` | a dialog opened, with its text |
+| `NOTE` | the tester's own words |
+| `ERROR` | the page threw an error |
+
+The file ends with everything saved on the device (results and the games in progress, as JSON).

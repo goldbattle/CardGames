@@ -7,19 +7,11 @@ import { mountPyramid } from './pyramidView';
 import { mountSpider } from './spiderView';
 import * as store from './store';
 import { record } from './log';
-import { button, debugAction, debugBar, esc, fmt, modal, onAction } from './ui';
+import { debugAction, debugBar, esc, fmt, onAction } from './ui';
 
 const root = document.querySelector<HTMLElement>('#app')!;
 let cleanup: (() => void) | void;
 const stars = (n = 0) => (n ? '★'.repeat(n) + '☆'.repeat(3 - n) : '');
-
-const INSTALL = `<h2>Put Daily Deal on your phone</h2>
-<p>It then opens like an app and works without the internet.</p>
-<ul>
-<li><b>iPhone or iPad (Safari):</b> tap the Share button <span aria-hidden="true">⬆️</span>, then <b>Add to Home Screen</b>, then <b>Add</b>.</li>
-<li><b>Android (Chrome):</b> tap the <b>⋮</b> menu, then <b>Install app</b> (or <b>Add to Home screen</b>).</li>
-<li><b>Computer (Chrome or Edge):</b> click the install icon at the right-hand end of the address bar.</li>
-</ul>`;
 
 function lessonList() {
   const groups = ['Declarer play', 'Defence', 'Bidding'] as const;
@@ -43,13 +35,25 @@ const ART: Record<string, string> = {
   pyramid: `<span class="tile-art art-pyr">${cardPicture(9, 'C', 'covered')}${cardPicture(6, 'H')}${cardPicture(7, 'S')}</span>`,
 };
 
+const NAME = { bridge: 'Bridge Coach', spider: 'Spider', pyramid: 'Pyramid' };
+const days = (n: number) => `${n} day${n === 1 ? '' : 's'}`;
+/** Where a tile or panel leads. On a phone only the arrow shows (style.css): the whole tile is the button. */
+const go = (word: string) => `<span class="tile-go"><span>${word} </span>▶</span>`;
+/** The last seven days, today last: how many of the three games were finished on each. */
+const week = (s: ReturnType<typeof store.stats>) =>
+  `<span class="week">${s.week
+    .map(
+      d => `<span title="${store.niceDate(d.date)}: ${d.done} of 3"><small>${new Date(d.date + 'T12:00').toLocaleDateString(undefined, { weekday: 'narrow' })}</small><span class="tick ${d.done === 3 ? 'on' : d.done ? 'some' : ''}">${d.done || ''}</span></span>`,
+    )
+    .join('')}</span>`;
+
 function home() {
   const date = store.today();
   const moves = (game: string) => (store.result(game, date) ? `${store.result(game, date)} moves` : '');
   const games = [
-    { game: 'bridge', name: 'Bridge Coach', line: `Today: ${esc(todaysLesson().title)}`, score: stars(store.result('bridge', date)) },
-    { game: 'spider', name: 'Spider', line: 'Build eight runs, King down to Ace', score: moves('spider') },
-    { game: 'pyramid', name: 'Pyramid', line: 'Pair cards that add up to 13', score: moves('pyramid') },
+    { game: 'bridge', name: NAME.bridge, line: `Today: ${esc(todaysLesson().title)}`, score: stars(store.result('bridge', date)) },
+    { game: 'spider', name: NAME.spider, line: 'Eight runs, King down to Ace', score: moves('spider') },
+    { game: 'pyramid', name: NAME.pyramid, line: 'Pairs that add up to 13', score: moves('pyramid') },
   ];
   const tile = ({ game, name, line, score }: (typeof games)[number]) => {
     const n = store.streak(game);
@@ -57,31 +61,34 @@ function home() {
       ${ART[game]}
       <span class="tile-text"><b>${name}</b><small>${line}</small>
         <small class="tile-state">${score ? `✓ Done today — ${score}` : 'Not played yet today'}${n > 1 ? ` · ${n} days in a row` : ''}</small></span>
-      <span class="tile-go">${score ? 'Again' : 'Play'} ▶</span></a>`;
+      ${go(score ? 'Again' : 'Play')}</a>`;
   };
+  const s = store.stats(date);
   const done = games.filter(g => g.score).length;
   const hour = new Date().getHours();
-  const learned = lessons.filter(l => store.result('lesson', l.id)).length;
   root.innerHTML = `${debugBar()}
     <div class="home">
       <header><img class="logo" src="./icon.svg" alt="" width="68" height="68">
-        <div><h1 data-act="title" data-testid="title">Daily Deal</h1><p>${store.niceDate(date, 'long')} · Daily #${store.dayNumber(date)}</p></div></header>
+        <div><h1 data-act="title" data-testid="title">Daily Deal</h1><p>${store.niceDate(date)} · Daily #${store.dayNumber(date)}</p></div></header>
       <p class="today" data-testid="today">${games.map(g => `<span class="tick ${g.score ? 'on' : ''}">${g.score ? '✓' : ''}</span>`).join('')}
-        <span>${hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'}. ${
+        <span><span class="hello">${hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'}. </span>${
           done === 3 ? 'All three done today — new deals arrive at midnight.' : done ? `<b>${done} of 3</b> done today.` : 'Three fresh deals are waiting.'
         }</span></p>
       <div class="tiles">${games.map(tile).join('')}</div>
-      <a class="panel" href="#/lessons" data-testid="all-lessons">
-        <span class="tile-text"><b>All bridge lessons</b><small>${learned} of ${lessons.length} finished · play any lesson, any time</small>
-          <span class="meter"><i style="width:${(100 * learned) / lessons.length}%"></i></span></span>
-        <span class="tile-go">Open ▶</span></a>
-      <p class="links">${button('install', 'Put this on your phone')} <small>Works without the internet once it has been opened.</small></p>
+      <div class="tiles">
+        <a class="panel" href="#/stats" data-testid="stats">
+          <span class="tile-text"><b>Your stats</b>${
+            s.played
+              ? `<small>${s.streak ? days(s.streak) + ' in a row' : 'Play today to start a new run'} · ${days(s.played)} played</small>${week(s)}`
+              : '<small>Finish any of today\'s deals and your streak starts here.</small>'
+          }</span>
+          ${go('Open')}</a>
+      </div>
     </div>`;
   let taps = 0;
   onAction(root, a => {
     if (debugAction(a)) return;
-    if (a === 'install') modal(INSTALL, [{ label: 'OK', value: '', primary: true }]);
-    else if (a === 'title' && ++taps >= 5) {
+    if (a === 'title' && ++taps >= 5) {
       store.setDebug(!store.debug());
       route();
     }
@@ -89,13 +96,44 @@ function home() {
 }
 
 function lessonsPage() {
-  root.innerHTML = `<header class="bar"><a class="btn" href="#/" data-testid="home">← Home</a><h1>Bridge lessons<small>Play any lesson, any time</small></h1></header>
+  root.innerHTML = `<header class="bar"><a class="btn" href="#/" data-testid="home">← Home</a><h1>Bridge lessons<small>${lessons.filter(l => store.result('lesson', l.id)).length} of ${lessons.length} finished · tap one to play</small></h1></header>
     <div class="lessons">${lessonList()}</div>`;
   root.onclick = null;
 }
 
-/** One column (coach above the table) on narrow screens, or anywhere when the debug layout switch is on. */
-const layout = () => document.body.classList.toggle('stacked', innerWidth < 900 || store.stacked());
+function statsPage() {
+  const s = store.stats();
+  const figures = (items: [number | string, string][]) => `<span class="figures">${items.map(([n, label]) => `<span><b>${n}</b><small>${label}</small></span>`).join('')}</span>`;
+  const score = (g: (typeof s.games)[number]) =>
+    g.game === 'bridge'
+      ? `Average ${g.average.toFixed(1)} stars out of 3 · ★★★ on ${days(g.scores.filter(x => x === 3).length)}`
+      : `Best ${g.lowest} moves · average ${Math.round(g.average)}`;
+  root.innerHTML = `<header class="bar"><a class="btn" href="#/" data-testid="home">← Home</a><h1>Your stats<small>The daily deals you have finished</small></h1></header>
+    <div class="lessons">${
+      s.played
+        ? `<div class="panel stat" data-testid="stats-all"><b>All three games</b>
+            ${figures([[s.played, 'days played'], [s.streak, 'in a row now'], [s.longest, 'longest run'], [s.perfect, 'all three done']])}
+            <small>The last 7 days — how many of the three you finished:</small>${week(s)}</div>` +
+          s.games
+            .map(
+              g => `<div class="panel stat" data-testid="stats-${g.game}"><b>${NAME[g.game]}</b>${
+                g.done
+                  ? figures([[g.done, 'days done'], [Math.round(100 * g.rate) + '%', 'completed'], [g.streak, 'in a row now'], [g.longest, 'longest run']]) + `<small>${score(g)}</small>`
+                  : '<small>No daily deal finished yet.</small>'
+              }</div>`,
+            )
+            .join('') +
+          '<p><small>“Completed” is the share of days you finished that game, counting from the first day you did.</small></p>'
+        : `<div class="panel stat"><b>Nothing to show yet</b><small>Finish any of today's three deals and your streak starts here.</small></div>`
+    }</div>`;
+  root.onclick = null;
+}
+
+/** Bridge as one column — the screen is one conversation — on a narrow upright screen, or anywhere when the debug layout
+ *  switch is on. A phone on its side is narrow too, but short: there Coach and the table stand side by side (style.css
+ *  has the same two numbers). */
+const layout = () =>
+  document.body.classList.toggle('stacked', (innerWidth < 900 && !matchMedia('(min-width: 500px) and (max-height: 500px)').matches) || store.stacked());
 window.addEventListener('resize', layout);
 
 function route() {
@@ -110,6 +148,7 @@ function route() {
   else if (page === 'spider') mountSpider(root);
   else if (page === 'pyramid') mountPyramid(root);
   else if (page === 'lessons') lessonsPage();
+  else if (page === 'stats') statsPage();
   else home();
   window.scrollTo(0, 0);
   record('screen', `${location.hash || '#/'} "${document.querySelector('h1')?.innerText ?? ''}" ${innerWidth}x${innerHeight}`);
@@ -118,9 +157,11 @@ function route() {
 // An installed app is resumed, not reloaded: after midnight the home screen must show the new day.
 document.addEventListener('visibilitychange', () => !document.hidden && document.body.dataset.page === 'home' && route());
 
-// Debug mode: ?debug=1 / ?debug=0 in the address, or the ` key.
-const flag = new URLSearchParams(location.search).get('debug');
-if (flag) store.setDebug(flag === '1');
+// Debug mode: ?debug=1 / ?debug=0 in the address, or the ` key. ?test=1 is debug mode as a tester gets it:
+// everything is recorded, and only the Note and Send log buttons show.
+const query = new URLSearchParams(location.search);
+const flag = query.get('test') ?? query.get('debug');
+if (flag) store.setDebug(flag === '1', query.has('test'));
 window.addEventListener('keydown', e => {
   if (e.key === '`') {
     store.setDebug(!store.debug());

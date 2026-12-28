@@ -3,7 +3,7 @@ import { backHtml, cardHtml, RANK_LABEL } from './cards';
 import * as G from './spider';
 import { record } from './log';
 import * as store from './store';
-import { button, confirmRestart, debugAction, modal, onAction, shell } from './ui';
+import { button, confirmRestart, debugAction, modal, onAction, shell, square } from './ui';
 
 type Step = G.SMove | 'deal';
 interface Save {
@@ -167,12 +167,8 @@ export function mountSpider(root: HTMLElement) {
     root.innerHTML = shell({
       title: 'Spider',
       sub: isDaily() ? `Daily #${store.dayNumber(day())} · ${store.niceDate(day())}` : seed === 'nearwin' ? 'Debug position' : 'Practice deal',
-      tools:
-        button('undo', '↩ Undo', { disabled: !steps.length }) +
-        button('hint', '💡 Hint') +
-        button('restart', '⟲ Restart', { disabled: !steps.length }) +
-        button('new', 'New deal') +
-        (isDaily() ? '' : button('daily', 'Today’s deal')),
+      tools: square('undo', '↩', 'Undo', { disabled: !steps.length }) + square('hint', '💡', 'Hint'),
+      menu: [{ label: '⟲ Restart', value: 'restart', disabled: !steps.length }, { label: 'New deal', value: 'new' }, ...(isDaily() ? [] : [{ label: 'Today’s deal', value: 'daily' }])],
       debugTools: button('dbg-auto', 'Play the hint') + button('dbg-near', 'Almost solved'),
       body: `<div class="spider-top">
           <button type="button" class="pile ${hinted === 'deal' ? 'hint' : ''}" data-act="deal" data-testid="stock" ${s.stock.length ? '' : 'disabled'}>

@@ -46,7 +46,7 @@ Score every legal move, suggest the highest; ties → leftmost.
 |---|---|
 | completes a King→Ace run | 1000 |
 | moves a whole run (from its first card) onto a card, uncovering a face-down card | 60 + joined length |
-| … emptying the column | 50 + joined length |
+| … emptying the column | 50 + joined length (not suggested while every card already lies in a run and cards are still to be dealt: the column would only have to be filled again) |
 | … uncovering a different face-up card | 20 + joined length |
 | splits a run, but the joined run at the destination is longer than the run it left | 10 + gain |
 | moves part of a column into an empty column, uncovering a face-down card | 5 |
@@ -55,7 +55,10 @@ Score every legal move, suggest the highest; ties → leftmost.
 
 Moves that would recreate a position already seen since the last deal are skipped (prevents the
 hint from ping-ponging a run between two columns). If nothing scores: "Deal new cards" when
-allowed, else "No useful move — try Undo".
+allowed. If a deal is waiting but a column is empty, the last card of the longest column goes to the
+empty column — until every column has a card and the deal is allowed. Otherwise "No useful move — try Undo".
+
+Tapping the card a hint points at makes exactly the hinted move, without asking where to.
 
 The hint is advice from a heuristic, not a solver; one-suit Spider is won roughly two games in
 three by people and nearly always with Undo.
@@ -64,3 +67,33 @@ three by people and nearly always with Undo.
 
 `seed = "spider:" + YYYY-MM-DD`. Practice deals use a random seed. Results stored per date:
 moves taken to win.
+
+## Ideas, to-dos and resources (web research, 2026-12-27)
+
+Nothing here is built yet. The strategy tips come from solitaire sites, which disagree with each
+other in places, so measure a tip against real deals before the hint or the coach relies on it.
+
+### Things to teach (short tips in the status line, or a one-time "tip of the day")
+
+- [ ] **An empty column is your strongest asset.** Don't fill it without a reason. A common rule: move a lone King into it only once you have more than one empty column. The exception is using it to free the last face-down card under a King.
+- [ ] **You can't deal while a column is empty** (our rule too). Point this out at the moment the Deal button is refused.
+- [ ] **"Flip the column with the fewest hidden cards" is often wrong.** Look at the whole board instead. Check this against the hint scores in the table above.
+- [ ] **Change gear later in the game**: once most cards are face up, put the visible cards in order rather than hunting for hidden ones.
+- [ ] **Plan before emptying a column**: know what goes there next (solitairebliss, "plan before vacating").
+
+### Rewards and the daily format
+
+- [ ] **Crown per daily win, trophy per month**: Flying Pan's Spider app gives a crown for each daily win and a trophy for each month's crowns. Our streak already exists; a month calendar of crowns is a small extra.
+- [ ] **Perfect week / month**: Microsoft Solitaire Collection's daily challenges reward finishing every day of a week or month.
+- [ ] **Par moves**: today we only store the moves it took to win. A par (from a solver, or the best score so far) would give the moves count a meaning ("Won in 142 — par 120").
+- [ ] **Undo stays free.** Sources disagree on undo penalties, and most daily challenges allow unlimited undo. Keep it free, and don't let undo count against stars.
+- [ ] **Guarantee the daily deal can be won**, as Pyramid already does, with a solver. Solvitaire (Blake & Gent) handles Spider-family games and reports how often random deals can be won.
+- [ ] **Two-suit Spider** as a harder option once one suit is mastered.
+- [ ] **Shareable result line**: `Spider #361 ✅ 142 moves 🔥5`.
+
+### Resources
+
+- Blake & Gent, *The winnability of Klondike Solitaire and many other patience games* (JAIR 2026; arXiv 1906.12314) and the Solvitaire solver — <https://arxiv.org/abs/1906.12314>, <https://www.jair.org/index.php/jair/article/download/17167/27276>
+- Strategy guides: solitairebliss (beginner, expert, advanced tips, plan before vacating), Coolmath, Arkadium, Solitaired — <https://solitairebliss.com/spider-expert-tips>, <https://solitairebliss.com/spider-plan-before-vacating>, <https://www.coolmathgames.com/blog/the-best-spider-solitaire-strategy-guide>, <https://arkadium.com/blog/spider-solitaire-tips-ak>, <https://embed.solitaired.com/guides/how-to-win-spider-solitaire>
+- Daily-challenge rewards: Microsoft Solitaire Collection — <https://www.wikipedia.org/wiki/Microsoft_Solitaire_Collection>; Flying Pan's Spider (crowns and trophies) — <https://microsoft.com/en-us/p/spider-solitaire-free/9p6dlp4jz53f>
+- Scoring examples (moves plus time, undo rules) — <https://support.arkadium.com/en/support/solutions/articles/44001955890--daily-solitaire-scoring>, <https://solitaire.com/blog/solitaire-scoring-system/>

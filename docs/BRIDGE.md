@@ -236,3 +236,43 @@ does the defence make sense, is the hand a fair illustration of the idea.
 
 Later sets (not built yet): opening leads against suits, Stayman, transfers,
 counting the defenders' hands, safety plays, end-plays.
+
+## 6. Ideas, to-dos and resources (web research, 2026-12-27)
+
+Nothing here is built or checked yet. Every lesson idea still goes through §4 (fact sheet, a `FAILS`
+alternative, two independent reviews) before it ships. Rules of thumb marked *(verify)* came from
+club handouts or blogs, not a reference text.
+
+### Lesson ideas not yet in the curriculum
+
+- [ ] **Count your losers** (suit contracts): the partner of `count-winners`. Count the losers in the long trump hand, then pick which ones ruffing, discarding or a finesse will get rid of.
+- [ ] **Plan before trick one**: a short question step (as in `count-winners`) asking *which technique* before the first card is played. Bridge Master's deals do not tell you the technique, so spotting it is the skill.
+- [ ] **When to finesse for a queen**: "eight ever, nine never". With eight cards between the two hands, finesse; with nine, play for the drop *(verify with the solver on the actual layout)*.
+- [ ] **Finesse into the safe hand**: when a finesse can go either way, take it so that losing it puts the safe defender on lead (this follows on from `safe-hand`).
+- [ ] **Hold up: when not to**: a hand where holding up loses, because a second suit is open or the hold-up costs a trick. Pairs with `hold-up`.
+- [ ] **Entries**: keep a way across to the hand with the winners. Pairs with `unblock` and `duck-a-round`.
+- [ ] **Third hand only as high as needed**: with K-Q-x, play the queen, not the king. A follow-up to `third-hand-high`.
+- [ ] **Signals: attitude and count**: a high card says "I like this suit" and a low card says "try something else". For count, high-low shows an even number of cards and low-high an odd number. Defence, level 2.
+- [ ] **Cover an honour: the exceptions**: a follow-up to `cover-an-honour`.
+- [ ] Already on the "later sets" list: opening leads against suit contracts, Stayman, transfers, counting the defenders' hands, safety plays, end-plays.
+
+### Daily format and rewards
+
+- [ ] **Daily "make the contract" puzzle**: after the lesson, one extra declarer problem on a hand built to test the same technique. Bridge Master and Bridge Exercises Plus both run on this kind of problem; BBO's Daily Challenge gives 8 new deals a day.
+- [ ] **Five difficulty levels**, as Bridge Master has. Our `Lvl` column (1–3) could grow to 5 and the home screen could show the player's level.
+- [ ] **Star for planning**: ★★★ already needs no mistakes. Consider saying in the summary when the planning question was answered right first time. The first play-tester answered 8 before 9 (`logs/daily-deal-log-2026-12-28.txt`).
+- [ ] **Explain a wrong card**: "Not that card" says nothing about why. The tester played ♣K when it was time for spades and ♣2 instead of ♣A (same log). Give the reason after a wrong card, or after the second one.
+- [ ] **Shareable result line** (as Wordle does): `Bridge Coach #361 ★★☆ — 3NT made`, with no hand details, so nothing about the deal is given away.
+
+### Resources
+
+- BBO **Bridge Master**: 5 levels of declarer-play deals, each with a full explanation; free with a BBO account — <https://bridge.com/en/?p=4661>, <https://news.bridgebase.com/?p=19875>
+- Wikipedia, **list of play techniques**, a checklist for future lessons — <https://www.wikipedia.org/wiki/List_of_play_techniques_(bridge)>
+- Wikibooks, **Bridge / Playing techniques** — <https://en.wikibooks.org/wiki/Bridge/Playing_Techniques>
+- Bridgeworld, **Lesson 8: planning a no-trump contract** — <https://bridgeworld.com/pages/learn/elementary/lesson8.html>
+- ACBL, **hold up or win the trick?** — <https://acbl.org/?p=14915>; Bridge Bites #24, hold-up play — <https://cdn.acbl.org/interactivebites/OLB024HoldupPlay.htm>
+- ACBL lesson library — <https://www.acbl.org/cg-lessons/>
+- Georgia Tech club pages on finesses and defender play — <https://bridgeclub.gtorg.gatech.edu/Class/Lessons/Finess.html>, <https://bridgeclub.gtorg.gatech.edu/Class/Lessons/DefenderPlay.html>
+- Larry Cohen on second-hand and third-hand play — <https://larryco.com/bridge-articles/defense-2nd-hand-play>, <https://www.larryco.com/bridge-articles/defense-3rd-hand-play>
+- Richard Pavlicek's lessons — <https://rpbridge.net/4n00.htm>
+- Apps to compare against: Tricky Bridge, Audrey Grant's Better Bridge (daily column), Bridge Exercises Plus — <https://apps.apple.com/app/id1437652160>, <https://apps.apple.com/us/app/id545681248>, <https://apps.apple.com/app/id924914168>

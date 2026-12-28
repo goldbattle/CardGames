@@ -1,4 +1,4 @@
-import { expect, open, test } from './fixtures';
+import { expect, goHome, open, test } from './fixtures';
 
 test('a whole lesson by hand: wrong bid, hints, question, wrong card, equivalent card, resume after reload, stars', async ({ page }) => {
   await open(page, '#/bridge/count-winners');
@@ -126,7 +126,7 @@ test('today\'s lesson is recorded on the home screen; debug can reveal all four 
   await page.getByRole('button', { name: 'Show all four hands' }).click();
   await page.getByRole('button', { name: 'Skip to end' }).click();
   await expect(page.getByTestId('status')).toContainText('Lesson complete');
-  await page.getByTestId('home').click();
+  await goHome(page);
   await expect(page.getByTestId('tile-bridge')).toContainText('Done today — ★★★');
 });
 
@@ -135,4 +135,32 @@ test('debug auto-play plays a bridge lesson by itself to the end, then stops', a
   await page.getByRole('button', { name: 'Auto-play' }).click();
   await expect(page.getByTestId('status')).toContainText('Lesson complete', { timeout: 20_000 });
   await expect(page.getByRole('button', { name: '▶ Auto-play' })).toBeVisible(); // it has switched itself off
+});
+
+test('closing the app while a finished trick is still showing keeps the card just played', async ({ page }) => {
+  await open(page, '#/bridge/count-winners', { pace: 0.3 }); // the pause after a trick is real, and so is the double-tap guard
+  const status = page.getByTestId('status');
+  const tap = async (target: import('@playwright/test').Locator) => {
+    await target.click();
+    await page.waitForTimeout(260);
+  };
+  /** Coach types at this pace and the others wait to be read: a tap on the conversation hurries them, as a player would. */
+  const until = async (text: string) => {
+    for (let n = 0; n < 40 && !(await status.textContent())!.includes(text); n++) await tap(page.getByTestId('log'));
+    await expect(status).toContainText(text);
+  };
+  await tap(page.getByRole('button', { name: 'Continue' }));
+  await tap(page.locator('[data-call="1N"]'));
+  await until('Your turn to bid');
+  await tap(page.locator('[data-call="P"]'));
+  await until('Tap your answer');
+  await tap(page.getByRole('button', { name: '9', exact: true }));
+  await until('dummy');
+  await tap(page.locator('[data-card="HA"]'));
+  await until('in your hand');
+  await page.locator('[data-card="H2"]').click();
+  await expect(status).toContainText('wins the trick'); // the pause, about half a second at this pace
+  await page.reload();
+  await expect(page.getByTestId('ours')).toHaveText('1');
+  await expect(status).toContainText('dummy');
 });

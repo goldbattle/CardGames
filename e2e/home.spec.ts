@@ -1,28 +1,89 @@
-import { expect, open, test } from './fixtures';
+import { expect, goHome, open, test } from './fixtures';
 
 test('home shows the three daily games and links to each', async ({ page }) => {
   await open(page);
   await expect(page.getByTestId('title')).toHaveText('Daily Deal');
+  await expect(page.getByTestId('today')).toContainText('Three fresh deals are waiting');
+  await expect(page.locator('.home a, .home button')).toHaveCount(4); // the three games and the stats: nothing else to tap
+  for (const picture of await page.locator('.tile-art').all()) await expect(picture).toBeInViewport({ ratio: 1 }); // the three games' pictures
   for (const [game, heading] of [['bridge', 'Bridge Coach'], ['spider', 'Spider'], ['pyramid', 'Pyramid']]) {
     await expect(page.getByTestId(`tile-${game}`)).toContainText('Not played yet today');
     await page.getByTestId(`tile-${game}`).click();
     await expect(page.locator('.bar h1')).toContainText(heading);
-    await page.getByTestId('home').click();
+    await goHome(page);
   }
 });
 
-test('how-to-play opens in every game and install help opens on home', async ({ page }) => {
-  await open(page);
-  await page.getByRole('button', { name: 'Put this on your phone' }).click();
-  await expect(page.locator('dialog')).toContainText('Add to Home Screen');
-  await page.getByRole('button', { name: 'OK' }).click();
+test.describe('on a small phone (360×635: an Android phone with the browser\'s bars showing)', () => {
+  test.use({ viewport: { width: 360, height: 635 } });
+  const firstScreen = ['title', 'today', 'tile-bridge', 'tile-spider', 'tile-pyramid'];
+
+  test('the title, today\'s line and all three games are on the first screen; a tile is one big button with no "Play" on it', async ({ page }) => {
+    await open(page);
+    for (const id of firstScreen) await expect(page.getByTestId(id), id).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.tile .tile-go')).toHaveCount(3); // the arrow that says "this opens"
+    for (const word of await page.locator('.tile-go span').all()) await expect(word).toBeHidden(); // …without the word
+    await expect(page.getByTestId('stats')).toContainText('your streak starts here'); // nothing finished yet: no zeros, no NaN%
+    await expect(page.getByTestId('stats').locator('.tick')).toHaveCount(0);
+    await page.getByTestId('stats').click();
+    await expect(page.locator('.bar h1')).toContainText('Your stats');
+    await expect(page.locator('.lessons')).toContainText('Nothing to show yet');
+    await expect(page.locator('.lessons')).not.toContainText(/NaN|%/);
+  });
+
+  test('stats: streaks, days played, completion and scores come from the results already stored', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2027-03-10T10:00:00'));
+    await open(page, '', {
+      results: {
+        bridge: { '2027-03-03': 3, '2027-03-04': 2, '2027-03-08': 3, '2027-03-09': 2 },
+        spider: { '2027-03-04': 120, '2027-03-09': 100 },
+        pyramid: { '2027-03-04': 40 },
+        lesson: { 'count-winners': 3 }, // stars kept per lesson, not per day: not part of the daily numbers
+      },
+    });
+    // nothing played yet on the 10th: the run of the 8th and 9th still stands
+    await expect(page.getByTestId('tile-bridge')).toContainText('Not played yet today · 2 days in a row');
+    for (const id of firstScreen) await expect(page.getByTestId(id), id).toBeInViewport({ ratio: 1 }); // also with the longer lines
+    const stats = page.getByTestId('stats');
+    await expect(stats).toContainText('2 days in a row');
+    await expect(stats).toContainText('4 days played'); // the 3rd, 4th, 8th and 9th
+    await expect(stats.locator('.tick')).toHaveText(['3', '', '', '', '1', '2', '']); // the 4th … the 10th
+    await stats.click();
+
+    const figures = (id: string) => page.getByTestId(id).locator('.figures b');
+    await expect(figures('stats-all')).toHaveText(['4', '2', '2', '1']); // days played, in a row, longest run, all three done
+    await expect(figures('stats-bridge')).toHaveText(['4', '50%', '2', '2']); // 4 of the 8 days since the 3rd
+    await expect(page.getByTestId('stats-bridge')).toContainText('2.5');
+    await expect(page.getByTestId('stats-bridge')).toContainText('★★★ on 2 days');
+    await expect(figures('stats-spider')).toHaveText(['2', '29%', '1', '1']); // 2 of the 7 days since the 4th
+    await expect(page.getByTestId('stats-spider')).toContainText('Best 100 moves');
+    await expect(page.getByTestId('stats-spider')).toContainText('average 110');
+    await expect(figures('stats-pyramid')).toHaveText(['1', '14%', '0', '1']);
+    await page.getByTestId('home').click();
+    await expect(page.getByTestId('title')).toBeVisible();
+  });
+});
+
+test('☰ Menu in every game holds what is seldom needed: how to play, restart, and in bridge the list of lessons', async ({ page }) => {
   for (const route of ['#/bridge', '#/spider', '#/pyramid']) {
     await open(page, route);
+    await page.getByRole('button', { name: 'Menu' }).click();
+    await expect(page.getByRole('button', { name: 'Restart' })).toBeDisabled(); // nothing to restart yet
     await page.getByRole('button', { name: 'How to play' }).click();
-    await expect(page.locator('dialog')).toBeVisible();
+    await expect(page.locator('dialog')).toContainText('Got it');
     await page.getByRole('button', { name: 'Got it' }).click();
     await expect(page.locator('dialog')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Menu' }).click();
+    await page.getByRole('button', { name: 'Close' }).click();
+    await expect(page.locator('dialog')).toHaveCount(0);
+    await expect(page.locator('.bar h1')).toBeVisible(); // still on the game
   }
+  await open(page, '#/bridge');
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('button', { name: 'All bridge lessons' }).click();
+  await expect(page.locator('.bar h1')).toContainText('0 of 20 finished');
+  await page.getByTestId('lesson-hold-up').click();
+  await expect(page.locator('.bar h1')).toContainText('Bridge Coach');
 });
 
 test('debug mode: off by default; on with five title taps, ?debug=1, or the ` key; day buttons change the daily', async ({ page }) => {

@@ -15,23 +15,39 @@ export const fmt = (text: string) =>
 export const button = (act: string, label: string, opts: { cls?: string; disabled?: boolean; attrs?: string } = {}) =>
   `<button type="button" class="btn ${opts.cls ?? ''}" data-act="${act}" ${opts.disabled ? 'disabled' : ''} ${opts.attrs ?? ''}>${label}</button>`;
 
-/** The yellow debug bar: a screen's own tools first, then the tools every screen has. Empty outside debug mode. */
-export const debugBar = (tools = '') =>
-  store.debug()
-    ? `<div class="debugbar" data-testid="debugbar"><b>Debug</b> ${tools}
+/** The yellow debug bar: a screen's own tools first, then the tools every screen has. Empty outside debug mode.
+ *  A tester (?test=1) gets one slim row, so the screen they judge is the one players see. */
+export function debugBar(tools = '') {
+  if (!store.debug()) return '';
+  const rec = log.recording();
+  // the test log: switch it on or off, add a remark, hand it over (the slim row has no room for the line count)
+  const logging = `${button('dbg-rec', rec ? '● Rec on' : '○ Rec off')} ${button('dbg-note', '📝 Note', { disabled: !rec })} ${button('dbg-log', store.slim() ? 'Send log' : `Send log (${log.count()})`)}`;
+  return `<div class="debugbar" data-testid="debugbar">${
+    store.slim()
+      ? `${logging} ${button('dbg-tools', 'Tools')}`
+      : `<b>Debug</b> ${tools}
         ${button('dbg-day-1', '← Day')} <span>${store.today()}</span> ${button('dbg-day+1', 'Day →')}
-        ${button('dbg-reset', 'Reset all data')} ${button('dbg-note', '📝 Note')} ${button('dbg-log', `Send log (${log.count()})`)} ${button('dbg-off', 'Debug off')}</div>`
-    : '';
+        ${button('dbg-reset', 'Reset all data')} ${logging} ${button('dbg-clear', 'Clear log')} ${button('dbg-off', 'Debug off')}`
+  }</div>`;
+}
 
-/** The frame every game screen shares. `debugTools` are extra buttons for the debug bar. */
-export function shell(o: { title: string; sub: string; tools: string; body: string; debugTools?: string }): string {
+let menu: Choice[] = []; // what "☰ Menu" offers on the screen on show
+
+/** A small square button: a picture with its word under it. */
+export const square = (act: string, picture: string, word: string, opts: { disabled?: boolean } = {}) =>
+  button(act, `<span aria-hidden="true">${picture}</span><small>${word}</small>`, { ...opts, cls: 'square' });
+
+/** The frame every game screen shares, one line: the title, the buttons used all the time (`tools`, squares), and
+ *  ☰ Menu for what is seldom needed, Home first (`menu`: each value is one of the screen's actions, or a #/ address
+ *  to go to). `debugTools` are extra buttons for the debug bar. */
+export function shell(o: { title: string; sub: string; tools?: string; menu: Choice[]; body: string; debugTools?: string }): string {
+  menu = [{ label: '← Home', value: '#/' }, { label: 'How to play', value: 'help' }, ...o.menu, { label: 'Close', value: '' }];
   return `${debugBar(button('dbg-play', playLabel()) + (o.debugTools ?? ''))}
     <header class="bar">
-      <a class="btn" href="#/" data-testid="home">← Home</a>
       <h1>${o.title}<small>${o.sub}</small></h1>
-      ${button('help', 'How to play')}
+      ${o.tools ?? ''}
+      ${square('menu', '☰', 'Menu')}
     </header>
-    <nav class="tools">${o.tools}</nav>
     ${o.body}`;
 }
 
@@ -70,11 +86,15 @@ export function debugAction(act: string): boolean {
     void (act === 'dbg-note' ? addNote() : sendLog());
     return true;
   }
-  if (act === 'dbg-day-1' || act === 'dbg-day+1') store.shiftDay(act === 'dbg-day+1' ? 1 : -1);
+  if (act === 'dbg-rec') log.setRecording(!log.recording()); // the screen is then drawn again, so a log switched on starts with where the tester is
+  else if (act === 'dbg-clear') {
+    void confirmRestart('Clear the log?', 'Clear', `${log.count()} lines will be erased. Results and saved games are kept.`).then(yes => yes && (log.clear(), again()));
+    return true;
+  } else if (act === 'dbg-day-1' || act === 'dbg-day+1') store.shiftDay(act === 'dbg-day+1' ? 1 : -1);
   else if (act === 'dbg-reset') {
     void confirmRestart('Erase everything?', 'Erase', 'All results, streaks and saved games will be cleared.').then(yes => yes && (store.resetAll(), again()));
     return true;
-  } else if (act === 'dbg-off') store.setDebug(false);
+  } else if (act === 'dbg-off' || act === 'dbg-tools') store.setDebug(act === 'dbg-tools');
   else return false;
   again();
   return true;
@@ -91,7 +111,7 @@ async function addNote() {
   if ((await asked) && box.value.trim()) log.record('NOTE', box.value.trim().replace(/\s*\n\s*/g, ' / '));
 }
 
-/** Hands the log over as a text file: the phone's share sheet (Mail, Messages, AirDrop…) where there is one, a download elsewhere. */
+/** Hands the log over as a text file: the share sheet (Mail, Messages, AirDrop…) on a phone or tablet, a download to the Downloads folder on a computer. */
 function sendLog() {
   const file = new File([log.text()], `daily-deal-log-${new Date().toISOString().slice(0, 10)}.txt`, { type: 'text/plain' });
   const download = () => {
@@ -100,16 +120,19 @@ function sendLog() {
     a.download = file.name;
     a.click();
   };
-  if (navigator.canShare?.({ files: [file] })) navigator.share({ files: [file], title: 'Daily Deal test log' }).catch((e: Error) => e.name === 'AbortError' || download());
+  // Mac Safari has a share sheet too, but "Save to Files" there lands in a hidden temp folder: computers (no touch) download.
+  if (navigator.maxTouchPoints > 0 && navigator.canShare?.({ files: [file] })) navigator.share({ files: [file], title: 'Daily Deal test log' }).catch((e: Error) => e.name === 'AbortError' || download());
   else download();
 }
 
 /** A modal dialog with big buttons. Resolves with the chosen button's value ('' if dismissed). */
-export function modal(html: string, buttons: { label: string; value: string; primary?: boolean }[]): Promise<string> {
+export type Choice = { label: string; value: string; primary?: boolean; disabled?: boolean };
+export function modal(html: string, buttons: Choice[], cls = ''): Promise<string> {
   document.querySelector('dialog')?.remove();
   const d = document.createElement('dialog');
+  d.className = cls;
   d.innerHTML = `<div class="dialog-body">${html}</div><form method="dialog" class="dialog-buttons">${buttons
-    .map(b => `<button class="btn ${b.primary ? 'primary' : ''}" value="${b.value}">${b.label}</button>`)
+    .map(b => `<button class="btn ${b.primary ? 'primary' : ''}" value="${b.value}" ${b.disabled ? 'disabled' : ''}>${b.label}</button>`)
     .join('')}</form>`;
   document.body.append(d);
   d.showModal();
@@ -146,8 +169,12 @@ document.addEventListener(
 
 /** Click delegation: calls `on(action, element)` for the nearest [data-act] ancestor of a click. */
 export function onAction(root: HTMLElement, on: (act: string, el: HTMLElement) => void) {
-  root.onclick = e => {
+  root.onclick = async e => {
     const el = (e.target as HTMLElement).closest<HTMLElement>('[data-act]');
-    if (el && !(el as HTMLButtonElement).disabled) on(el.dataset.act!, el);
+    if (!el || (el as HTMLButtonElement).disabled) return;
+    // ☰ Menu: what is chosen there is then handled like any other button of the screen
+    const act = el.dataset.act === 'menu' ? await modal('<h2>Menu</h2>', menu, 'menu') : el.dataset.act!;
+    if (act.startsWith('#')) location.hash = act;
+    else if (act) on(act, el);
   };
 }

@@ -45,6 +45,7 @@ test('tap two cards that make 13; covered cards and wrong sums are explained; ne
   await tap(a);
   await tap(b);
   await expect(page.locator('.card')).toHaveCount(cards - 2);
+  await page.getByRole('button', { name: 'Menu' }).click();
   await page.getByRole('button', { name: 'Restart' }).click();
   await page.getByRole('button', { name: 'Start again' }).click();
   await expect(page.getByTestId('pyramid').locator('.card')).toHaveCount(28);
@@ -80,6 +81,23 @@ test('following the hints wins today\'s deal (it is guaranteed winnable), and th
   await page.getByRole('button', { name: 'Home' }).click();
   await expect(page.getByTestId('tile-pyramid')).toContainText('Done today');
   await expect(page.getByTestId('tile-spider')).toContainText('Not played yet today');
+});
+
+test('after a hint for a pair, tapping one of the two cards leaves its partner marked', async ({ page }) => {
+  await open(page, '#/pyramid');
+  const marked = page.locator('.card.hint');
+  for (let n = 0; n < 60; n++) {
+    await page.locator('[data-act="hint"]').click();
+    if ((await marked.count()) === 2) break;
+    await page.locator('.card.hint, .btn.hint').click(); // a King, or the next card from the pile: one tap
+  }
+  const moves = await page.getByTestId('moves').textContent();
+  await marked.first().click();
+  await expect(page.getByTestId('status')).toContainText('selected');
+  await expect(marked).toHaveCount(2); // the tapped card and, still, the one to tap next
+  await page.locator('.card.hint:not(.sel)').click();
+  await expect(marked).toHaveCount(0);
+  await expect(page.getByTestId('moves')).not.toHaveText(moves!);
 });
 
 test('debug "Solve it" clears the pyramid in one go; play again restarts the same deal', async ({ page }) => {

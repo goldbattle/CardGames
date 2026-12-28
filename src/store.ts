@@ -3,13 +3,14 @@ const KEY = 'dailydeal.v1';
 
 interface Data {
   debug: boolean;
+  slim: boolean; // debug for a tester: recording, with only the Note and Send log buttons showing
   offset: number; // debug: days added to today's date
   pace: number; // multiplier for automatic delays (tests set 0)
   stacked: boolean; // debug: bridge as one chat-style column even on a wide screen
   results: Record<string, Record<string, number>>; // game → date or lesson id → score
   saves: Record<string, { key: string; state: unknown }>; // one in-progress game per solitaire game and per bridge lesson
 }
-const fresh = (): Data => ({ debug: false, offset: 0, pace: 1, stacked: false, results: {}, saves: {} });
+const fresh = (): Data => ({ debug: false, slim: false, offset: 0, pace: 1, stacked: false, results: {}, saves: {} });
 
 const plain = (x: unknown): x is object => !!x && typeof x === 'object' && !Array.isArray(x);
 const table = (x: unknown) => plain(x) && Object.values(x).every(plain);
@@ -59,8 +60,10 @@ export function setStacked(on: boolean) {
   data.stacked = on;
   write();
 }
-export function setDebug(on: boolean) {
+export const slim = () => data.slim;
+export function setDebug(on: boolean, slim = false) {
   data.debug = on;
+  data.slim = slim;
   if (!on) data.offset = 0;
   write();
 }
@@ -69,7 +72,7 @@ export function shiftDay(by: number) {
   write();
 }
 export function resetAll() {
-  data = { ...fresh(), debug: data.debug, pace: data.pace, stacked: data.stacked };
+  data = { ...fresh(), debug: data.debug, slim: data.slim, pace: data.pace, stacked: data.stacked };
   write();
 }
 
@@ -86,6 +89,49 @@ export function streak(game: string): number {
   let n = 0;
   for (; iso(d) in r; d.setDate(d.getDate() - 1)) n++;
   return n;
+}
+
+export const GAMES = ['bridge', 'spider', 'pyramid'] as const;
+/** `days` are day numbers, oldest first: the longest run of days in a row, and the run that reaches today (or yesterday, while today is still to play). */
+function runs(days: number[], now: number) {
+  let [run, longest, streak] = [0, 0, 0];
+  days.forEach((d, i) => {
+    run = i && d === days[i - 1] + 1 ? run + 1 : 1;
+    longest = Math.max(longest, run);
+    if (d >= now - 1) streak = run;
+  });
+  return { streak, longest };
+}
+/**
+ * The numbers on the home and stats screens, all worked out from the stored results: a game is done on a day it has a result for.
+ * Days after `day` are left out (the debug day buttons can leave some), and so are the stars kept per lesson.
+ */
+export function stats(day = today(), results = data.results) {
+  const now = dayNumber(day);
+  const each = new Map<string, number>(); // date → how many of the games were done
+  const games = GAMES.map(game => {
+    const of = results[game] ?? {};
+    const dates = Object.keys(of).filter(d => /^\d{4}-\d\d-\d\d$/.test(d) && d <= day && Number.isFinite(of[d])).sort();
+    const scores = dates.map(d => of[d]);
+    const days = dates.map(dayNumber);
+    for (const d of dates) each.set(d, (each.get(d) ?? 0) + 1);
+    return {
+      game,
+      done: days.length,
+      ...runs(days, now),
+      rate: days.length / (now - (days[0] ?? now) + 1), // of all the days since the first one done
+      average: scores.reduce((a, b) => a + b, 0) / (scores.length || 1),
+      lowest: Math.min(...scores),
+      scores,
+    };
+  });
+  const played = [...each.keys()].sort();
+  const week = Array.from({ length: 7 }, (_, i) => {
+    const d = noon(day);
+    d.setDate(d.getDate() - 6 + i);
+    return { date: iso(d), done: each.get(iso(d)) ?? 0 };
+  });
+  return { games, played: played.length, perfect: played.filter(d => each.get(d) === GAMES.length).length, ...runs(played.map(dayNumber), now), week };
 }
 
 export function load<T>(game: string, key: string): T | undefined {

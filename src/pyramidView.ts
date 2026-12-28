@@ -3,7 +3,7 @@ import { cardHtml, RANK_LABEL } from './cards';
 import * as G from './pyramid';
 import { record } from './log';
 import * as store from './store';
-import { button, confirmRestart, debugAction, modal, onAction, shell } from './ui';
+import { button, confirmRestart, debugAction, modal, onAction, shell, square } from './ui';
 
 interface Save {
   seed: string;
@@ -161,15 +161,11 @@ export function mountPyramid(root: HTMLElement) {
     root.innerHTML = shell({
       title: 'Pyramid',
       sub: isDaily() ? `Daily #${store.dayNumber(day())} · ${store.niceDate(day())}` : 'Practice deal',
-      tools:
-        button('undo', '↩ Undo', { disabled: !steps.length }) +
-        button('hint', '💡 Hint') +
-        button('restart', '⟲ Restart', { disabled: !steps.length }) +
-        button('new', 'New deal') +
-        (isDaily() ? '' : button('daily', 'Today’s deal')),
+      tools: square('undo', '↩', 'Undo', { disabled: !steps.length }) + square('hint', '💡', 'Hint'),
+      menu: [{ label: '⟲ Restart', value: 'restart', disabled: !steps.length }, { label: 'New deal', value: 'new' }, ...(isDaily() ? [] : [{ label: 'Today’s deal', value: 'daily' }])],
       debugTools: button('dbg-auto', 'Play the hint') + button('dbg-solve', 'Solve it'),
       body: `<div class="pyramid-wrap">
-          <div class="pyramid"><div class="pyr-grid" data-testid="pyramid">${pyramid}</div></div>
+          <div class="pyramid"><div class="pyr-grid" data-testid="pyramid">${pyramid || `<p class="cleared">🎉<br>Pyramid cleared<br>in ${s.moves} moves</p>`}</div></div>
           <div class="pyr-side">
             <div class="piles">
               ${pile('stock', `Pile (${s.stock.length})`)}

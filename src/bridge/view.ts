@@ -65,13 +65,16 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
   let order = c.order.slice(); // scripted cards; equivalent cards the player chooses are swapped in
   let slips = 0;
   let log: Msg[] = [];
-  let shown = 0; // messages already on screen (newer ones animate in)
+  let shown = 0; // messages on screen; the rest arrive one at a time (deliver)
+  let drawn = 0; // messages the last render drew (newer ones animate in)
+  let due = 0; // Coach's newest message is still being read until then: nothing automatic happens sooner
   let hold = false; // a finished trick is still on the table
   let nudged = false;
   let revealed = false;
   let shake = '';
   let showAll = false;
   let timer = 0;
+  let pending: (() => void) | undefined; // what the timer is waiting to do
   const wrongOptions = new Set<number>();
 
   const relabel = (text: string) => renamed(c, order, text);
@@ -146,40 +149,96 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
 
   const score = () => (slips === 0 ? 3 : slips <= 2 ? 2 : 1); // this run's stars
 
+  const keep = () => store.save('bridge:' + lesson.id, mark, { pos, order, slips } satisfies Save);
+
+  // ---------- pace: nobody has to read faster than they can (docs/UX.md §1.8) ----------
+
+  const busy = () => hold || shown < log.length; // nothing can be tapped: a trick is being shown or Coach is still talking
+  const stop = () => {
+    clearTimeout(timer);
+    pending = undefined;
+  };
+  /** Does `fn` in `ms` — but first Coach's newest message gets its reading time. */
+  function later(fn: () => void, ms: number) {
+    stop();
+    pending = fn;
+    timer = window.setTimeout(
+      () => {
+        pending = undefined;
+        fn();
+      },
+      Math.max(0, due - performance.now()) + ms * store.pace(),
+    );
+  }
+  /** A tap on the conversation: whatever was being waited for happens now. */
+  function hurry() {
+    const fn = pending;
+    if (!fn) return;
+    stop();
+    due = 0;
+    fn();
+  }
+  /** Coach's messages arrive one at a time, each "typed" after the one before has had time to be read; then `next` happens. */
+  function deliver(next: () => void) {
+    if (!store.pace()) shown = log.length;
+    while (shown < log.length && log[shown].who !== 'coach') shown++; // the table's own lines and the player's replies need no wait
+    if (shown === log.length) return next();
+    render(); // with the typing dots
+    later(() => {
+      const chars = log[shown++].html.replace(/<[^>]*>/g, '').length;
+      due = performance.now() + Math.max(1000, 60 * chars) * store.pace(); // about 200 words a minute
+      deliver(next);
+    }, 700);
+  }
+  /** Coach answers a tap at once. */
+  function reply(text?: string) {
+    if (text) coach(text);
+    shown = log.length;
+    render();
+  }
+
   /** Arrive at steps[pos]. */
   function run() {
-    clearTimeout(timer);
+    stop();
     nudged = revealed = false;
     wrongOptions.clear();
     enter(pos);
-    store.save('bridge:' + lesson.id, mark, { pos, order, slips } satisfies Save);
+    keep();
     const s = steps[pos];
     if (s.t === 'end') {
       store.setResult('lesson', lesson.id, Math.max(score(), store.result('lesson', lesson.id) ?? 0));
       if (isDaily) store.setResult('bridge', day, Math.max(score(), store.result('bridge', day) ?? 0));
-    } else if (!waiting(s)) timer = window.setTimeout(done, (s.t === 'contract' ? 1200 : 900) * store.pace());
-    render();
+    }
+    deliver(() => {
+      if (s.t !== 'end' && !waiting(s)) later(done, s.t === 'contract' ? 1200 : 900);
+      render();
+    });
   }
 
   /** The action at steps[pos] has happened. */
   function done() {
+    due = 0; // the player has moved on, or the reading time is over
     const s = steps[pos];
     complete(pos);
     pos++;
     if (s.t === 'card' && s.i % 4 === 3) {
+      keep(); // now, not after the pause: closing the app while the trick is still showing must not take the card back
       hold = true;
-      render();
-      timer = window.setTimeout(() => {
-        hold = false;
-        run();
-      }, 1500 * store.pace());
+      deliver(() => {
+        later(() => {
+          hold = false;
+          run();
+        }, 1500);
+        render();
+      });
     } else run();
   }
 
   function replay(to: number) {
-    clearTimeout(timer);
+    stop();
     log = [];
     hold = false;
+    due = 0;
     const played = order; // the player's swaps are re-made one by one, so each old message names the cards it named then
     order = c.order.slice();
     for (let k = 0; k < to; k++) {
@@ -188,7 +247,7 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
       if (s.t === 'card') swap(s.i, played[s.i]);
       complete(k);
     }
-    shown = log.length;
+    shown = drawn = log.length; // the record so far is simply there; only what Coach says now is typed
     pos = to;
     run();
   }
@@ -201,14 +260,13 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
 
   function wrong(text: string | undefined, generic: string) {
     slips++;
-    coach(text ?? (revealed ? 'Not that one — tap the one marked in green.' : generic));
-    render();
+    reply(text ?? (revealed ? 'Not that one — tap the one marked in green.' : generic));
     shake = '';
   }
 
   function tapCall(call: string) {
     const s = steps[pos];
-    if (s.t !== 'call' || !waiting(s)) return;
+    if (s.t !== 'call' || !waiting(s) || busy()) return;
     if (call === c.calls[s.i].call) return done();
     shake = call;
     wrong(c.calls[s.i].wrong?.[call], 'Not that one — have another think about what your hand is worth. Tap Hint if you would like a nudge.');
@@ -216,7 +274,7 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
 
   function tapCard(card: string) {
     const s = steps[pos];
-    if (s.t !== 'card' || !waiting(s) || hold) return;
+    if (s.t !== 'card' || !waiting(s) || busy()) return;
     if (accepts(c, order, s.i, card)) {
       swap(s.i, card);
       return done();
@@ -228,16 +286,15 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
 
   function tapOption(k: number) {
     const s = steps[pos];
-    if (s.t !== 'ask' || hold) return;
+    if (s.t !== 'ask' || busy()) return;
     if (k === s.q.answer) return done();
     wrongOptions.add(k);
-    coach('Not quite — have another look and try again.');
-    render();
+    reply('Not quite — have another look and try again.');
   }
 
   function hint() {
     const s = steps[pos];
-    if ((s.t !== 'call' && s.t !== 'card') || !waiting(s) || hold) return;
+    if ((s.t !== 'call' && s.t !== 'card') || !waiting(s) || busy()) return;
     const meta = s.t === 'call' ? c.calls[s.i] : c.cards[s.i];
     if (!nudged && meta.hint) {
       nudged = true;
@@ -253,7 +310,7 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
             : `Play the <b>${cardText(order[s.i])}</b>${c.seats[s.i] === 'N' ? ' from dummy' : ''} — it is highlighted.`,
       });
     }
-    render();
+    reply();
   }
 
   // ---------- rendering ----------
@@ -273,7 +330,9 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
     const ended = s.t === 'end' && !hold; // the last trick stays on the table first, like every other
     const gone = new Set(order.slice(0, played));
     const left = (seat: Seat) => c.hands[seat].filter(x => !gone.has(x));
-    const myTurn = waiting(s) && !hold;
+    const typing = shown < log.length;
+    const myTurn = waiting(s) && !busy();
+    const choosing = myTurn && (s.t === 'call' || s.t === 'card'); // a call or a card is wanted, not an answer in the conversation
     const turnSeat = s.t === 'card' ? c.seats[s.i] : null; // whose cards are live (nobody's during the bidding)
     const canPlay = s.t === 'card' && myTurn ? playable(c, order, s.i) : [];
     const answer = revealed && s.t === 'card' ? order[s.i] : revealed && s.t === 'call' ? c.calls[s.i].call : '';
@@ -295,7 +354,7 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
     const seatBox = (seat: Seat) => {
       const cards = left(seat);
       const asCards = seat === 'S' || (seat === 'N' && visible('N'));
-      return `<div class="seat seat-${seat} ${turnSeat === seat && !hold && !ended ? 'turn' : ''}" data-testid="seat-${seat}">
+      return `<div class="seat seat-${seat} ${visible(seat) ? 'open' : ''} ${turnSeat === seat && !hold && !ended ? 'turn' : ''}" data-testid="seat-${seat}">
         <div class="seat-name">${SEAT_NAME[seat]}${role(seat)}</div>
         ${asCards ? cardsRow(seat) : visible(seat) ? `<div class="dg">${diagram(cards)}</div>` : `<div class="hidden-hand">${cards.length} cards</div>`}
       </div>`;
@@ -332,12 +391,14 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
     const ours = tricks.filter(w => sameSide(w, 'S')).length;
     const info = !inPlay
       ? `Dealer: ${SEAT_NAME[lesson.dealer]}`
-      : `<b>${callText(contract.level + contract.strain)}</b> by ${SEAT_NAME[contract.declarer]}` +
-        (lesson.play ? ` · Tricks — we: <b data-testid="ours">${ours}</b> they: <b>${tricks.length - ours}</b>` : '');
+      : `<span><b>${callText(contract.level + contract.strain)}</b> by ${SEAT_NAME[contract.declarer]}</span>` +
+        (lesson.play ? `<i> · </i><span class="tricks"><span>Tricks — </span><span>we: <b data-testid="ours">${ours}</b></span> <span>they: <b>${tricks.length - ours}</b></span></span>` : '');
     const status = ended
       ? `Lesson complete ${stars(score())}`
       : hold
         ? `${SEAT_NAME[c.winners[(played >> 2) - 1]]} wins the trick.`
+        : typing
+          ? 'Coach is typing…'
         : s.t === 'intro' || s.t === 'ask'
           ? s.t === 'intro' ? 'Tap Continue when you are ready.' : 'Tap your answer to the question.'
           : s.t === 'call'
@@ -346,42 +407,46 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
               ? myTurn ? (c.seats[s.i] === 'N' ? 'Your turn: tap a card in dummy.' : 'Your turn: tap a card in your hand.') : `${SEAT_NAME[c.seats[s.i]]} to play…`
               : 'The bidding is over.';
 
-    const actions = hold
-      ? '' // nothing to tap until the finished trick has cleared
+    const actions = busy()
+      ? '' // nothing to tap until the finished trick has cleared and Coach has finished
       : ended
       ? button('again', 'Play again') + button('next', 'Next lesson ▶', { cls: 'primary' })
       : s.t === 'intro'
         ? button('continue', 'Continue ▶', { cls: 'primary' })
-        : s.t === 'ask'
-          ? s.q.options.map((o, k) => button('option', fmt(relabel(o)), { cls: 'option ' + (wrongOptions.has(k) ? 'no' : ''), disabled: wrongOptions.has(k), attrs: `data-k="${k}"` })).join('')
-          : myTurn
-            ? button('hint', '💡 Hint')
-            : '';
-
+        : '';
+    // the answers to a question are part of the conversation, straight under it
+    const options = s.t === 'ask' && !busy()
+      ? `<div class="options">${s.q.options.map((o, k) => button('option', fmt(relabel(o)), { cls: wrongOptions.has(k) ? 'no' : '', disabled: wrongOptions.has(k), attrs: `data-k="${k}"` })).join('')}</div>`
+      : '';
     root.innerHTML = shell({
       title: 'Bridge Coach',
       sub: (isDaily ? `Daily #${store.dayNumber(day)} · ` : '') + esc(lesson.title),
-      tools:
-        button('restart', '⟲ Restart', { disabled: pos === 0 }) +
-        `<a class="btn" href="#/lessons">All lessons</a>`,
+      menu: [{ label: '⟲ Restart', value: 'restart', disabled: pos === 0 }, { label: 'All bridge lessons', value: '#/lessons' }],
       debugTools: button('dbg-next', 'Play next step for me') + button('dbg-end', 'Skip to end') + button('dbg-all', showAll ? 'Hide hands' : 'Show all four hands') + button('dbg-layout', store.stacked() ? 'Layout: one column' : 'Layout: side by side'),
       body: `<div class="bridge is-${ended ? 'ended' : inPlay ? 'playing' : 'bidding'}">
         <aside class="chat">
           <div class="coach-head"><span class="avatar">♠</span><span><b>Coach</b><small>${esc(lesson.category)} · ${esc(lesson.title)}</small></span></div>
-          <div class="log" data-testid="log">${log.map((m, k) => `<div class="msg ${m.who} ${k >= shown ? 'new' : ''}">${m.html}</div>`).join('')}</div>
+          <div class="log" data-testid="log" data-act="hurry">
+            ${log.slice(0, shown).map((m, k) => `<div class="msg ${m.who} ${k >= drawn ? 'new' : ''}">${m.html}</div>`).join('')}
+            ${typing ? `<div class="msg typing" data-testid="typing"><i></i><i></i><i></i><small>tap to hurry</small></div>` : options}
+          </div>
           <div class="chat-actions" data-testid="actions">${actions}</div>
         </aside>
-        <section class="felt ${ended ? 'ended' : inPlay ? 'playing' : 'bidding'}">
+        <section class="felt ${ended ? 'ended' : inPlay ? 'playing' : 'bidding'} ${choosing ? 'mine' : ''}">
           <div class="info" data-testid="info">${info}</div>
           ${ended || !inPlay ? '' : seatBox('N')}
           <div class="mid">${ended || !inPlay ? '' : seatBox('W')}${centre}${ended || !inPlay ? '' : seatBox('E')}</div>
-          <p class="status" role="status" data-testid="status">${status}</p>
+          <div class="prompt"><p class="status" role="status" data-testid="status">${status}</p>${choosing ? button('hint', '💡 Hint') : ''}</div>
           ${ended ? '' : seatBox('S')}
         </section>
       </div>`,
     });
-    shown = log.length;
-    // newest at the bottom, like any chat — but never past the start of Coach's last bubble (the browser stops at the end if it fits)
+    drawn = shown;
+    // newest at the bottom, like any chat. In one column everything scrolls together and the table is the last item, so the end
+    // stays in view. Side by side the conversation scrolls alone — never past the start of Coach's last bubble (the browser stops
+    // at the end if it fits). Whichever of the two does not scroll ignores this.
+    const page = root.querySelector<HTMLElement>('.bridge')!;
+    page.scrollTop = page.scrollHeight;
     const box = root.querySelector<HTMLElement>('.log')!;
     const last = [...box.querySelectorAll<HTMLElement>('.coach')].at(-1);
     box.scrollTop = last ? last.offsetTop - box.offsetTop - 8 : box.scrollHeight;
@@ -392,7 +457,8 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
     if (a === 'play') tapCard(el.dataset.card!);
     else if (a === 'call') tapCall(el.dataset.call!);
     else if (a === 'option') tapOption(+el.dataset.k!);
-    else if (a === 'continue' && steps[pos].t === 'intro') done();
+    else if (a === 'continue' && steps[pos].t === 'intro' && !busy()) done();
+    else if (a === 'hurry') hurry();
     else if (a === 'hint') hint();
     else if (a === 'again') restart();
     else if (a === 'next') location.hash = '#/bridge/' + lessons[(lessons.indexOf(lesson) + 1) % lessons.length].id;
@@ -405,20 +471,20 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
       if (yes) restart();
     } else if (a === 'dbg-next') {
       if (!hold && steps[pos].t !== 'end') {
-        clearTimeout(timer);
+        stop();
+        shown = log.length;
         done();
       }
     } else if (a === 'dbg-end') replay(steps.length - 1);
     else if (a === 'dbg-layout') {
       store.setStacked(!store.stacked());
-      document.body.classList.toggle('stacked', innerWidth < 900 || store.stacked());
-      render();
+      window.dispatchEvent(new Event('resize')); // main.ts works out the layout, and the screen is drawn again (below)
     } else if (a === 'dbg-all') {
       showAll = !showAll;
       render();
     }
   });
-  window.onresize = null;
+  window.onresize = () => render(); // a phone turned on its side changes what scrolls: the newest is brought back into view
 
   const saved = store.load<Save>('bridge:' + lesson.id, mark);
   if (saved && saved.pos < steps.length - 1) {
@@ -432,5 +498,5 @@ export function mountBridge(root: HTMLElement, id?: string): () => void {
     }
   } else run();
 
-  return () => clearTimeout(timer);
+  return stop;
 }

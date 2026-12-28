@@ -1,0 +1,53 @@
+import { expect, test } from 'vitest';
+import { stats } from '../src/store';
+
+const TODAY = '2027-03-10';
+const game = (s: ReturnType<typeof stats>, name: string) => s.games.find(g => g.game === name)!;
+
+test('no results yet: everything is zero, never NaN', () => {
+  const s = stats(TODAY, {});
+  expect(s).toMatchObject({ played: 0, perfect: 0, streak: 0, longest: 0 });
+  expect(s.week.map(d => d.done)).toEqual([0, 0, 0, 0, 0, 0, 0]);
+  expect(s.week.at(-1)!.date).toBe(TODAY); // today is last
+  expect(s.week[0].date).toBe('2027-03-04');
+  for (const g of s.games) expect(g).toMatchObject({ done: 0, streak: 0, longest: 0, rate: 0, average: 0 });
+});
+
+test('a gap breaks a streak; the longest run is kept; today not played yet still counts through yesterday', () => {
+  // 1st–4th (four in a row), a gap on the 5th and 6th, then 7th–9th; nothing yet on the 10th
+  const days = ['01', '02', '03', '04', '07', '08', '09'];
+  const bridge = Object.fromEntries(days.map(d => ['2027-03-' + d, 3]));
+  const s = stats(TODAY, { bridge });
+  expect(game(s, 'bridge')).toMatchObject({ done: 7, streak: 3, longest: 4 });
+  expect(s).toMatchObject({ played: 7, streak: 3, longest: 4, perfect: 0 });
+  // played today as well: the run grows; missed yesterday too: it is over
+  expect(game(stats(TODAY, { bridge: { ...bridge, [TODAY]: 1 } }), 'bridge').streak).toBe(4);
+  expect(game(stats('2027-03-11', { bridge }), 'bridge')).toMatchObject({ streak: 0, longest: 4 });
+});
+
+test('completion rate counts from the first day done to today; scores are averaged', () => {
+  const s = stats(TODAY, { bridge: { '2027-03-03': 3, '2027-03-04': 2, '2027-03-08': 3, '2027-03-09': 2 }, spider: { '2027-03-09': 100, [TODAY]: 120 } });
+  expect(game(s, 'bridge')).toMatchObject({ done: 4, rate: 4 / 8, average: 2.5, scores: [3, 2, 3, 2] }); // 3rd…10th is eight days
+  expect(game(s, 'spider')).toMatchObject({ done: 2, rate: 1, average: 110, lowest: 100, streak: 2 });
+  expect(game(s, 'pyramid')).toMatchObject({ done: 0, rate: 0 });
+});
+
+test('all games together: days with any game, days with all three, and the last seven days', () => {
+  const s = stats(TODAY, {
+    bridge: { '2027-03-04': 3, '2027-03-08': 3, '2027-03-09': 3 },
+    spider: { '2027-03-04': 120, '2027-03-09': 100 },
+    pyramid: { '2027-03-04': 40, '2027-02-20': 44 },
+  });
+  expect(s).toMatchObject({ played: 4, perfect: 1, streak: 2, longest: 2 }); // 20 Feb, 4th, 8th, 9th
+  expect(s.week.map(d => d.done)).toEqual([3, 0, 0, 0, 1, 2, 0]);
+});
+
+test('lesson stars (kept by lesson, not by day), days still to come and damaged scores are left out', () => {
+  const s = stats(TODAY, {
+    lesson: { 'count-winners': 3, '2027-03-10': 3 },
+    bridge: { '2027-03-11': 3, 'not-a-date': 2 }, // the debug day buttons can leave results in the future
+    spider: { [TODAY]: 'x' as unknown as number },
+  });
+  expect(s).toMatchObject({ played: 0, streak: 0, longest: 0 });
+  expect(s.games.map(g => g.done)).toEqual([0, 0, 0]);
+});

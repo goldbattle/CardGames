@@ -24,6 +24,8 @@ reviewers, not by a bridge teacher, so take the teaching as a friendly beginner'
 - **Remembers where you were**, keeps your results and streaks, and stores all of it on the device only.
 - **Debug mode** for testing without being an expert: let a game play itself, play one step, solve it, show all
   four bridge hands, or move to another day.
+- **A test log** for asking someone who knows the games to try it: every tap and everything the app answered is
+  written down on their device, they add notes as they go, and one button sends the file back to you.
 
 ## Build and run
 
@@ -34,12 +36,21 @@ npm install && npx playwright install chromium webkit
 npm run dev        # the app at http://localhost:5173, reloading as you edit
 npm run build      # the finished site in dist/
 npm run preview    # serves dist/ at http://localhost:4173, as a phone would get it
+npm run share      # the same, but reachable from other devices on your network or tailnet
 npm test           # type check, unit tests, and end-to-end tests in Chrome and in Safari's engine
 npm run facts      # a solver fact sheet for every bridge lesson, in lesson-facts/
 ```
 
 **Debug mode:** press the `` ` `` key, add `?debug=1` to the address, or tap the "Daily Deal" title five times.
 A yellow bar appears; **▶ Auto-play** plays the game you are in by itself until it is over.
+
+**Asking someone to test it:** send them the app's address with `?test=1` on the end. They play as usual; a slim
+yellow bar has **📝 Note** (to write down what they noticed, at the moment they notice it) and **Send log**, which
+hands over a text file — through the phone's share sheet, or as a download. The file lists every tap, what the app
+said in reply, their notes, the screen size and browser, and the deals, so each remark can be traced to the exact
+position. **● Rec on** switches the recording off and on again, and **Clear log** (in the full debug bar) empties
+it. Nothing is recorded outside debug mode, and nothing leaves the device until they press Send log.
+[How to read a log](docs/UX.md#8-the-test-log).
 
 **On a phone:** put the `dist/` folder on any static host with https (GitHub Pages, Netlify, Cloudflare Pages…),
 open it on the phone, then iPhone: Share → *Add to Home Screen*; Android: ⋮ → *Install app*. It needs a browser
